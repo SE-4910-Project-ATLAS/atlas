@@ -48,3 +48,26 @@ The result lists the frame rate, frame intervals, stalls and status changes (onl
 offline). Only the delay of the first frame is reported: a third-party stream carries no
 reference clock, so the end-to-end delay cannot be measured. HLS players deliver frames
 in bursts, so use a long measurement and the per-minute rates for HLS streams.
+
+### Measuring with FFmpeg
+
+`app.ingest.measure_ffmpeg` takes the same options and reports the same values, but
+reads the stream with the FFmpeg program instead of OpenCV. Use it to check whether a
+problem comes from the stream or from the reader. FFmpeg must be installed, or pass
+`--ffmpeg <path>`.
+
+```bash
+python -m app.ingest.measure_ffmpeg --config cameras.local.toml --camera <id> --duration 600 --warmup 30
+```
+
+### Camera types and recorded video
+
+Every `[[camera]]` entry in the configuration file has an `id`, a `type` and a `url`.
+The types are `mjpeg` (İZUM streams), `hls` (İBB streams) and `file`. For `file`, `url` is
+the path of a video file. The file is replayed at real-time speed like a live stream, and
+the reader stops when the file ends.
+
+### Frame timestamps
+
+The timestamp of a frame is the UTC time at which the service read it, not the time at
+which the camera captured it.
