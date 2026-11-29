@@ -30,9 +30,11 @@ The detection libraries are added to `requirements.in` when the models are chose
 ## Tests
 
 ```bash
-pip install pytest
-python -m pytest -q
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests -q
 ```
+
+The tests of `training/` have their own environment (see `training/README.md`).
 
 ## Measuring the real frame rate of a camera (S4PT-50)
 
