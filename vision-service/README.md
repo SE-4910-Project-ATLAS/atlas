@@ -23,8 +23,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8001
 ```
 
-The detection libraries are added to `requirements.in` when the models are chosen
-(S4PT-47); `requirements.txt` is the lock file.
+The detection libraries are added to `requirements.in` when the detection stage is
+implemented (the models were chosen in S4PT-52); `requirements.txt` is the lock file.
 
 
 ## Tests

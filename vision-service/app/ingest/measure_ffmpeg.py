@@ -5,7 +5,11 @@
 
 Why this tool exists: on 17.11.2026 the FFmpeg that is built into OpenCV was
 refused in the TLS handshake by the İBB HLS server ("Failed to read handshake
-response"), while a separate FFmpeg program could read the same stream. This tool
+response"), while a separate FFmpeg program could read the same stream. Later
+10-minute runs read ibb-002 and ibb-003 with OpenCV, and ibb-004 with this tool. On
+29.11.2026 OpenCV and this tool were run at the same time on ibb-003 and ibb-004
+and both got no frames, so the problem is not specific to OpenCV. The cause
+(camera or server availability, or a temporary block) is not verified. This tool
 reads the stream with that program (it must be on the PATH) and counts the frames
 from its progress report, which FFmpeg prints once per second.
 
