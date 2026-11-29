@@ -102,13 +102,17 @@ python -m app.recording.record --config cameras.local.toml --camera ibb-002 --du
   and keeps the open clip.
 - `--segment` (default 300 s) cuts the recording into clips; a stream drop also starts a
   new clip.
-- `--detect-every` (default 3) runs the detectors on every third frame; a detected region
-  stays blurred until the next detection.
+- `--detect-every` (default 3) runs the detectors on every third frame, and **only those
+  frames are written**. On the frames in between, a moving person or plate can already be
+  outside the boxes of the last detection, so they are never stored. The clip still keeps
+  real time (each written frame is repeated until the next one); it is only less smooth.
 - `--purge` only deletes clips older than 30 days (this also happens before every recording).
 
 Each clip `<camera>_<UTC start>.mp4` has a JSON sidecar with the camera, the time span,
 the frame size, the number of frames, the processing rate, the people and plates
-detected and the model names. The stream address is never written.
+detected and the model names. The stream address is never written. The sidecar is
+written when the clip starts and updated when it is closed, so a clip whose recording was
+killed hard is still deleted after 30 days.
 
 **Stop after the first ambulances.** `--stop-after-ambulances 2 --ambulance-classifier
 <crops_v5g best.pt>` counts ambulances with the two-stage recognition of S4PT-52 on the

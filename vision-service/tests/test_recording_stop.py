@@ -116,3 +116,28 @@ def test_without_counter_the_sidecar_has_no_ambulance_list(tmp_path: Path) -> No
     )
 
     assert "ambulances" not in json.loads(clips[0].with_suffix(".json").read_text("utf-8"))
+
+
+class EveryThirdAnonymizer(MarkingAnonymizer):
+    """Like an Anonymizer with detect_every=3: only every third frame is detected."""
+
+    def process(self, image: np.ndarray):
+        frame = super().process(image)
+        return type(frame)(frame.image, 0, 0, detected=(self.calls - 1) % 3 == 0)
+
+
+def test_ambulance_on_a_frame_that_is_not_written_is_still_listed(tmp_path: Path) -> None:
+    clips = record(
+        frames(20),
+        EveryThirdAnonymizer(),
+        out_dir=tmp_path,
+        duration_s=600.0,
+        segment_s=300.0,
+        fps=10.0,
+        models={},
+        writer_factory=WriterFactory(),
+        counter=ScriptedCounter({10: "a", 19: "b"}),  # frames 10 and 19 are not written
+    )
+
+    meta = json.loads(clips[0].with_suffix(".json").read_text(encoding="utf-8"))
+    assert [a["track_id"] for a in meta["ambulances"]] == ["a", "b"]

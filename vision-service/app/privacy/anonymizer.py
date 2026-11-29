@@ -11,6 +11,9 @@ class AnonymizedFrame:
     image: np.ndarray  # blurred copy; the only version that may be stored
     people: int  # people detected in this frame (held regions not counted)
     plates: int  # plates detected in this frame (held regions not counted)
+    # False when the detectors did not run on this frame: its blur boxes come from an
+    # earlier frame, and an object that moved since then can be partly outside them.
+    detected: bool = True
 
 
 class Anonymizer:
@@ -19,7 +22,8 @@ class Anonymizer:
     A detected region stays blurred for `hold_frames` frames after it was last seen,
     so a detection that flickers between frames does not leave single frames
     unblurred. With `detect_every` > 1 the detectors run only on every n-th frame;
-    the hold then covers the frames in between.
+    the frames in between are marked `detected=False`, because a moving person or
+    plate can be partly outside the held boxes there. Do not store those frames.
     """
 
     def __init__(
@@ -37,11 +41,12 @@ class Anonymizer:
     def process(self, image: np.ndarray) -> AnonymizedFrame:
         people: list[Box] = []
         plates: list[Box] = []
-        if self._frame % self._every == 0:
+        detected = self._frame % self._every == 0
+        if detected:
             people, plates = self._people.detect(image), self._plates.detect(image)
             until = self._frame + self._hold
             self._held += [(box, until) for box in people + plates]
         self._held = [(box, until) for box, until in self._held if until >= self._frame]
         blurred = blur_regions(image, [box for box, _ in self._held])
         self._frame += 1
-        return AnonymizedFrame(blurred, len(people), len(plates))
+        return AnonymizedFrame(blurred, len(people), len(plates), detected)

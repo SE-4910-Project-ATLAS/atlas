@@ -191,6 +191,59 @@ def test_wall_clock_deadline_stops_a_camera_that_stays_offline(tmp_path: Path) -
     assert len(clips) == 1 and factory.writers[0].closed
 
 
+class BrightBoxDetector:
+    """A perfect plate detector: the box around all pixels of value 255."""
+
+    def detect(self, image: np.ndarray) -> list[tuple[int, int, int, int]]:
+        ys, xs = np.nonzero((image == 255).all(axis=2))
+        if len(xs) == 0:
+            return []
+        return [(int(xs.min()), int(ys.min()), int(np.ptp(xs)) + 1, int(np.ptp(ys)) + 1)]
+
+
+class NoDetector:
+    def detect(self, image: np.ndarray) -> list[tuple[int, int, int, int]]:
+        return []
+
+
+def test_moving_plate_is_never_written_unblurred_between_detections(tmp_path: Path) -> None:
+    from app.privacy.anonymizer import Anonymizer
+
+    def moving_plate():
+        # A striped 40x12 plate on an 800x480 frame (izum-002), moving 20 px per frame.
+        for i in range(12):
+            image = np.zeros((480, 800, 3), np.uint8)
+            x = 100 + 20 * i
+            image[200:212, x : x + 40 : 2] = 255
+            yield Frame("izum-002", START + timedelta(seconds=i / 10), image)
+
+    anonymizer = Anonymizer(NoDetector(), BrightBoxDetector(), hold_frames=5, detect_every=3)
+
+    _, factory = run(tmp_path, moving_plate(), anonymizer)
+
+    written = [f for w in factory.writers for f in w.frames]
+    assert len(written) >= 10  # the clip keeps real time
+    assert all((f != 255).any(axis=2).all() for f in written), "plate pixels written unblurred"
+
+
+def test_sidecar_is_written_when_a_clip_starts(tmp_path: Path) -> None:
+    # If the recorder is killed hard, the open clip must still have a sidecar,
+    # so that the 30-day deletion finds it.
+    seen: list[dict] = []
+
+    def checked():
+        for i, frame in enumerate(frames(5)):
+            if i == 3:  # the clip is open and has 3 frames
+                seen.extend(
+                    json.loads(p.read_text(encoding="utf-8")) for p in tmp_path.glob("*.json")
+                )
+            yield frame
+
+    run(tmp_path, checked())
+
+    assert [(m["camera_id"], m["start"]) for m in seen] == [("izum-001", "2026-11-30T08:15:00Z")]
+
+
 def test_frame_size_change_starts_a_new_clip(tmp_path: Path) -> None:
     def resized():
         for i, frame in enumerate(frames(10)):

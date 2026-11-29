@@ -15,7 +15,8 @@ Special Requirements, Table 1.2):
 
 1. **Nothing unblurred is stored.** Every frame is blurred in memory before it is
    written: whole people (RF-DETR person boxes) and licence plates are pixelated. The
-   original frame is never written to disk.
+   original frame is never written to disk. Only frames on which the detectors ran are
+   written, so a moving person or plate is never stored under an older blur box.
 2. **Where.** Clips are stored outside Git, on the computer of the team member who
    records, in a folder only their user account can read (for example
    `C:\Users\<you>\ATLAS-recordings`). They are shared only with the six team members;

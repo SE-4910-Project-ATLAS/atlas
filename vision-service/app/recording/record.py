@@ -87,11 +87,14 @@ class _Segment:
     fps: float
     end: datetime = field(init=False)
     frames: int = 0  # frames written, including repeated ones
-    received: int = 0  # frames that came from the camera and were blurred
+    received: int = 0  # camera frames written (frames the detectors ran on)
     people: int = 0
     plates: int = 0
     ambulances: list[AmbulanceSighting] | None = None  # None: ambulances were not counted
     started_at: float = field(default_factory=time.monotonic)
+
+    def __post_init__(self) -> None:
+        self.end = self.start
 
     def add(self, frame: Frame, anonymized: AnonymizedFrame) -> None:
         """Write the frame so that the clip keeps real time at the clip's frame rate.
@@ -110,15 +113,19 @@ class _Segment:
         self.people += anonymized.people
         self.plates += anonymized.plates
 
-    def close(self, fps: float, models: dict[str, str]) -> Path:
-        self.writer.release()
+    def write_sidecar(self, models: dict[str, str]) -> None:
+        """Write the sidecar; called when the clip starts and again when it is closed.
+
+        Writing it at the start means that a clip whose recording was killed hard still
+        has a start time, so the 30-day deletion finds it.
+        """
         seconds = max(time.monotonic() - self.started_at, 1e-9)
         meta = {
             "camera_id": self.camera_id,
             "start": _utc_text(self.start),
             "end": _utc_text(self.end),
             "frame_size": list(self.frame_size),
-            "fps": fps,
+            "fps": self.fps,
             "frames_written": self.frames,
             "frames_received": self.received,
             "processing_fps": round(self.received / seconds, 2),
@@ -132,6 +139,10 @@ class _Segment:
                 for s in self.ambulances
             ]
         self.path.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+    def close(self, models: dict[str, str]) -> Path:
+        self.writer.release()
+        self.write_sidecar(models)
         logger.info("Closed %s (%d frames)", self.path.name, self.frames)
         return self.path
 
@@ -151,7 +162,9 @@ def record(
 ) -> list[Path]:
     """Write blurred clips of `frames` for `duration_s` seconds; return the clip paths.
 
-    A new clip starts every `segment_s` seconds and after a stream drop. Ctrl+C ends the
+    Only frames on which the detectors ran are written (see `AnonymizedFrame.detected`);
+    the clip still keeps real time, because each written frame is repeated until the
+    next one. A new clip starts every `segment_s` seconds and after a stream drop. Ctrl+C ends the
     recording; the open clip is closed and kept. With a `counter`, ambulances are counted
     on the original frame (before blurring) and listed in the sidecars; with
     `stop_after`, the recording ends after that many different ambulances.
@@ -166,6 +179,7 @@ def record(
     first: datetime | None = None
     last: datetime | None = None
     seen_tracks: set[str] = set()
+    pending: list[AmbulanceSighting] = []  # sightings for the next written frame
     deadline = None
     if on_deadline is not None:
         deadline = threading.Timer(duration_s, on_deadline)
@@ -183,28 +197,32 @@ def record(
                 or (frame.timestamp - segment.start).total_seconds() >= segment_s
                 or segment.frame_size != (width, height)  # a writer drops frames of another size
             ):
-                clips.append(segment.close(fps, models))
+                clips.append(segment.close(models))
                 segment = None
-            sightings = counter.update(frame) if counter is not None else []
-            anonymized = anonymizer.process(frame.image)
-            if segment is None:
-                path = _clip_path(out_dir, frame.camera_id, frame.timestamp)
-                segment = _Segment(
-                    frame.camera_id,
-                    frame.timestamp,
-                    path,
-                    writer_factory(path, fps, (width, height)),
-                    (width, height),
-                    fps,
-                    ambulances=[] if counter is not None else None,
-                )
-            segment.add(frame, anonymized)
-            last = frame.timestamp
-            for sighting in sightings:
+            for sighting in counter.update(frame) if counter is not None else []:
                 if sighting.track_id not in seen_tracks:
                     seen_tracks.add(sighting.track_id)
-                    segment.ambulances.append(sighting)
+                    pending.append(sighting)
                     logger.info("Ambulance %d at %s", len(seen_tracks), _utc_text(sighting.ts))
+            last = frame.timestamp
+            anonymized = anonymizer.process(frame.image)
+            if anonymized.detected:  # never write a frame blurred with boxes of an older frame
+                if segment is None:
+                    path = _clip_path(out_dir, frame.camera_id, frame.timestamp)
+                    segment = _Segment(
+                        frame.camera_id,
+                        frame.timestamp,
+                        path,
+                        writer_factory(path, fps, (width, height)),
+                        (width, height),
+                        fps,
+                        ambulances=[] if counter is not None else None,
+                    )
+                    segment.write_sidecar(models)
+                segment.add(frame, anonymized)
+                if segment.ambulances is not None:
+                    segment.ambulances += pending
+                pending = []
             if stop_after is not None and len(seen_tracks) >= stop_after:
                 logger.info("Stopping after %d ambulances", len(seen_tracks))
                 break
@@ -214,7 +232,9 @@ def record(
         if deadline is not None:
             deadline.cancel()
         if segment is not None:
-            clips.append(segment.close(fps, models))
+            if segment.ambulances is not None:
+                segment.ambulances += pending  # seen after the last written frame
+            clips.append(segment.close(models))
     return clips
 
 
