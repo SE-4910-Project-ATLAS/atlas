@@ -95,7 +95,7 @@ jobs:
         working-directory: vision-service
     steps:
       - uses: actions/checkout@v7.0.1
-      - run: pip install --no-cache-dir --root-user-action=ignore -r requirements-dev.txt
+      - run: pip install --no-cache-dir --root-user-action=ignore -r requirements.txt -r requirements-dev.txt
       # training/ is excluded in ruff.toml and has its own tests and environment
       # (PyTorch, Ultralytics; see vision-service/training/README.md).
       - run: ruff check .
