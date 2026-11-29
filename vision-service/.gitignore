@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.local.toml
+# Detector models downloaded by app.privacy (pinned by SHA-256, never committed)
+models/
