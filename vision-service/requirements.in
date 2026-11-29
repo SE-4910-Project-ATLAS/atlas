@@ -1,6 +1,6 @@
 # Direct dependencies. requirements.txt is the lock file generated from this list
 # (see the "Updating dependencies" section of the root README).
-# The detection model libraries (for example Ultralytics) are added when the models are chosen (S4PT-47).
+# The detection model libraries (for example Ultralytics) are added when the detection stage is implemented (the models were chosen in S4PT-52).
 fastapi==0.162.5
 uvicorn==0.54.0
 numpy==2.5.5

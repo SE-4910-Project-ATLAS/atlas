@@ -38,7 +38,7 @@ class CameraReader:
         *,
         on_status: StatusCallback | None = None,
         retry_initial: float = 1.0,
-        retry_max: float = 30.0,
+        retry_max: float = 15.0,
         open_capture: Callable[[str], Any] | None = None,
         open_timeout_ms: int = DEFAULT_OPEN_TIMEOUT_MS,
         read_timeout_ms: int = DEFAULT_READ_TIMEOUT_MS,
