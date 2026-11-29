@@ -1,0 +1,189 @@
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from app.ingest.models import Frame
+from app.privacy.anonymizer import AnonymizedFrame
+from app.recording.record import delete_expired, record
+
+START = datetime(2026, 11, 30, 8, 15, 0, tzinfo=UTC)
+URL = "https://secret-camera.example/stream.m3u8"
+
+
+def frames(count: int, fps: float = 10.0, gap_after: int | None = None, gap_s: float = 0.0):
+    """Frames of camera izum-001, one every 1/fps s; optionally a gap after frame `gap_after`."""
+    t = START
+    for i in range(count):
+        yield Frame("izum-001", t, np.full((48, 64, 3), 10, dtype=np.uint8))
+        t += timedelta(seconds=1 / fps)
+        if gap_after is not None and i == gap_after:
+            t += timedelta(seconds=gap_s)
+
+
+class MarkingAnonymizer:
+    """Returns the frame with every pixel set to 255, so written frames can be recognised."""
+
+    def __init__(self, people: int = 0, plates: int = 0) -> None:
+        self.calls, self._people, self._plates = 0, people, plates
+
+    def process(self, image: np.ndarray) -> AnonymizedFrame:
+        self.calls += 1
+        return AnonymizedFrame(np.full_like(image, 255), self._people, self._plates)
+
+
+class FakeWriter:
+    def __init__(self, path: Path, fps: float, size: tuple[int, int]) -> None:
+        self.path, self.fps, self.size = path, fps, size
+        self.frames: list[np.ndarray] = []
+        self.closed = False
+        path.write_bytes(b"")  # the clip file exists while it is written
+
+    def write(self, image: np.ndarray) -> None:
+        self.frames.append(image)
+
+    def release(self) -> None:
+        self.closed = True
+
+
+class WriterFactory:
+    def __init__(self) -> None:
+        self.writers: list[FakeWriter] = []
+
+    def __call__(self, path: Path, fps: float, size: tuple[int, int]) -> FakeWriter:
+        writer = FakeWriter(path, fps, size)
+        self.writers.append(writer)
+        return writer
+
+
+def run(tmp_path: Path, source, anonymizer=None, duration_s=600.0, segment_s=300.0):
+    factory = WriterFactory()
+    clips = record(
+        source,
+        anonymizer or MarkingAnonymizer(),
+        out_dir=tmp_path,
+        duration_s=duration_s,
+        segment_s=segment_s,
+        fps=10.0,
+        models={"person": "p.onnx", "plate": "q.onnx"},
+        writer_factory=factory,
+    )
+    return clips, factory
+
+
+def sidecar(clip: Path) -> dict:
+    return json.loads(clip.with_suffix(".json").read_text(encoding="utf-8"))
+
+
+def test_writes_only_anonymized_frames(tmp_path: Path) -> None:
+    anonymizer = MarkingAnonymizer()
+
+    _, factory = run(tmp_path, frames(20), anonymizer)
+
+    written = [f for w in factory.writers for f in w.frames]
+    assert len(written) == 20 == anonymizer.calls
+    assert all((f == 255).all() for f in written)
+
+
+def test_file_names_use_camera_and_utc_start(tmp_path: Path) -> None:
+    clips, _ = run(tmp_path, frames(5))
+
+    assert [c.name for c in clips] == ["izum-001_20261130T081500Z.mp4"]
+
+
+def test_stops_at_duration(tmp_path: Path) -> None:
+    _, factory = run(tmp_path, frames(100), duration_s=3.0)
+
+    assert sum(len(w.frames) for w in factory.writers) == 30
+
+
+def test_segments_split_at_segment_length(tmp_path: Path) -> None:
+    clips, factory = run(tmp_path, frames(50), segment_s=2.0)
+
+    assert [len(w.frames) for w in factory.writers] == [20, 20, 10]
+    assert all(w.closed for w in factory.writers)
+    assert len(clips) == 3
+
+
+def test_stream_drop_closes_segment_and_starts_new_one(tmp_path: Path) -> None:
+    clips, factory = run(tmp_path, frames(20, gap_after=9, gap_s=30.0))
+
+    assert [len(w.frames) for w in factory.writers] == [10, 10]
+    assert clips[1].name == "izum-001_20261130T081531Z.mp4"
+
+
+def test_interrupt_finalises_open_segment(tmp_path: Path) -> None:
+    def interrupted():
+        yield from frames(5)
+        raise KeyboardInterrupt
+
+    clips, factory = run(tmp_path, interrupted())
+
+    assert factory.writers[0].closed
+    assert sidecar(clips[0])["frames_written"] == 5
+
+
+def test_metadata_records_frame_size_and_detection_counts(tmp_path: Path) -> None:
+    clips, _ = run(tmp_path, frames(10), MarkingAnonymizer(people=2, plates=1))
+
+    meta = sidecar(clips[0])
+    assert meta["camera_id"] == "izum-001"
+    assert meta["start"] == "2026-11-30T08:15:00Z"
+    assert meta["end"] == "2026-11-30T08:15:00.900000Z"
+    assert meta["frame_size"] == [64, 48]
+    assert meta["fps"] == 10.0
+    assert meta["frames_written"] == 10
+    assert (meta["people_detected"], meta["plates_detected"]) == (20, 10)
+    assert meta["models"] == {"person": "p.onnx", "plate": "q.onnx"}
+
+
+def test_metadata_never_contains_stream_url(tmp_path: Path) -> None:
+    clips, _ = run(tmp_path, frames(10))
+
+    assert URL not in clips[0].with_suffix(".json").read_text(encoding="utf-8")
+    assert "url" not in sidecar(clips[0])
+
+
+def test_opencv_writer_produces_a_playable_clip(tmp_path: Path) -> None:
+    clips = record(
+        frames(15),
+        MarkingAnonymizer(),
+        out_dir=tmp_path,
+        duration_s=60.0,
+        segment_s=300.0,
+        fps=10.0,
+        models={},
+    )
+
+    capture = cv2.VideoCapture(str(clips[0]))
+    count = 0
+    while capture.read()[0]:
+        count += 1
+    capture.release()
+    assert count == 15
+
+
+def _clip_from(tmp_path: Path, start: datetime) -> Path:
+    clip = tmp_path / f"izum-001_{start:%Y%m%dT%H%M%SZ}.mp4"
+    clip.write_bytes(b"video")
+    start_text = start.strftime("%Y-%m-%dT%H:%M:%SZ")
+    clip.with_suffix(".json").write_text(json.dumps({"start": start_text}), encoding="utf-8")
+    return clip
+
+
+def test_delete_expired_removes_clip_and_sidecar_older_than_30_days(tmp_path: Path) -> None:
+    clip = _clip_from(tmp_path, START - timedelta(days=30, minutes=1))
+
+    deleted = delete_expired(tmp_path, max_age_days=30, now=START)
+
+    assert deleted == [clip]
+    assert not clip.exists() and not clip.with_suffix(".json").exists()
+
+
+def test_delete_expired_keeps_clip_of_29_days(tmp_path: Path) -> None:
+    clip = _clip_from(tmp_path, START - timedelta(days=29))
+
+    assert delete_expired(tmp_path, max_age_days=30, now=START) == []
+    assert clip.exists()
