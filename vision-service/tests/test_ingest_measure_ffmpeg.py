@@ -82,7 +82,13 @@ def test_a_program_that_stops_is_started_again_and_counted_once(tmp_path):
     build = fake_program(tmp_path, "import sys\nsys.exit(1)\n")
     timeline = []
     result = measure_with_ffmpeg(
-        CONFIG, duration=1.5, warmup=0.0, build_command=build, retry_initial=0.1, retry_max=0.2, timeline=timeline
+        CONFIG,
+        duration=1.5,
+        warmup=0.0,
+        build_command=build,
+        retry_initial=0.1,
+        retry_max=0.2,
+        timeline=timeline,
     )
     assert result.frames == 0
     assert result.offline_events == 1

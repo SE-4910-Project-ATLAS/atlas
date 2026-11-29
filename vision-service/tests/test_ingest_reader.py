@@ -217,6 +217,5 @@ def test_default_capture_uses_the_timeouts(monkeypatch):
         read_timeout_ms=5678,
     )
     reader._open_capture("http://example.invalid/s")
-    (_, _, params), = calls
-    assert params == [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 1234,
-                      cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5678]
+    ((_, _, params),) = calls
+    assert params == [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 1234, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5678]

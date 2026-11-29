@@ -49,7 +49,9 @@ class CameraReader:
         self._on_status = on_status
         self._retry_initial = retry_initial
         self._retry_max = retry_max
-        self._open_capture = open_capture or self._default_open_capture(open_timeout_ms, read_timeout_ms)
+        self._open_capture = open_capture or self._default_open_capture(
+            open_timeout_ms, read_timeout_ms
+        )
         self._clock = clock
         self._sleep = sleep
         self._stop = threading.Event()

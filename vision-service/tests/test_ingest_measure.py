@@ -168,8 +168,25 @@ def test_source_without_frames_gives_empty_result():
 
 
 def sample(camera_id="cam-1"):
-    return Measurement(camera_id, "mjpeg", 600.0, 3000, 640, 360, 0.4, 30.0,
-                       5.0, 4.9, 5.1, 200.0, 210.0, 900.0, None, 1, 0)
+    return Measurement(
+        camera_id,
+        "mjpeg",
+        600.0,
+        3000,
+        640,
+        360,
+        0.4,
+        30.0,
+        5.0,
+        4.9,
+        5.1,
+        200.0,
+        210.0,
+        900.0,
+        None,
+        1,
+        0,
+    )
 
 
 def test_status_changes_are_recorded_in_the_timeline():

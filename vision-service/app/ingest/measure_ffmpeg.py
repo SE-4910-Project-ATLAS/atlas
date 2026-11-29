@@ -220,9 +220,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Measure a camera stream with the FFmpeg program.")
     parser.add_argument("--config", help="camera TOML file (default: $ATLAS_CAMERAS_FILE)")
     parser.add_argument("--camera", required=True, help="id of the camera to measure")
-    parser.add_argument("--duration", type=float, default=DEFAULT_DURATION_S, help="seconds to measure")
-    parser.add_argument("--warmup", type=float, default=DEFAULT_WARMUP_S, help="seconds left out of the statistics")
-    parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg program (default: ffmpeg on the PATH)")
+    parser.add_argument(
+        "--duration", type=float, default=DEFAULT_DURATION_S, help="seconds to measure"
+    )
+    parser.add_argument(
+        "--warmup", type=float, default=DEFAULT_WARMUP_S, help="seconds left out of the statistics"
+    )
+    parser.add_argument(
+        "--ffmpeg", default="ffmpeg", help="FFmpeg program (default: ffmpeg on the PATH)"
+    )
     parser.add_argument("--csv", help="append the result as one row to this CSV file")
     args = parser.parse_args(argv)
 
@@ -233,10 +239,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     by_id = {camera.camera_id: camera for camera in cameras}
     if args.camera not in by_id:
-        print(f"Unknown camera '{args.camera}'. Known cameras: {', '.join(sorted(by_id))}", file=sys.stderr)
+        print(
+            f"Unknown camera '{args.camera}'. Known cameras: {', '.join(sorted(by_id))}",
+            file=sys.stderr,
+        )
         return 2
 
-    print(f"Measuring camera {args.camera} with FFmpeg for {args.duration:g} s ...", file=sys.stderr)
+    print(
+        f"Measuring camera {args.camera} with FFmpeg for {args.duration:g} s ...", file=sys.stderr
+    )
     timeline: list[tuple[float, str]] = []
     try:
         result = measure_with_ffmpeg(
@@ -247,7 +258,10 @@ def main(argv: list[str] | None = None) -> int:
             timeline=timeline,
         )
     except FileNotFoundError:
-        print(f"FFmpeg program '{args.ffmpeg}' not found. Install FFmpeg or pass --ffmpeg.", file=sys.stderr)
+        print(
+            f"FFmpeg program '{args.ffmpeg}' not found. Install FFmpeg or pass --ffmpeg.",
+            file=sys.stderr,
+        )
         return 2
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)
@@ -255,7 +269,10 @@ def main(argv: list[str] | None = None) -> int:
 
     print(format_result(result))
     if timeline:
-        print("status changes: " + ", ".join(f"{state} at {seconds:g} s" for seconds, state in timeline[:20]))
+        print(
+            "status changes: "
+            + ", ".join(f"{state} at {seconds:g} s" for seconds, state in timeline[:20])
+        )
     if args.csv:
         append_csv(args.csv, result)
         print(f"Result added to {args.csv}", file=sys.stderr)

@@ -1,11 +1,11 @@
 from dataclasses import dataclass
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 import numpy as np
 
 
-class SourceType(str, Enum):
+class SourceType(StrEnum):
     """Kinds of camera source the reader can open."""
 
     MJPEG = "mjpeg"  # Izum MJPEG streams
@@ -13,7 +13,7 @@ class SourceType(str, Enum):
     FILE = "file"  # recorded video replayed at real-time speed
 
 
-class CameraStatus(str, Enum):
+class CameraStatus(StrEnum):
     ONLINE = "online"
     OFFLINE = "offline"
 

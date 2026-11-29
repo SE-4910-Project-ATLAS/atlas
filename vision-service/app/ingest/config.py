@@ -45,9 +45,7 @@ def load_cameras(path: str | os.PathLike[str] | None = None) -> list[CameraConfi
             parsed_type = SourceType(source_type)
         except ValueError:
             allowed = ", ".join(t.value for t in SourceType)
-            raise ValueError(
-                f"Camera '{camera_id}': 'type' must be one of: {allowed}"
-            ) from None
+            raise ValueError(f"Camera '{camera_id}': 'type' must be one of: {allowed}") from None
 
         # The address is deliberately not repeated in error messages.
         if not url or not isinstance(url, str):

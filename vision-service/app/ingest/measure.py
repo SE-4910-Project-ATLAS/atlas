@@ -125,7 +125,7 @@ def measure(
     fps = None
     intervals: list[float] = []
     if len(steady) >= 2:
-        intervals = [b - a for a, b in zip(steady, steady[1:])]
+        intervals = [b - a for a, b in zip(steady, steady[1:], strict=False)]
         span = steady[-1] - steady[0]
         fps = (len(steady) - 1) / span if span > 0 else None
 
@@ -211,15 +211,21 @@ def format_result(result: Measurement) -> str:
         ("offline events", result.offline_events),
     ]
     width = max(len(name) for name, _ in rows)
-    return "\n".join(f"{name:<{width}}  {value if value is not None else '-'}" for name, value in rows)
+    return "\n".join(
+        f"{name:<{width}}  {value if value is not None else '-'}" for name, value in rows
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Measure the real frame rate of a camera source.")
     parser.add_argument("--config", help="camera TOML file (default: $ATLAS_CAMERAS_FILE)")
     parser.add_argument("--camera", required=True, help="id of the camera to measure")
-    parser.add_argument("--duration", type=float, default=DEFAULT_DURATION_S, help="seconds to measure")
-    parser.add_argument("--warmup", type=float, default=DEFAULT_WARMUP_S, help="seconds left out of the statistics")
+    parser.add_argument(
+        "--duration", type=float, default=DEFAULT_DURATION_S, help="seconds to measure"
+    )
+    parser.add_argument(
+        "--warmup", type=float, default=DEFAULT_WARMUP_S, help="seconds left out of the statistics"
+    )
     parser.add_argument("--csv", help="append the result as one row to this CSV file")
     args = parser.parse_args(argv)
 
@@ -238,14 +244,19 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Measuring camera {args.camera} for {args.duration:g} s ...", file=sys.stderr)
     timeline: list[tuple[float, str]] = []
     try:
-        result = measure(by_id[args.camera], duration=args.duration, warmup=args.warmup, timeline=timeline)
+        result = measure(
+            by_id[args.camera], duration=args.duration, warmup=args.warmup, timeline=timeline
+        )
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)
         return 130
 
     print(format_result(result))
     if timeline:
-        print("status changes: " + ", ".join(f"{state} at {seconds:g} s" for seconds, state in timeline[:20]))
+        print(
+            "status changes: "
+            + ", ".join(f"{state} at {seconds:g} s" for seconds, state in timeline[:20])
+        )
     if args.csv:
         append_csv(args.csv, result)
         print(f"Result added to {args.csv}", file=sys.stderr)
