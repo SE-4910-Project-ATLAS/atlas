@@ -18,6 +18,8 @@ of vision-service/training (PyTorch, Ultralytics) and its vehicle detector weigh
 import argparse
 import json
 import logging
+import math
+import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -82,17 +84,29 @@ class _Segment:
     path: Path
     writer: VideoWriter
     frame_size: tuple[int, int]
+    fps: float
     end: datetime = field(init=False)
-    frames: int = 0
+    frames: int = 0  # frames written, including repeated ones
+    received: int = 0  # frames that came from the camera and were blurred
     people: int = 0
     plates: int = 0
     ambulances: list[AmbulanceSighting] | None = None  # None: ambulances were not counted
     started_at: float = field(default_factory=time.monotonic)
 
     def add(self, frame: Frame, anonymized: AnonymizedFrame) -> None:
-        self.writer.write(anonymized.image)
+        """Write the frame so that the clip keeps real time at the clip's frame rate.
+
+        When frames arrive slower than `fps` (slow processing), the frame is repeated;
+        when they arrive faster, frames that are not due yet are skipped. A replayed clip
+        then takes as long as the recording did.
+        """
+        elapsed = (frame.timestamp - self.start).total_seconds()
+        due = math.floor(elapsed * self.fps + 1e-6) + 1
+        while self.frames < due:
+            self.writer.write(anonymized.image)
+            self.frames += 1
         self.end = frame.timestamp
-        self.frames += 1
+        self.received += 1
         self.people += anonymized.people
         self.plates += anonymized.plates
 
@@ -106,7 +120,8 @@ class _Segment:
             "frame_size": list(self.frame_size),
             "fps": fps,
             "frames_written": self.frames,
-            "processing_fps": round(self.frames / seconds, 2),
+            "frames_received": self.received,
+            "processing_fps": round(self.received / seconds, 2),
             "people_detected": self.people,
             "plates_detected": self.plates,
             "models": models,
@@ -132,6 +147,7 @@ def record(
     writer_factory: WriterFactory = opencv_writer,
     counter: AmbulanceCounter | None = None,
     stop_after: int | None = None,
+    on_deadline: Callable[[], None] | None = None,
 ) -> list[Path]:
     """Write blurred clips of `frames` for `duration_s` seconds; return the clip paths.
 
@@ -139,6 +155,10 @@ def record(
     recording; the open clip is closed and kept. With a `counter`, ambulances are counted
     on the original frame (before blurring) and listed in the sidecars; with
     `stop_after`, the recording ends after that many different ambulances.
+
+    The duration is measured on frame timestamps; `on_deadline` (for example the camera
+    reader's stop) is also called after `duration_s` seconds of wall-clock time, so a
+    camera that stays offline cannot keep the recording waiting forever.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     clips: list[Path] = []
@@ -146,6 +166,11 @@ def record(
     first: datetime | None = None
     last: datetime | None = None
     seen_tracks: set[str] = set()
+    deadline = None
+    if on_deadline is not None:
+        deadline = threading.Timer(duration_s, on_deadline)
+        deadline.daemon = True
+        deadline.start()
     try:
         for frame in frames:
             first = first or frame.timestamp
@@ -170,6 +195,7 @@ def record(
                     path,
                     writer_factory(path, fps, (width, height)),
                     (width, height),
+                    fps,
                     ambulances=[] if counter is not None else None,
                 )
             segment.add(frame, anonymized)
@@ -185,6 +211,8 @@ def record(
     except KeyboardInterrupt:
         logger.info("Recording stopped by the user")
     finally:
+        if deadline is not None:
+            deadline.cancel()
         if segment is not None:
             clips.append(segment.close(fps, models))
     return clips
@@ -265,8 +293,9 @@ def main() -> None:
         from app.recording.ambulance import AtlasTrainingCounter
 
         counter = AtlasTrainingCounter(args.ambulance_classifier)
+    reader = CameraReader(camera)
     clips = record(
-        CameraReader(camera).frames(),
+        reader.frames(),
         anonymizer,
         out_dir=args.out,
         duration_s=args.duration,
@@ -275,6 +304,7 @@ def main() -> None:
         models={"person": PERSON_MODEL.name, "plate": PLATE_MODEL.name},
         counter=counter,
         stop_after=args.stop_after_ambulances,
+        on_deadline=reader.stop,
     )
     logger.info("Recorded %d clip(s) into %s", len(clips), args.out)
 

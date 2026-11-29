@@ -1,4 +1,5 @@
 import json
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -145,6 +146,49 @@ def test_metadata_never_contains_stream_url(tmp_path: Path) -> None:
 
     assert URL not in clips[0].with_suffix(".json").read_text(encoding="utf-8")
     assert "url" not in sidecar(clips[0])
+
+
+def test_slow_frames_are_repeated_so_the_clip_keeps_real_time(tmp_path: Path) -> None:
+    # Frames arrive at 2 fps (slow processing), the clip is written at 10 fps.
+    clips, factory = run(tmp_path, frames(3, fps=2.0))
+
+    assert len(factory.writers[0].frames) == 11  # 0.0 s .. 1.0 s at 10 fps
+    assert sidecar(clips[0])["frames_received"] == 3
+
+
+def test_fast_frames_are_skipped_so_the_clip_keeps_real_time(tmp_path: Path) -> None:
+    # Frames arrive at 20 fps, the clip is written at 10 fps.
+    _, factory = run(tmp_path, frames(20, fps=20.0))
+
+    assert len(factory.writers[0].frames) == 10
+
+
+def test_wall_clock_deadline_stops_a_camera_that_stays_offline(tmp_path: Path) -> None:
+    import threading
+
+    stopped = threading.Event()
+
+    def offline_after_three():
+        yield from frames(3)
+        stopped.wait(10)  # the reader keeps waiting for the camera until it is stopped
+
+    factory = WriterFactory()
+    start = time.monotonic()
+    clips = record(
+        offline_after_three(),
+        MarkingAnonymizer(),
+        out_dir=tmp_path,
+        duration_s=0.3,
+        segment_s=300.0,
+        fps=10.0,
+        models={},
+        writer_factory=factory,
+        on_deadline=stopped.set,
+    )
+
+    assert time.monotonic() - start < 5
+    assert stopped.is_set()
+    assert len(clips) == 1 and factory.writers[0].closed
 
 
 def test_frame_size_change_starts_a_new_clip(tmp_path: Path) -> None:
