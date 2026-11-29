@@ -73,3 +73,54 @@ the reader stops when the file ends.
 
 The timestamp of a frame is the UTC time at which the service read it, not the time at
 which the camera captured it.
+
+## Recording blurred test footage (S4PT-51)
+
+`app.recording.record` records a camera of the camera file as video clips in which
+people and licence plates are blurred. Every frame is blurred in memory before it is
+written, so no unblurred footage is ever stored. The data handling rule (where clips are
+kept, 30 days, checking) is in `data-infra/README.md`.
+
+**Environment.** The detectors run with ONNX Runtime, which has no Python 3.15 package
+yet, so recording uses Python 3.14 (Windows lock file):
+
+```bash
+cd vision-service
+py -3.14 -m venv .venv-recording
+.venv-recording\Scripts\activate
+pip install -r requirements-recording.txt
+```
+
+**Record.** The first run downloads the two detector models (about 128 MB) into
+`models/` and checks them against the pinned SHA-256:
+
+```bash
+python -m app.recording.record --config cameras.local.toml --camera ibb-002 --duration 5400 --out C:/Users/<you>/ATLAS-recordings
+```
+
+- `--duration` stops after this many seconds (default 5400 = 1.5 h); Ctrl+C stops earlier
+  and keeps the open clip.
+- `--segment` (default 300 s) cuts the recording into clips; a stream drop also starts a
+  new clip.
+- `--detect-every` (default 3) runs the detectors on every third frame, and **only those
+  frames are written**. On the frames in between, a moving person or plate can already be
+  outside the boxes of the last detection, so they are never stored. The clip still keeps
+  real time (each written frame is repeated until the next one); it is only less smooth.
+- `--purge` only deletes clips older than 30 days (this also happens before every recording).
+
+Each clip `<camera>_<UTC start>.mp4` has a JSON sidecar with the camera, the time span,
+the frame size, the number of frames, the processing rate, the people and plates
+detected and the model names. The stream address is never written. The sidecar is
+written when the clip starts and updated when it is closed, so a clip whose recording was
+killed hard is still deleted after 30 days.
+
+**Stop after the first ambulances.** `--stop-after-ambulances 2 --ambulance-classifier
+<crops_v5g best.pt>` counts ambulances with the two-stage recognition of S4PT-52 on the
+original frame and stops after that many different ambulances; their times are listed in
+the sidecar (`ambulances`). This also needs the training environment
+(`training/requirements.txt`: PyTorch, Ultralytics) and the classifier weights, which are
+not in Git (ask the S4PT-52 author).
+
+**Choosing the detectors.** `python -m tools.compare_blur_detectors` compares the
+candidate detectors on a folder of sample frames (see its docstring). Results and
+licences: Confluence note "Recorded Test Footage (S4PT-51)".
