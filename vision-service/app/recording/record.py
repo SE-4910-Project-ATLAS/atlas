@@ -9,6 +9,10 @@ the camera, the time span and the detection counts - never the stream address.
 
 Clips older than 30 days are deleted at the start of every recording, or with --purge.
 Runs in the recording environment (requirements-recording.txt, Python 3.14).
+
+To stop after the first ambulances, add `--stop-after-ambulances 2
+--ambulance-classifier <crops_v5g best.pt>`; this also needs the training environment
+of vision-service/training (PyTorch, Ultralytics) and its vehicle detector weights.
 """
 
 import argparse
@@ -26,6 +30,7 @@ import numpy as np
 
 from app.ingest.models import Frame
 from app.privacy.anonymizer import AnonymizedFrame
+from app.recording.ambulance import AmbulanceCounter, AmbulanceSighting
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +69,7 @@ class _Segment:
     frames: int = 0
     people: int = 0
     plates: int = 0
+    ambulances: list[AmbulanceSighting] | None = None  # None: ambulances were not counted
     started_at: float = field(default_factory=time.monotonic)
 
     def add(self, frame: Frame, anonymized: AnonymizedFrame) -> None:
@@ -88,6 +94,11 @@ class _Segment:
             "plates_detected": self.plates,
             "models": models,
         }
+        if self.ambulances is not None:
+            meta["ambulances"] = [
+                {"ts": _utc_text(s.ts), "track_id": s.track_id, "confidence": s.confidence}
+                for s in self.ambulances
+            ]
         self.path.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         logger.info("Closed %s (%d frames)", self.path.name, self.frames)
         return self.path
@@ -102,17 +113,22 @@ def record(
     fps: float,
     models: dict[str, str],
     writer_factory: WriterFactory = opencv_writer,
+    counter: AmbulanceCounter | None = None,
+    stop_after: int | None = None,
 ) -> list[Path]:
     """Write blurred clips of `frames` for `duration_s` seconds; return the clip paths.
 
     A new clip starts every `segment_s` seconds and after a stream drop. Ctrl+C ends the
-    recording; the open clip is closed and kept.
+    recording; the open clip is closed and kept. With a `counter`, ambulances are counted
+    on the original frame (before blurring) and listed in the sidecars; with
+    `stop_after`, the recording ends after that many different ambulances.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     clips: list[Path] = []
     segment: _Segment | None = None
     first: datetime | None = None
     last: datetime | None = None
+    seen_tracks: set[str] = set()
     try:
         for frame in frames:
             first = first or frame.timestamp
@@ -124,6 +140,7 @@ def record(
             ):
                 clips.append(segment.close(fps, models))
                 segment = None
+            sightings = counter.update(frame) if counter is not None else []
             anonymized = anonymizer.process(frame.image)
             if segment is None:
                 height, width = frame.image.shape[:2]
@@ -135,9 +152,18 @@ def record(
                     path,
                     writer_factory(path, fps, (width, height)),
                     (width, height),
+                    ambulances=[] if counter is not None else None,
                 )
             segment.add(frame, anonymized)
             last = frame.timestamp
+            for sighting in sightings:
+                if sighting.track_id not in seen_tracks:
+                    seen_tracks.add(sighting.track_id)
+                    segment.ambulances.append(sighting)
+                    logger.info("Ambulance %d at %s", len(seen_tracks), _utc_text(sighting.ts))
+            if stop_after is not None and len(seen_tracks) >= stop_after:
+                logger.info("Stopping after %d ambulances", len(seen_tracks))
+                break
     except KeyboardInterrupt:
         logger.info("Recording stopped by the user")
     finally:
@@ -184,6 +210,14 @@ def main() -> None:
     parser.add_argument("--detect-every", type=int, default=3, help="run detectors every n frames")
     parser.add_argument("--models-dir", type=Path, default=Path("models"))
     parser.add_argument("--purge", action="store_true", help="only delete clips older than 30 days")
+    parser.add_argument(
+        "--stop-after-ambulances", type=int, help="stop after this many different ambulances"
+    )
+    parser.add_argument(
+        "--ambulance-classifier",
+        type=Path,
+        help="classifier weights of S4PT-52 (crops_v5g best.pt); needed to count ambulances",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
@@ -203,6 +237,13 @@ def main() -> None:
         hold_frames=max(5, args.detect_every - 1),
         detect_every=args.detect_every,
     )
+    counter = None
+    if args.stop_after_ambulances is not None or args.ambulance_classifier is not None:
+        if args.ambulance_classifier is None:
+            parser.error("--stop-after-ambulances needs --ambulance-classifier")
+        from app.recording.ambulance import AtlasTrainingCounter
+
+        counter = AtlasTrainingCounter(args.ambulance_classifier)
     clips = record(
         CameraReader(camera).frames(),
         anonymizer,
@@ -211,6 +252,8 @@ def main() -> None:
         segment_s=args.segment,
         fps=args.fps,
         models={"person": PERSON_MODEL.name, "plate": PLATE_MODEL.name},
+        counter=counter,
+        stop_after=args.stop_after_ambulances,
     )
     logger.info("Recorded %d clip(s) into %s", len(clips), args.out)
 
