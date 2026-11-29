@@ -50,8 +50,25 @@ class VideoWriter(Protocol):
 WriterFactory = Callable[[Path, float, tuple[int, int]], VideoWriter]
 
 
+MP4V = cv2.VideoWriter.fourcc(*"mp4v")
+
+
 def opencv_writer(path: Path, fps: float, size: tuple[int, int]) -> VideoWriter:
-    return cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"mp4v"), fps, size)
+    """An OpenCV writer; it raises instead of silently writing nothing."""
+    writer = cv2.VideoWriter(str(path), MP4V, fps, size)
+    if not writer.isOpened():
+        raise RuntimeError(f"cannot open a video writer for {path.name}")
+    return writer
+
+
+def _clip_path(out_dir: Path, camera_id: str, start: datetime) -> Path:
+    """`<camera>_<UTC start>.mp4`, with `_2`, `_3` ... if a clip of that second exists."""
+    stem = f"{camera_id}_{start.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+    path, number = out_dir / f"{stem}.mp4", 1
+    while path.exists():
+        number += 1
+        path = out_dir / f"{stem}_{number}.mp4"
+    return path
 
 
 def _utc_text(t: datetime) -> str:
@@ -134,18 +151,19 @@ def record(
             first = first or frame.timestamp
             if (frame.timestamp - first).total_seconds() >= duration_s:
                 break
+            height, width = frame.image.shape[:2]
             dropped = last is not None and (frame.timestamp - last).total_seconds() > DROP_GAP_S
             if segment is not None and (
-                dropped or (frame.timestamp - segment.start).total_seconds() >= segment_s
+                dropped
+                or (frame.timestamp - segment.start).total_seconds() >= segment_s
+                or segment.frame_size != (width, height)  # a writer drops frames of another size
             ):
                 clips.append(segment.close(fps, models))
                 segment = None
             sightings = counter.update(frame) if counter is not None else []
             anonymized = anonymizer.process(frame.image)
             if segment is None:
-                height, width = frame.image.shape[:2]
-                name = f"{frame.camera_id}_{frame.timestamp.astimezone(UTC):%Y%m%dT%H%M%SZ}.mp4"
-                path = out_dir / name
+                path = _clip_path(out_dir, frame.camera_id, frame.timestamp)
                 segment = _Segment(
                     frame.camera_id,
                     frame.timestamp,
@@ -183,9 +201,12 @@ def delete_expired(
     now = now or datetime.now(UTC)
     deleted: list[Path] = []
     for meta_path in sorted(out_dir.glob("*.json")):
-        start = datetime.fromisoformat(
-            json.loads(meta_path.read_text(encoding="utf-8"))["start"].replace("Z", "+00:00")
-        )
+        try:
+            text = json.loads(meta_path.read_text(encoding="utf-8"))["start"]
+            start = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError, KeyError, TypeError:
+            logger.warning("Skipping %s: not a clip sidecar", meta_path.name)
+            continue
         if now - start > timedelta(days=max_age_days):
             clip = meta_path.with_suffix(".mp4")
             clip.unlink(missing_ok=True)

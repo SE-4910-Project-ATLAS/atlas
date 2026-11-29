@@ -4,10 +4,11 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import pytest
 
 from app.ingest.models import Frame
 from app.privacy.anonymizer import AnonymizedFrame
-from app.recording.record import delete_expired, record
+from app.recording.record import delete_expired, opencv_writer, record
 
 START = datetime(2026, 11, 30, 8, 15, 0, tzinfo=UTC)
 URL = "https://secret-camera.example/stream.m3u8"
@@ -144,6 +145,46 @@ def test_metadata_never_contains_stream_url(tmp_path: Path) -> None:
 
     assert URL not in clips[0].with_suffix(".json").read_text(encoding="utf-8")
     assert "url" not in sidecar(clips[0])
+
+
+def test_frame_size_change_starts_a_new_clip(tmp_path: Path) -> None:
+    def resized():
+        for i, frame in enumerate(frames(10)):
+            if i >= 5:  # an HLS stream can switch to another resolution
+                frame = Frame(frame.camera_id, frame.timestamp, np.zeros((72, 96, 3), np.uint8))
+            yield frame
+
+    clips, factory = run(tmp_path, resized())
+
+    assert [(w.size, len(w.frames)) for w in factory.writers] == [((64, 48), 5), ((96, 72), 5)]
+    # Both clips start in the same second; the second must not overwrite the first.
+    assert [c.name for c in clips] == [
+        "izum-001_20261130T081500Z.mp4",
+        "izum-001_20261130T081500Z_2.mp4",
+    ]
+
+
+def test_writer_that_cannot_open_raises(tmp_path: Path, monkeypatch) -> None:
+    class ClosedWriter:
+        def __init__(self, *args) -> None:
+            pass
+
+        def isOpened(self) -> bool:  # noqa: N802 - OpenCV's name
+            return False
+
+    monkeypatch.setattr(cv2, "VideoWriter", ClosedWriter)
+
+    with pytest.raises(RuntimeError, match="cannot open"):
+        opencv_writer(tmp_path / "x.mp4", 10.0, (64, 48))
+
+
+def test_delete_expired_skips_files_that_are_not_valid_sidecars(tmp_path: Path) -> None:
+    (tmp_path / "notes.json").write_text('{"other": 1}', encoding="utf-8")
+    (tmp_path / "broken.json").write_text("{", encoding="utf-8")
+    old = _clip_from(tmp_path, START - timedelta(days=40))
+
+    assert delete_expired(tmp_path, max_age_days=30, now=START) == [old]
+    assert (tmp_path / "notes.json").exists() and (tmp_path / "broken.json").exists()
 
 
 def test_opencv_writer_produces_a_playable_clip(tmp_path: Path) -> None:
