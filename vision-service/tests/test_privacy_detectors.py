@@ -1,0 +1,91 @@
+import hashlib
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from app.privacy.detectors import ModelFile, boxes_from_results, ensure_model
+
+URL = "https://example.invalid/m.onnx"
+
+
+@dataclass
+class FakeBox:
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+
+
+@dataclass
+class FakeResult:
+    label: str
+    confidence: float
+    bounding_box: FakeBox
+
+
+def test_results_become_xywh_boxes() -> None:
+    results = [FakeResult("plate", 0.9, FakeBox(40, 50, 80, 60))]
+
+    assert boxes_from_results(results) == [(40, 50, 40, 10)]
+
+
+def test_results_of_other_labels_are_dropped() -> None:
+    results = [
+        FakeResult("person", 0.9, FakeBox(10, 10, 30, 60)),
+        FakeResult("car", 0.9, FakeBox(50, 50, 150, 100)),
+    ]
+
+    assert boxes_from_results(results, label="person") == [(10, 10, 20, 50)]
+
+
+def test_no_results_give_no_boxes() -> None:
+    assert boxes_from_results([]) == []
+
+
+def _fake_download(content: bytes):
+    def download(url: str, target: Path) -> None:
+        target.write_bytes(content)
+
+    return download
+
+
+def test_ensure_model_downloads_and_checks_the_file(tmp_path: Path) -> None:
+    content = b"model bytes"
+    model = ModelFile("m.onnx", URL, hashlib.sha256(content).hexdigest())
+
+    path = ensure_model(model, tmp_path, download=_fake_download(content))
+
+    assert path == tmp_path / "m.onnx"
+    assert path.read_bytes() == content
+
+
+def test_ensure_model_rejects_wrong_checksum(tmp_path: Path) -> None:
+    model = ModelFile("m.onnx", URL, "0" * 64)
+
+    with pytest.raises(ValueError, match="checksum"):
+        ensure_model(model, tmp_path, download=_fake_download(b"tampered"))
+
+    assert not (tmp_path / "m.onnx").exists()
+    assert not (tmp_path / "m.onnx.part").exists()
+
+
+def test_ensure_model_does_not_download_an_existing_valid_file(tmp_path: Path) -> None:
+    content = b"model bytes"
+    (tmp_path / "m.onnx").write_bytes(content)
+    model = ModelFile("m.onnx", URL, hashlib.sha256(content).hexdigest())
+
+    def no_download(url: str, target: Path) -> None:
+        raise AssertionError("must not download")
+
+    assert ensure_model(model, tmp_path, download=no_download) == tmp_path / "m.onnx"
+
+
+def test_importing_detectors_does_not_need_onnx_runtime() -> None:
+    # CI runs on Python 3.15, where ONNX Runtime is not available.
+    import sys
+
+    import app.privacy.detectors  # noqa: F401
+
+    assert "onnxruntime" not in sys.modules
+    assert "open_image_models" not in sys.modules

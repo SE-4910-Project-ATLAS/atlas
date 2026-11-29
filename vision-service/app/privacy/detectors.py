@@ -1,0 +1,140 @@
+"""Person and licence-plate detectors for blurring.
+
+The models are the ONNX exports published by open-image-models (code MIT); they run
+with ONNX Runtime through open-image-models, on model files pinned below and checked
+by SHA-256. ONNX Runtime has no Python 3.15 package yet, so open_image_models is
+imported only when a detector is created: the recording tool runs in a Python 3.14
+environment, while the service and CI (Python 3.15) do not need it.
+
+OpenCV's own DNN engine is not used: it fails on the plate model's built-in
+non-maximum suppression once frames with different numbers of plates follow each other.
+
+Model choice and licences: Confluence note "Recorded Test Footage (S4PT-51)".
+"""
+
+import hashlib
+import urllib.request
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+import numpy as np
+
+from app.privacy.blur import Box
+
+ASSETS_URL = "https://github.com/ankandrew/open-image-models/releases/download/assets"
+
+
+@dataclass(frozen=True)
+class ModelFile:
+    name: str
+    url: str
+    sha256: str
+
+
+PERSON_MODEL = ModelFile(
+    "rf-detr-nano-384-coco.onnx",
+    f"{ASSETS_URL}/rf-detr-nano-384-coco.onnx",
+    "fdcdd1c566ed4ab4d3700ca1ce6f03edadfec2a0655432e40e4c2734623feaec",
+)
+PLATE_MODEL = ModelFile(
+    "yolo-v9-t-384-license-plates-end2end.onnx",
+    f"{ASSETS_URL}/yolo-v9-t-384-license-plates-end2end.onnx",
+    "888397b96d761c89db40bc9c305838e8652660f5e282c2cadebbe8d2951a77a8",
+)
+
+Download = Callable[[str, Path], None]
+
+
+class Detector(Protocol):
+    def detect(self, image: np.ndarray) -> list[Box]: ...
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _urlretrieve(url: str, target: Path) -> None:
+    urllib.request.urlretrieve(url, target)  # noqa: S310 - fixed https URLs above
+
+
+def ensure_model(model: ModelFile, models_dir: Path, download: Download = _urlretrieve) -> Path:
+    """Return the path of `model` in `models_dir`, downloading it if it is missing.
+
+    The file is checked against the pinned SHA-256; a file that does not match is deleted.
+    """
+    models_dir.mkdir(parents=True, exist_ok=True)
+    path = models_dir / model.name
+    if path.exists() and _sha256(path) == model.sha256:
+        return path
+    partial = path.with_suffix(path.suffix + ".part")
+    download(model.url, partial)
+    if _sha256(partial) != model.sha256:
+        partial.unlink()
+        raise ValueError(f"{model.name}: checksum does not match the pinned SHA-256")
+    partial.replace(path)
+    return path
+
+
+def boxes_from_results(results: Iterable[Any], label: str | None = None) -> list[Box]:
+    """Turn open-image-models detection results into (x, y, w, h) boxes.
+
+    With `label`, only results of that class are kept.
+    """
+    boxes: list[Box] = []
+    for result in results:
+        if label is not None and result.label != label:
+            continue
+        b = result.bounding_box
+        boxes.append((int(b.x1), int(b.y1), int(b.x2 - b.x1), int(b.y2 - b.y1)))
+    return boxes
+
+
+class OnnxDetector:
+    """A detector of open-image-models running a pinned local model file."""
+
+    def __init__(
+        self,
+        model_path: Path,
+        backend: str,
+        min_score: float,
+        label: str | None = None,
+        class_labels: Sequence[str] | Mapping[int, str] | None = None,
+    ) -> None:
+        from open_image_models import create_detector
+
+        self._detector = create_detector(
+            model_path, backend=backend, class_labels=class_labels, conf_thresh=min_score
+        )
+        self._label = label
+
+    def detect(self, image: np.ndarray) -> list[Box]:
+        return boxes_from_results(self._detector.predict(image), self._label)
+
+
+def person_detector(models_dir: Path, min_score: float = 0.5) -> OnnxDetector:
+    """People (RF-DETR nano, COCO class "person"); the whole person is blurred."""
+    from open_image_models.detection.core.coco import COCO_CLASSES
+
+    return OnnxDetector(
+        ensure_model(PERSON_MODEL, models_dir),
+        backend="rf_detr",
+        min_score=min_score,
+        label="person",
+        class_labels=COCO_CLASSES,
+    )
+
+
+def plate_detector(models_dir: Path, min_score: float = 0.4) -> OnnxDetector:
+    """Licence plates (YOLOv9 tiny, 384 px, end-to-end)."""
+    return OnnxDetector(
+        ensure_model(PLATE_MODEL, models_dir),
+        backend="yolo_v9",
+        min_score=min_score,
+        class_labels=("License Plate",),
+    )

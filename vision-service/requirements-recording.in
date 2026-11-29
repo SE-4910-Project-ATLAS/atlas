@@ -1,0 +1,7 @@
+# Recording blurred test footage (S4PT-51): the plate and person detectors run with
+# ONNX Runtime through open-image-models. ONNX Runtime has no Python 3.15 package yet,
+# so this environment uses Python 3.14 (like training/). Install on top of
+# requirements.txt; requirements-recording.txt is the lock file for Windows / Python 3.14.
+-r requirements.txt
+open-image-models[onnx]==0.6.0
+onnxruntime==1.32.0
