@@ -756,3 +756,33 @@ Next: add white vans, white cars and night beacon scenes from the training video
 a whole-crop input instead of the roof strip for night. test2/test3 have now been used for
 FR-07 once; a further version must be checked on new held-out videos (S4PT-69), not tuned
 on these.
+
+### beacon_v2: data engine and whole-crop input (01.12.2026)
+
+Data engine (Fan et al.): beacon_v1 scored every mined track of the training videos; the
+112 unlabelled tracks it called "on" (5 fps rule) were labelled by eye: mostly white vans,
+white cars, buses and lorries (false beacons), 14 far police cars and one fire engine at
+night (missed positives). Labels: 580 tracks (93 on, 191 off). Two YOLO11s-cls models on
+the same tracks: `beacon_v2_roof` (roof strip, as v1) and `beacon_v2_crop` (the whole
+padded vehicle crop, so that a night beacon lighting the scene is seen).
+
+Selection without the test sets: development tracks (108) plus the labelled tracks of
+the training videos held out for validation (47; split by video, not trained on), best
+rule per model on the pooled 155 tracks (`runs/eval/beacon_select_v2.txt`):
+
+| Model | 12.5 fps | 5 fps | 2 fps |
+| --- | --- | --- | --- |
+| beacon_v1 (roof) | F1 0.84 | P 0.85, R 0.81, F1 0.83 | F1 0.68 |
+| beacon_v2_roof | F1 0.82 | P 0.78, R 0.90, F1 0.83 | F1 0.71 |
+| **beacon_v2_crop** | F1 0.85 | **P 0.86, R 0.84, F1 0.85** | F1 0.77 |
+
+Chosen: beacon_v2_crop with p >= 0.7, at least 3 frames, more than 20 % of the last 25
+frames (5 fps). The margin is small: the three models are within a few tracks of each
+other on 155 tracks, and the two selection sets disagree (v1 best on the development
+set, v2_crop best on the validation videos), so this choice is weakly supported. Known
+weakness of the whole crop: in a queue at night, the cars next to a flashing ambulance
+are lit by it (5 of v2_crop's 7 development false beacons, one Sakarya video); in the
+service the beacon stage runs only on tracks the ambulance classifier accepted, which
+removes most of these. The held-out sets test2/test3 were used once (beacon_v1) and are
+not used to choose between versions; v2 is measured on the new held-out videos of
+S4PT-69.

@@ -245,12 +245,16 @@ def cmd_sheets(args) -> None:
 
     labels = read_labels(args.root)
     rows = list(csv.DictReader((args.root / "tracks.csv").open(encoding="utf-8")))
+    only = None
+    if args.only:  # a list of tracks to show (video,track), e.g. those a classifier calls "on"
+        only = {(r["video"], r["track"]) for r in csv.DictReader(args.only.open(encoding="utf-8"))}
     out = args.root / ("compact" if args.compact else "sheets")
     out.mkdir(exist_ok=True)
     todo = [r for r in rows if (r["video"], r["track"]) not in labels
             and (r["source"] == "lit" or float(r["mean_p"]) >= args.min_mean_p)
             and float(r["mean_p"]) < args.max_mean_p
-            and (args.source is None or r["source"] == args.source)]
+            and (args.source is None or r["source"] == args.source)
+            and (only is None or (r["video"], r["track"]) in only)]
     if args.compact:
         # Many tracks per image, few strips each: for screening tracks that are almost all
         # "vehicle, off"; a track that may show a beacon gets a full sheet afterwards.
@@ -285,10 +289,15 @@ def cmd_sheets(args) -> None:
 ROOF_SIZE = 224  # roof strips are stretched to this square, the classifier input
 
 
-def roof_image(folder: Path, frame: dict) -> np.ndarray:
+def roof_image(folder: Path, frame: dict, mode: str = "roof") -> np.ndarray:
+    """Classifier input of one frame: the roof strip stretched to a square ("roof"), or
+    the whole padded vehicle crop ("crop"), where a night beacon that lights the scene
+    around the vehicle is still visible."""
     import cv2
 
     crop = cv2.imread(str(folder / f"{frame['t']:08.2f}.jpg"))
+    if mode == "crop":
+        return cv2.resize(crop, (ROOF_SIZE, ROOF_SIZE))
     return roof_strip(crop, frame["box"], ROOF_SIZE, ROOF_SIZE)
 
 
@@ -318,7 +327,7 @@ def cmd_dataset(args) -> None:
             out = args.out / split / label
             out.mkdir(parents=True, exist_ok=True)
             for i in sorted(set(pick.tolist())):
-                cv2.imwrite(str(out / f"{video}_{track}_{frames[i]['t']:08.2f}.jpg"), roof_image(folder, frames[i]))
+                cv2.imwrite(str(out / f"{video}_{track}_{frames[i]['t']:08.2f}.jpg"), roof_image(folder, frames[i], args.input))
             count[(split, label)] = count.get((split, label), 0) + len(set(pick.tolist()))
     for k in sorted(count):
         print(k, count[k])
@@ -332,22 +341,24 @@ def cmd_score(args) -> None:
     model = YOLO(str(args.classifier))
     on = [k for k, v in model.names.items() if v == "on"][0]
     rows = list(csv.DictReader((args.root / "tracks.csv").open(encoding="utf-8")))
+    if args.val_only:  # only the validation videos of the training set (selection without the test sets)
+        rows = [r for r in rows if is_val(r["video"], args.val_share)]
     for r in rows:
         folder = args.root / r["video"] / r["track"]
         frames = json.loads((folder / "track.json").read_text(encoding="utf-8"))
-        images = [roof_image(folder, f) for f in frames]
+        images = [roof_image(folder, f, args.input) for f in frames]
         ps = []
         for k in range(0, len(images), 64):
             ps += [c.probs.data[on].item() for c in model.predict(images[k:k + 64], imgsz=ROOF_SIZE, verbose=False)]
         for f, p in zip(frames, ps, strict=True):
-            f["beacon_p"] = round(p, 4)
+            f[args.key] = round(p, 4)
         (folder / "track.json").write_text(json.dumps(frames), encoding="utf-8")
     print(f"scored {len(rows)} tracks")
 
 
 # ---------------------------------------------------------------------------- evaluate
 
-def load_examples(root: Path) -> list[dict]:
+def load_examples(root: Path, key: str = "beacon_p") -> list[dict]:
     """Labelled tracks with a clear beacon state: {video, track, kind, on, times, red, blue, width}."""
     examples = []
     for (video, track), r in read_labels(root).items():
@@ -357,7 +368,7 @@ def load_examples(root: Path) -> list[dict]:
         examples.append({"video": video, "track": track, "kind": r["kind"], "on": r["beacon"] == "on",
                          "times": [f["t"] for f in frames], "red": [f["red"] for f in frames],
                          "blue": [f["blue"] for f in frames], "width": float(np.median([f["width"] for f in frames])),
-                         "p": [f.get("beacon_p") for f in frames]})
+                         "p": [f.get(key) for f in frames]})
     return examples
 
 
@@ -402,7 +413,9 @@ def rule_grid(with_classifier: bool = False) -> list[dict]:
 
 
 def cmd_evaluate(args) -> None:
-    examples = load_examples(args.root)
+    examples = load_examples(args.root, args.key)
+    if args.val_only:
+        examples = [e for e in examples if is_val(e["video"], args.val_share)]
     truth = [e["on"] for e in examples]
     print(f"{len(examples)} tracks: {sum(truth)} beacon on, {len(truth) - sum(truth)} off")
     scored = bool(examples) and all(p is not None for e in examples for p in e["p"])
@@ -456,6 +469,7 @@ def main() -> None:
     s.add_argument("--max-mean-p", type=float, default=1.01, help="only tracks below this mean")
     s.add_argument("--compact", type=int, default=0, help="this many tracks per page")
     s.add_argument("--prefix", default="page")
+    s.add_argument("--only", type=Path, help="CSV video,track: show only these tracks")
     s.add_argument("--source", choices=["classifier", "lit"], help="only tracks of this source")
     s.add_argument("--strips", type=int, default=8, help="roof strips per track on a compact page")
     s.set_defaults(func=cmd_sheets)
@@ -465,16 +479,24 @@ def main() -> None:
     d.add_argument("--out", type=Path, required=True)
     d.add_argument("--per-track", type=int, default=40, help="at most this many frames per track")
     d.add_argument("--val-share", type=float, default=0.15)
+    d.add_argument("--input", choices=["roof", "crop"], default="roof")
     d.set_defaults(func=cmd_dataset)
 
     c = sub.add_parser("score", help="beacon classifier p(on) for every mined frame")
     c.add_argument("root", type=Path)
     c.add_argument("--classifier", type=Path, required=True)
+    c.add_argument("--input", choices=["roof", "crop"], default="roof")
+    c.add_argument("--key", default="beacon_p", help="track.json key for the scores, e.g. beacon_p_v2")
+    c.add_argument("--val-only", action="store_true", help="only the validation videos (see dataset --val-share)")
+    c.add_argument("--val-share", type=float, default=0.15)
     c.set_defaults(func=cmd_score)
 
     e = sub.add_parser("evaluate", help="track-level precision and recall of the rules at each rate")
     e.add_argument("root", type=Path)
     e.add_argument("--out", type=Path)
+    e.add_argument("--key", default="beacon_p", help="track.json key of the classifier scores to evaluate")
+    e.add_argument("--val-only", action="store_true", help="only the validation videos of a training root")
+    e.add_argument("--val-share", type=float, default=0.15)
     e.set_defaults(func=cmd_evaluate)
 
     args = parser.parse_args()
