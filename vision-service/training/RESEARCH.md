@@ -718,3 +718,41 @@ held-out check needs beacon labels on test2/test3 (S4PT-69). Errors at 5 fps: 7 
 beacon; a fire engine from the side), 2 false (a white tour minibus, a parked ambulance
 close to the camera). At 2 fps (slow İZUM cameras) recall falls to 0.68: fewer frames to
 vote on, as expected.
+
+### beacon_v1 on the held-out videos (test2 + test3, 01.12.2026)
+
+Tracks of the 49 held-out videos were mined like the development set and labelled blind
+(the sheets show no beacon score; `labeling/beacon_test/labels.csv`, 509 tracks: 41
+beacon on (35 ambulances, 5 police cars, 1 fire engine), 166 off (5 ambulances, 161 other
+vehicles and objects)). The rule chosen on the development set (p >= 0.9, >= 3 frames,
+share > 0.5 at 12.5 fps, > 0.4 at 5 and 2 fps) was applied once, unchanged
+(`runs/eval/beacon_test_v1.json`):
+
+| Rate | Precision (95 % interval) | Recall (95 % interval) |
+| --- | --- | --- |
+| 12.5 fps | 0.62 (0.47-0.75) | 0.63 (0.48-0.76) |
+| 5 fps | 0.63 (0.48-0.76) | 0.63 (0.48-0.76) |
+| 2 fps | 0.62 (0.45-0.76) | 0.51 (0.36-0.66) |
+
+Only on the tracks the ambulance classifier accepts (mean p >= 0.7, as in the service):
+32 tracks, 24 on: precision 0.82 (14/17), recall 0.58 (14/24) at 5 fps.
+
+The development result (P 0.93, R 0.79) does not carry over: FR-07 is far from the
+NFR-04 target (>= 90 % / 90 %). The threshold was chosen on only 108 development tracks,
+and the errors show what the training data lacks:
+- False beacons (15): white vans and white cars by day, a kiosk, a refuse lorry, a
+  billboard truck, a gendarmerie van, two parked ambulances. The training negatives had
+  few white vans; the positives are mostly white vehicles, so "white van roof" partly
+  became the signal.
+- Missed beacons (15): mostly night ambulances whose flash fills the whole frame or
+  lights the scene (bcwIRpTqzVQ, bUAINxbrXiI), small far ones (48-88 px) and two police
+  cars; at night the beacon is often not on the roof strip but everywhere.
+
+Also found: `CqI_wy2Eim0` and `6kNqpx6T61o` in test3 show the same footage (different
+files); the copy was skipped here, and the S4PT-52 clip-level numbers count it twice.
+
+Next: add white vans, white cars and night beacon scenes from the training videos
+(unlabelled pages of `labeling/beacon_train`) as hard negatives and positives, and look at
+a whole-crop input instead of the roof strip for night. test2/test3 have now been used for
+FR-07 once; a further version must be checked on new held-out videos (S4PT-69), not tuned
+on these.
