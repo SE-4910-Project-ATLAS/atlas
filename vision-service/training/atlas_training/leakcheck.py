@@ -47,7 +47,16 @@ class Embedder:
         capture = cv2.VideoCapture(str(path))
         fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
         n = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
-        images = []
+        images, out = [], []
+
+        def flush() -> None:
+            # Embedded in batches as they are read, so memory stays bounded on long videos
+            # (a 12 h live camera at one frame per 2 s would otherwise need about 13 GB).
+            with self.torch.inference_mode():
+                e = self.model(self.torch.stack(images).to(self.device)).float()
+                out.append(self.torch.nn.functional.normalize(e, dim=1).cpu().numpy())
+            images.clear()
+
         for frame in range(0, n, max(1, round(fps * every))):
             capture.set(cv2.CAP_PROP_POS_FRAMES, frame)
             ok, image = capture.read()
@@ -56,14 +65,13 @@ class Embedder:
             if image.std() < 8:          # black or flat frames match everything
                 continue
             images.append(self.transform(Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))))
+            if len(images) == 64:
+                flush()
         capture.release()
-        if not images:
+        if images:
+            flush()
+        if not out:
             return np.zeros((0, 384), np.float32)
-        out = []
-        with self.torch.inference_mode():
-            for i in range(0, len(images), 64):
-                e = self.model(self.torch.stack(images[i:i + 64]).to(self.device)).float()
-                out.append(self.torch.nn.functional.normalize(e, dim=1).cpu().numpy())
         return np.concatenate(out)
 
 
