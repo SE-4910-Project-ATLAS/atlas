@@ -267,7 +267,14 @@ def main() -> None:
     from app.ingest.config import load_cameras
     from app.ingest.reader import CameraReader
     from app.privacy.anonymizer import Anonymizer
-    from app.privacy.detectors import PERSON_MODEL, PLATE_MODEL, person_detector, plate_detector
+    from app.privacy.detectors import (
+        DEVICES,
+        PERSON_MODEL,
+        PLATE_MODEL,
+        onnx_providers,
+        person_detector,
+        plate_detector,
+    )
 
     parser = argparse.ArgumentParser(description="Record a camera as blurred video clips.")
     parser.add_argument("--out", type=Path, required=True, help="folder for the clips")
@@ -278,6 +285,12 @@ def main() -> None:
     parser.add_argument("--fps", type=float, default=10, help="frame rate of the clips")
     parser.add_argument("--detect-every", type=int, default=3, help="run detectors every n frames")
     parser.add_argument("--models-dir", type=Path, default=Path("models"))
+    parser.add_argument(
+        "--device",
+        choices=DEVICES,
+        default="auto",
+        help="where the detectors run; cuda needs onnxruntime-gpu (README)",
+    )
     parser.add_argument("--purge", action="store_true", help="only delete clips older than 30 days")
     parser.add_argument(
         "--stop-after-ambulances", type=int, help="stop after this many different ambulances"
@@ -300,9 +313,12 @@ def main() -> None:
     camera = next((c for c in load_cameras(args.config) if c.camera_id == args.camera), None)
     if camera is None:
         parser.error(f"camera '{args.camera}' is not in the camera file")
+    providers = onnx_providers(args.device)
+    people = person_detector(args.models_dir, providers=providers)
+    plates = plate_detector(args.models_dir, providers=providers)
     anonymizer = Anonymizer(
-        people=person_detector(args.models_dir),
-        plates=plate_detector(args.models_dir),
+        people=people,
+        plates=plates,
         hold_frames=max(5, args.detect_every - 1),
         detect_every=args.detect_every,
     )
@@ -321,7 +337,11 @@ def main() -> None:
         duration_s=args.duration,
         segment_s=args.segment,
         fps=args.fps,
-        models={"person": PERSON_MODEL.name, "plate": PLATE_MODEL.name},
+        models={
+            "person": PERSON_MODEL.name,
+            "plate": PLATE_MODEL.name,
+            "onnx_provider": people.provider,
+        },
         counter=counter,
         stop_after=args.stop_after_ambulances,
         on_deadline=reader.stop,

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from app.privacy.detectors import ModelFile, boxes_from_results, ensure_model
+from app.privacy.detectors import ModelFile, boxes_from_results, ensure_model, onnx_providers
 
 URL = "https://example.invalid/m.onnx"
 
@@ -89,3 +89,27 @@ def test_importing_detectors_does_not_need_onnx_runtime() -> None:
 
     assert "onnxruntime" not in sys.modules
     assert "open_image_models" not in sys.modules
+
+
+def test_auto_device_keeps_the_default_providers() -> None:
+    assert onnx_providers("auto") is None
+
+
+def test_cpu_device_uses_only_the_cpu() -> None:
+    assert onnx_providers("cpu") == ["CPUExecutionProvider"]
+
+
+def test_cuda_device_puts_cuda_first_and_keeps_the_cpu_fallback() -> None:
+    available = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+
+    assert onnx_providers("cuda", available) == ["CUDAExecutionProvider", "CPUExecutionProvider"]
+
+
+def test_cuda_device_without_cuda_fails_early() -> None:
+    with pytest.raises(RuntimeError, match="onnxruntime-gpu"):
+        onnx_providers("cuda", ["CPUExecutionProvider"])
+
+
+def test_unknown_device_is_rejected() -> None:
+    with pytest.raises(ValueError, match="device"):
+        onnx_providers("gpu")

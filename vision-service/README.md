@@ -107,6 +107,25 @@ python -m app.recording.record --config cameras.local.toml --camera ibb-002 --du
   outside the boxes of the last detection, so they are never stored. The clip still keeps
   real time (each written frame is repeated until the next one); it is only less smooth.
 - `--purge` only deletes clips older than 30 days (this also happens before every recording).
+- `--device` chooses where the detectors run: `auto` (default, as before), `cpu` or `cuda`.
+  On the CPU the two detectors take about 225–350 ms per 1280×720 frame, so with
+  `--detect-every 1` only about 3 frames/s are written, below the 5 frames/s that the
+  service reads (NFR-02). On an NVIDIA GPU they take about 40 ms (RTX 4070 Laptop GPU,
+  01.12.2026), so every frame up to `--fps` is blurred and written. The sidecar names the
+  provider that ran (`models.onnx_provider`); `cuda` stops at the start if the GPU cannot
+  be used, instead of falling back to the CPU without notice.
+
+**GPU environment (optional).** A second environment with `onnxruntime-gpu`; the CUDA and
+cuDNN libraries come as pip packages (about 3 GB), no separate CUDA install is needed:
+
+```bash
+py -3.14 -m venv .venv-recording-gpu
+.venv-recording-gpu\Scripts\activate
+pip install -r requirements-recording.txt
+pip uninstall -y onnxruntime
+pip install "onnxruntime-gpu[cuda,cudnn]==1.32.0"
+python -m app.recording.record --config cameras.local.toml --camera ibb-002 --detect-every 1 --device cuda --duration 86400 --out C:/Users/<you>/ATLAS-recordings
+```
 
 Each clip `<camera>_<UTC start>.mp4` has a JSON sidecar with the camera, the time span,
 the frame size, the number of frames, the processing rate, the people and plates
