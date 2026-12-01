@@ -44,7 +44,7 @@
       "maximum": 1
     },
     "beacon_confidence": {
-      "description": "Confidence that the beacons are active, from 0 to 1 (FR-07, FR-08). null while beacon detection (FR-07) is not implemented, and always null for stalled vehicles and accidents.",
+      "description": "Confidence that the beacons are active, from 0 to 1 (FR-07, FR-08): the share of recent frames of the track in which the beacon classifier sees a lit beacon (S4PT-68). An emergency-vehicle event is only created when the beacons are active (FR-08). Always null for stalled vehicles and accidents.",
       "type": ["number", "null"],
       "minimum": 0,
       "maximum": 1
