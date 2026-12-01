@@ -667,3 +667,29 @@ cameras deliver 1-6 fps (İZUM) and 10-12 fps (İBB) (S4PT-50). A per-frame "lit
 decision with a vote over the track works at any rate; a low rate only makes the vote
 take longer. The colour rule of `lights.py` (change of lit red / blue share) is kept as
 the baseline.
+
+### Baseline: colour rule on the roof (development set, 01.12.2026)
+
+`atlas_training.beacon` mined the candidate tracks of the 9 development videos and the
+dev2 videos (12.5 frames/s, classifier v5g >= 0.3, plus the 5 most lit tracks per video
+as hard negatives) and every track with mean p >= 0.3 or a lit roof was labelled by eye
+from roof contact sheets (`labeling/beacon_dev/labels.csv`, 167 tracks): 34 with the
+beacon on (33 ambulances, 1 fire engine), 74 without (72 other vehicles or objects, 2
+ambulances), 59 unclear or skipped (32 of them ambulances whose beacon cannot be seen,
+mostly by day; 25 tracks that jump between vehicles).
+
+Best F1 of the lit red/blue share of the roof, as a vote or as a flicker (track level):
+
+| Rule | 12.5 fps | 5 fps | 2 fps |
+| --- | --- | --- | --- |
+| Vote of lit frames | P 0.35, R 0.97 | P 0.34, R 0.97 | P 0.37, R 0.68 |
+| Flicker (S4PT-52) | P 0.33, R 1.00 | P 0.32, R 1.00 | P 0.35, R 0.82 |
+
+No threshold separates the classes: red cars, red signs and logos, blue bus stripes,
+blue lorry boxes, blue sky and brake lights give the same lit share as a beacon. A colour
+rule is not enough for FR-07; the learned per-frame classifier (Fan et al.) is the next
+step. Two findings for the data (S4PT-69):
+- By day the beacon is often not visible at all in compressed video (32 ambulance tracks
+  unclear), so FR-07 recall by day is limited by the footage, not only by the method.
+- Ambulances with the beacon off are rare in the collected videos (2), so precision on
+  emergency vehicles cannot be measured yet; parked or returning ambulances are needed.

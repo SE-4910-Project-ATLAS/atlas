@@ -202,26 +202,42 @@ def read_labels(root: Path) -> dict[tuple[str, str], dict]:
     return labels
 
 
+def roof_strip(crop: np.ndarray, box, width: int, height: int) -> np.ndarray:
+    """The roof part of the vehicle box inside a saved crop, resized to width x height."""
+    import cv2
+
+    side = crop.shape[0]
+    x1, y1, x2, y2 = (float(v) * side for v in box)
+    top, bottom = max(0, int(y1 - 0.05 * (y2 - y1))), int(round(y1 + ROOF * (y2 - y1)))
+    left, right = max(0, int(x1)), min(side, int(round(x2)))
+    part = crop[top:max(bottom, top + 1), left:max(right, left + 1)]
+    return cv2.resize(part, (width, height), interpolation=cv2.INTER_CUBIC)
+
+
 def track_sheet(folder: Path, tile: int = 128, per_row: int = 12, max_tiles: int = 36) -> np.ndarray:
-    """All crops of one track (evenly thinned to `max_tiles`), time and lit share on each."""
+    """One track for labelling: the whole vehicle once (middle frame), then the roof part of
+    every frame (evenly thinned to `max_tiles`), with time and lit red / blue share."""
     import cv2
 
     frames = json.loads((folder / "track.json").read_text(encoding="utf-8"))
     pick = np.linspace(0, len(frames) - 1, min(max_tiles, len(frames))).astype(int)
-    tiles = []
+    strips = []
     for i in pick:
         f = frames[i]
         img = cv2.imread(str(folder / f"{f['t']:08.2f}.jpg"))
-        img = cv2.resize(img, (tile, tile))
-        x1, y1, x2, y2 = (int(round(v * tile)) for v in f["box"])
-        cv2.rectangle(img, (x1, y1), (x2, int(round(y1 + ROOF * (y2 - y1)))), (0, 255, 255), 1)
-        cv2.putText(img, f"{f['t']:.1f}", (2, 11), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (255, 255, 255), 1)
-        cv2.putText(img, f"r{f['red']:.2f} b{f['blue']:.2f}", (2, tile - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.33,
+        s = roof_strip(img, f["box"], tile, tile // 2)
+        cv2.putText(s, f"{f['t']:.1f}", (2, 10), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (255, 255, 255), 1)
+        cv2.putText(s, f"r{f['red']:.2f} b{f['blue']:.2f}", (2, tile // 2 - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.3,
                     (255, 255, 0), 1)
-        tiles.append(img)
-    tiles += [np.zeros((tile, tile, 3), np.uint8)] * (-len(tiles) % per_row)
-    rows = [np.hstack(tiles[i:i + per_row]) for i in range(0, len(tiles), per_row)]
-    return np.vstack(rows)
+        strips.append(s)
+    strips += [np.zeros((tile // 2, tile, 3), np.uint8)] * (-len(strips) % per_row)
+    grid = np.vstack([np.hstack(strips[i:i + per_row]) for i in range(0, len(strips), per_row)])
+    middle = frames[len(frames) // 2]
+    whole = cv2.resize(cv2.imread(str(folder / f"{middle['t']:08.2f}.jpg")), (tile, tile))
+    whole = np.vstack([whole, np.zeros((max(0, grid.shape[0] - tile), tile, 3), np.uint8)])[:max(grid.shape[0], tile)]
+    if grid.shape[0] < whole.shape[0]:
+        grid = np.vstack([grid, np.zeros((whole.shape[0] - grid.shape[0], grid.shape[1], 3), np.uint8)])
+    return np.hstack([whole, grid])
 
 
 def cmd_sheets(args) -> None:
@@ -231,7 +247,8 @@ def cmd_sheets(args) -> None:
     rows = list(csv.DictReader((args.root / "tracks.csv").open(encoding="utf-8")))
     out = args.root / "sheets"
     out.mkdir(exist_ok=True)
-    todo = [r for r in rows if (r["video"], r["track"]) not in labels]
+    todo = [r for r in rows if (r["video"], r["track"]) not in labels
+            and (r["source"] == "lit" or float(r["mean_p"]) >= args.min_mean_p)]
     for r in todo:
         sheet = track_sheet(args.root / r["video"] / r["track"])
         head = np.zeros((22, sheet.shape[1], 3), np.uint8)
@@ -239,7 +256,8 @@ def cmd_sheets(args) -> None:
                           f"t={r['start_s']}-{r['end_s']}s  mean p={r['mean_p']}  width={r['width']}px",
                     (4, 15), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
         cv2.imwrite(str(out / f"{r['video']}__{r['track']}.jpg"), np.vstack([head, sheet]))
-    print(f"{len(todo)} sheets in {out} ({len(rows) - len(todo)} tracks already labelled)")
+    print(f"{len(todo)} sheets in {out} ({len(labels)} tracks already labelled, "
+          f"{len(rows) - len(todo) - len(labels)} below --min-mean-p)")
 
 
 # ---------------------------------------------------------------------------- evaluate
@@ -338,6 +356,8 @@ def main() -> None:
 
     s = sub.add_parser("sheets", help="contact sheets of tracks without a label")
     s.add_argument("root", type=Path)
+    s.add_argument("--min-mean-p", type=float, default=0.3,
+                   help="classifier tracks below this mean are other vehicles seen briefly; lit tracks are always shown")
     s.set_defaults(func=cmd_sheets)
 
     e = sub.add_parser("evaluate", help="track-level precision and recall of the rules at each rate")
