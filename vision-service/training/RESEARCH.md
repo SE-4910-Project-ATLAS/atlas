@@ -693,3 +693,28 @@ step. Two findings for the data (S4PT-69):
   unclear), so FR-07 recall by day is limited by the footage, not only by the method.
 - Ambulances with the beacon off are rare in the collected videos (2), so precision on
   emergency vehicles cannot be measured yet; parked or returning ambulances are needed.
+
+### Per-frame beacon classifier beacon_v1 (01.12.2026)
+
+Training data: candidate and lit tracks mined from the training videos only (`clips/tr3`,
+`clips/tr4`; `labeling/beacon_train/labels.csv`, 468 tracks labelled by eye: 75 beacon on
+(68 ambulances, 7 police cars), 145 off (46 ambulances parked or overturned, 99 other
+vehicles and objects: red cars and signs, blue vans and signs, brake lights, news
+graphics), 248 unclear or skipped). Roof strip of every frame, 224 px, weak label of the
+track (Fan et al.), at most 40 frames per track, validation split by video: 6,560 images.
+YOLO11s-cls, 30 epochs, no hue augmentation (colour is the signal): validation frame
+accuracy 0.79-0.86 (weak labels; some frames of a beacon-on track show all bulbs off).
+
+Track decision on the development labels (108 tracks, none used in training), best F1:
+
+| Rule | 12.5 fps | 5 fps | 2 fps |
+| --- | --- | --- | --- |
+| Colour rule (baseline) | P 0.35, R 0.97 | P 0.34, R 0.97 | P 0.37, R 0.68 |
+| beacon_v1, vote p >= 0.9 over >= 3 frames | P 0.90, R 0.82 (share > 0.5) | P 0.93, R 0.79 (share > 0.4) | P 0.85, R 0.68 |
+
+Threshold and share were chosen on these same tracks, so the numbers are optimistic; the
+held-out check needs beacon labels on test2/test3 (S4PT-69). Errors at 5 fps: 7 missed
+(small or far ambulances at night, 44-144 px wide; elevated Ankara camera with a faint
+beacon; a fire engine from the side), 2 false (a white tour minibus, a parked ambulance
+close to the camera). At 2 fps (slow İZUM cameras) recall falls to 0.68: fewer frames to
+vote on, as expected.
