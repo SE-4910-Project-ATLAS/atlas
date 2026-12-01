@@ -368,7 +368,8 @@ def load_examples(root: Path, key: str = "beacon_p") -> list[dict]:
         examples.append({"video": video, "track": track, "kind": r["kind"], "on": r["beacon"] == "on",
                          "times": [f["t"] for f in frames], "red": [f["red"] for f in frames],
                          "blue": [f["blue"] for f in frames], "width": float(np.median([f["width"] for f in frames])),
-                         "p": [f.get(key) for f in frames]})
+                         "p": [f.get(key) for f in frames],
+                         "ambulance_p": float(np.mean([f["p"] for f in frames]))})
     return examples
 
 
@@ -440,6 +441,39 @@ def cmd_evaluate(args) -> None:
                                        indent=1), encoding="utf-8")
 
 
+def rounded(interval: tuple[float, float]) -> tuple[float, float]:
+    return round(interval[0], 2), round(interval[1], 2)
+
+
+def cmd_test(args) -> None:
+    """The rule chosen on development data, applied once to held-out tracks."""
+    from .metrics import wilson_interval
+
+    rule = {"name": "classifier", "level": args.level, "share": args.share, "min_frames": args.min_frames}
+    examples = load_examples(args.root, args.key)
+    groups = {"all": examples,
+              "accepted": [e for e in examples if e["ambulance_p"] >= args.accepted_p]}
+    report = {"rule": rule, "accepted_p": args.accepted_p, "groups": {}}
+    for group, rows in groups.items():
+        truth = [e["on"] for e in rows]
+        print(f"{group}: {len(rows)} tracks, {sum(truth)} beacon on")
+        report["groups"][group] = {"tracks": len(rows), "on": sum(truth), "rates": {}}
+        for rate in RATES:
+            decisions = [decide(e, rate, rule) for e in rows]
+            c = counts(decisions, truth)
+            c["precision_ci"] = rounded(wilson_interval(c["tp"], c["tp"] + c["fp"])) if c["tp"] + c["fp"] else None
+            c["recall_ci"] = rounded(wilson_interval(c["tp"], c["tp"] + c["fn"])) if c["tp"] + c["fn"] else None
+            c["errors"] = [{"video": e["video"], "track": e["track"], "kind": e["kind"], "width": round(e["width"]),
+                            "error": "FP" if d else "FN"} for e, d in zip(rows, decisions, strict=True) if d != e["on"]]
+            report["groups"][group]["rates"][str(rate)] = c
+            p = "-" if c["precision"] is None else f"{c['precision']:.2f} {c['precision_ci']}"
+            r = "-" if c["recall"] is None else f"{c['recall']:.2f} {c['recall_ci']}"
+            print(f"  {rate:>4} frames/s  TP {c['tp']} FP {c['fp']} FN {c['fn']}  P {p}  R {r}")
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, indent=1), encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -498,6 +532,17 @@ def main() -> None:
     e.add_argument("--val-only", action="store_true", help="only the validation videos of a training root")
     e.add_argument("--val-share", type=float, default=0.15)
     e.set_defaults(func=cmd_evaluate)
+
+    t = sub.add_parser("test", help="apply the chosen rule once to held-out tracks, with Wilson intervals")
+    t.add_argument("root", type=Path)
+    t.add_argument("--key", default="beacon_p_v2")
+    t.add_argument("--level", type=float, default=0.7)
+    t.add_argument("--share", type=float, default=0.2)
+    t.add_argument("--min-frames", type=int, default=3)
+    t.add_argument("--accepted-p", type=float, default=0.7,
+                   help="'accepted' group: tracks whose mean ambulance-classifier p reaches this")
+    t.add_argument("--out", type=Path)
+    t.set_defaults(func=cmd_test)
 
     args = parser.parse_args()
     args.func(args)
