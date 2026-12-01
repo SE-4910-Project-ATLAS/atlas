@@ -22,7 +22,7 @@ is recognising the vehicle as an ambulance, not finding it, and not resolution (
 | Frontal view | Viewpoint information cut fine-grained error by 26% (BoxCars, CVPR 2016) | More frontal ambulance crops; rely on track-level decision | Planned |
 | Very small or low-resolution vehicles | ~93% vehicle classification on 100x100 px crops (Tas et al., Sensors 2022); no reliable results found below 32x32; training on high- and low-resolution images together beat super-resolution (59.3% vs 50.8%, arXiv 1605.06695) | Train the classifier also on downscaled crops; report recall by box width and a minimum size as a camera requirement | Planned |
 | Synthetic far ambulances | Copy-paste helps small objects (AP-small 0.167 -> 0.179, Kisantal 2019) if pastes do not overlap and originals are kept; no-blend pasting worst (Dwibedi 2017) | Low priority: our misses are not size misses | Deferred |
-| Beacon state (FR-07) | ABLDataset: 3,049 images, active blue light, RT-DETR variant P 0.89 / R 0.86; small light found 98% at 30 m by day, 63% at 40 m, 93% at 50 m by night. FlashLightNet: crop sequence (27 frames) + LSTM, F1 0.96 | Beacon decided on the ambulance track (2-3 lit frames in 1-2 s), not per frame; expect weak daytime range | Planned; ABLDataset licence to check |
+| Beacon state (FR-07) | ABLDataset: 3,049 images, active blue light, RT-DETR variant P 0.89 / R 0.86; small light found 98% at 30 m by day, 63% at 40 m, 93% at 50 m by night; no temporal rule, no licence. Fan et al. (arXiv 2212.13696): per-frame "bulb on" CNN on the vehicle crop, track vote over the last 25 outputs (>= 6 frames, > 30-50 % positive) | Per-frame lit beacon on the emergency-vehicle crop, decided by a vote on the track (S4PT-68) | S4PT-68; ABLDataset not used (no licence) |
 | False alarms per hour (NFR-05) | Rare events: even a small false-positive rate gives many false alerts; measure false alarms per hour (Bosch, IPVM) | Measure after tracking on >= 10 h of footage without ambulances (we have about 1 h) | Planned |
 | New cameras (pilot) | Fixed-camera adaptation with the detector's own labels plus tracking (CVPR 2023); plain self-training can collapse on noisy labels | Measure pilot cameras separately first; adapt only with track-confirmed labels | SE 4920 |
 | Night | Labelled night data is the main lever; classical enhancement distorts colours | More labelled night frames, no enhancement step | Ongoing |
@@ -635,9 +635,35 @@ Zhang et al., ByteTrack, ECCV 2022 · Jin et al., Unsupervised Hard Example Mini
 Videos, ECCV 2018 · Kisantal et al., arXiv 1902.07296 · Dwibedi et al., ICCV 2017 ·
 Akyon et al., SAHI, arXiv 2202.06934 · Keles et al., arXiv 2203.04799 ·
 Sochor et al., BoxCars, CVPR 2016 · Tas et al., Sensors 22(13) 4740, 2022 ·
-Peng et al., arXiv 1605.06695 · ABLDataset, arXiv 2603.05058 · FlashLightNet,
-Sensors 25(20) 6423, 2025 · Self-Supervised Scene Adaptation, CVPR 2023 ·
+Peng et al., arXiv 1605.06695 · ABLDataset, arXiv 2603.05058 · Fan et al.,
+arXiv 2212.13696 · SAE J845 (flash rate 1.0-4.0 Hz) · Self-Supervised Scene Adaptation, CVPR 2023 ·
 IEC 62676-4 pixel density (Axis white paper) · Resmi Gazete 08.01.2025 no. 32776 ·
 BEM, arXiv 2604.11714 · US12430919 · US12387480 · Senior, Tian, Lu, AVSS 2010 ·
 SciTePress 2019 paper 73768 · US11341753 · arXiv 2607.03131 · US8971581 ·
 Geçiş Üstünlüğüne Sahip Araçlar Hakkında Yönetmelik (2918 KTK art. 71).
+
+## Beacon state (FR-07, S4PT-68, 01.12.2026)
+
+Correction: FlashLightNet (Sensors 25(20) 6423, 2025), cited here earlier as a beacon
+method, classifies traffic signal heads (steady and flashing red / yellow) from 27 frames
+of 50 fps video; it is not about emergency vehicles and is no longer cited for FR-07.
+
+Sources read for the method:
+- Fan et al. (arXiv 2212.13696, Aurora): a per-frame CNN (ResNet-18, 224 px vehicle crop)
+  says "bulb on" or not; a track is active when, among its last 25 outputs (at least 6),
+  more than T are positive. T = 30-50 % raised precision by about 10 % at almost the same
+  recall; T = 70 % lost 20 % recall. Hard negatives: brake lights of queued vehicles,
+  flashing lights of construction vehicles, sun reflections. Even an active beacon shows
+  all bulbs off in 8.2 % of single frames. Only relative numbers are reported.
+- ABLDataset (arXiv 2603.05058): per-frame detection of lit blue lights, no temporal rule;
+  a small light is found in 63 % of daytime frames at 40 m and 23 % at 50 m (night 99 %,
+  93 %). No licence, dashcam-like views: not used.
+- No public dataset with beacon on/off labels from fixed traffic cameras was found, so
+  the labels are made here (S4PT-69).
+
+Why a vote of per-frame decisions and not a flash frequency: beacons flash at 1-4 Hz
+(SAE J845); measuring a frequency needs at least twice that frame rate, but the pilot
+cameras deliver 1-6 fps (İZUM) and 10-12 fps (İBB) (S4PT-50). A per-frame "lit beacon"
+decision with a vote over the track works at any rate; a low rate only makes the vote
+take longer. The colour rule of `lights.py` (change of lit red / blue share) is kept as
+the baseline.
