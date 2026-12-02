@@ -1,4 +1,4 @@
-# Held-out labels (S4PT-52)
+# Held-out labels (S4PT-52, S4PT-69)
 
 Time-interval labels of the held-out test videos and the eye check of the camera alarms,
 used for the numbers in `RESULTS.md` (Sections 6 and 7). They contain video IDs, seconds
@@ -9,6 +9,8 @@ and notes only; the videos themselves are kept outside Git and are never publish
 | `test2/labels.json` | test2 (14 videos), labels as made on 21.11.2026; no change after the audit |
 | `test3/labels.json` | test3 (35 videos), labels as made on 23.11.2026 |
 | `test3/labels_audited.json` | test3 after every alarm outside the labels was looked at: missed ambulances added as positive, one unclear night van as ignored |
+| `test4/labels.json` | test4 (S4PT-69, 28 videos, 24 with an ambulance; 1 excluded), labels as made on 01.12.2026 |
+| `test5/labels.json` | test5 (S4PT-69, 66 videos, 33 with an ambulance; 8 excluded: re-uploads, animations, foreign footage), labels as made on 02.12.2026; videos of one event share a `group` |
 | `fa/alarm_review.csv` | Every alarm on the 5 h İzmir camera recording, checked by eye (`atlas_training.report --reviewed`) |
 
 The rule of each label set is written in its `_rule` field. Compare `test3/labels.json`

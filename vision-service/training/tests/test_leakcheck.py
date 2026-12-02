@@ -28,3 +28,12 @@ def test_boilerplate_marks_frames_shared_by_three_videos_only():
     m = boilerplate(videos, 0.99)
     assert m["a"].tolist() == [False, True] and m["c"].tolist() == [False, True]
     assert m["d"].tolist() == [False]
+
+
+def test_shared_pairs_finds_re_uploads_inside_one_set():
+    from atlas_training.leakcheck import shared_pairs
+
+    footage = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    videos = {"a": _unit(footage), "b": _unit(footage[:2] + [[1, 1, 1]]), "c": _unit([[1, -1, 0]])}
+    assert shared_pairs(videos, 0.99, 2) == [("a", "b", 2)]
+    assert shared_pairs(videos, 0.99, 3) == []

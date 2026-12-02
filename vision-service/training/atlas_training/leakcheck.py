@@ -103,6 +103,18 @@ def matching_frames(a: np.ndarray, b: np.ndarray, similarity: float) -> int:
     return int(((a @ b.T).max(axis=1) >= similarity).sum())
 
 
+def shared_pairs(videos: dict[str, np.ndarray], similarity: float, min_frames: int) -> list[tuple[str, str, int]]:
+    """Pairs of videos of one set that share footage: (a, b, frames), in either direction."""
+    names = list(videos)
+    pairs = []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            k = max(matching_frames(videos[a], videos[b], similarity), matching_frames(videos[b], videos[a], similarity))
+            if k >= min_frames:
+                pairs.append((a, b, k))
+    return pairs
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("videos", nargs="+", type=Path)
@@ -111,6 +123,7 @@ def main() -> None:
     parser.add_argument("--similarity", type=float, default=0.85)
     parser.add_argument("--min-frames", type=int, default=3)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--within", action="store_true", help="also compare the new videos with each other")
     args = parser.parse_args()
 
     embed = Embedder(args.device)
@@ -135,6 +148,13 @@ def main() -> None:
         if weak:
             print(f"{video.stem} (graphics only, check by eye): {', '.join(f'{n} ({k})' for n, k in weak)}", flush=True)
     print(f"{flagged} of {len(args.videos)} videos share footage with the reference videos")
+    if args.within:
+        # Re-uploads inside the new set would count one event twice in the test numbers.
+        clean = {v.stem: new[v.stem][~graphics[v.stem]] for v in args.videos}
+        pairs = shared_pairs(clean, args.similarity, args.min_frames)
+        for a, b, k in pairs:
+            print(f"within: {a} ~ {b} ({k} frames)", flush=True)
+        print(f"{len(pairs)} pairs of new videos share footage")
 
 
 if __name__ == "__main__":
