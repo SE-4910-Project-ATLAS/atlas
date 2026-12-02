@@ -19,6 +19,7 @@ import argparse
 import json
 import logging
 import math
+import signal
 import threading
 import time
 from collections.abc import Callable, Iterable
@@ -263,6 +264,29 @@ def delete_expired(
     return deleted
 
 
+STOP_SIGNALS = ("SIGTERM", "SIGBREAK")
+
+
+def _stop_recording(signum, frame) -> None:
+    raise KeyboardInterrupt
+
+
+def install_stop_signals() -> list[int]:
+    """Treat a stop from outside like Ctrl+C, so the open clip is closed and stays readable.
+
+    SIGTERM is a normal stop request; on Windows, closing the console window, logging off
+    and shutting down arrive as SIGBREAK. Without this, the MP4 of the open clip is never
+    finished and cannot be read. A hard kill (Task Manager "End task") cannot be caught;
+    `--segment` bounds what is lost then."""
+    installed = []
+    for name in STOP_SIGNALS:
+        number = getattr(signal, name, None)
+        if number is not None:
+            signal.signal(number, _stop_recording)
+            installed.append(number)
+    return installed
+
+
 def main() -> None:
     from app.ingest.config import load_cameras
     from app.ingest.reader import CameraReader
@@ -329,6 +353,7 @@ def main() -> None:
         from app.recording.ambulance import AtlasTrainingCounter
 
         counter = AtlasTrainingCounter(args.ambulance_classifier)
+    install_stop_signals()
     reader = CameraReader(camera)
     clips = record(
         reader.frames(),

@@ -99,7 +99,9 @@ python -m app.recording.record --config cameras.local.toml --camera ibb-002 --du
 ```
 
 - `--duration` stops after this many seconds (default 5400 = 1.5 h); Ctrl+C stops earlier
-  and keeps the open clip.
+  and keeps the open clip. A stop request from outside (SIGTERM; on Windows also closing
+  the console, logging off or shutting down) is handled the same way, so the open clip
+  stays readable; only a hard kill ("End task") loses it.
 - `--segment` (default 300 s) cuts the recording into clips; a stream drop also starts a
   new clip.
 - `--detect-every` (default 3) runs the detectors on every third frame, and **only those
