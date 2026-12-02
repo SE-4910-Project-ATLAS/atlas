@@ -762,7 +762,7 @@ on these.
 Data engine (Fan et al.): beacon_v1 scored every mined track of the training videos; the
 112 unlabelled tracks it called "on" (5 fps rule) were labelled by eye: mostly white vans,
 white cars, buses and lorries (false beacons), 14 far police cars and one fire engine at
-night (missed positives). Labels: 580 tracks (93 on, 191 off). Two YOLO11s-cls models on
+night (missed positives). Labels: 580 tracks (93 on, 191 off; one "on" track is marked skip, so 92 on are used). Two YOLO11s-cls models on
 the same tracks: `beacon_v2_roof` (roof strip, as v1) and `beacon_v2_crop` (the whole
 padded vehicle crop, so that a night beacon lighting the scene is seen).
 
