@@ -49,3 +49,36 @@ def test_counts():
     assert (c["tp"], c["fp"], c["fn"]) == (1, 1, 1)
     assert c["precision"] == 0.5 and c["recall"] == 0.5
     assert np.isclose(c["f1"], 0.5)
+
+
+def _track(root, video, track, p, ambulance_p, n=25, dt=0.08):
+    import json
+
+    folder = root / video / track
+    folder.mkdir(parents=True)
+    frames = [{"t": i * dt, "p": ambulance_p, "red": 0.0, "blue": 0.0, "width": 120.0, "beacon_p_v2": p[i % len(p)]}
+              for i in range(n)]
+    (folder / "track.json").write_text(json.dumps(frames), encoding="utf-8")
+
+
+def test_test_command_applies_the_fixed_rule_once_with_intervals(tmp_path):
+    import argparse
+    import json
+
+    from atlas_training.beacon import cmd_test
+
+    _track(tmp_path, "v1", "1", [0.9, 0.1, 0.1], ambulance_p=0.9)   # flashing beacon, accepted ambulance
+    _track(tmp_path, "v1", "2", [0.1], ambulance_p=0.9)             # beacon off
+    _track(tmp_path, "v2", "3", [0.9], ambulance_p=0.2)             # lit look-alike, not an ambulance
+    (tmp_path / "labels.csv").write_text(
+        "video,track,kind,beacon,note\nv1,1,ambulance,on,\nv1,2,ambulance,off,\nv2,3,vehicle,off,\n", encoding="utf-8")
+    out = tmp_path / "result.json"
+    cmd_test(argparse.Namespace(root=tmp_path, key="beacon_p_v2", level=0.7, share=0.2, min_frames=3,
+                                accepted_p=0.7, out=out))
+    report = json.loads(out.read_text(encoding="utf-8"))
+    at5 = report["groups"]["all"]["rates"]["5.0"]
+    assert (at5["tp"], at5["fp"], at5["fn"]) == (1, 1, 0)
+    assert [e["track"] for e in at5["errors"]] == ["3"]
+    assert at5["precision_ci"][0] < 0.5 < at5["precision_ci"][1]
+    accepted = report["groups"]["accepted"]
+    assert accepted["tracks"] == 2 and accepted["rates"]["5.0"]["fp"] == 0

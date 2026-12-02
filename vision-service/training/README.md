@@ -207,6 +207,14 @@ python -m atlas_training.beacon score D:/code/atlas-data/labeling/beacon_test --
 python -m atlas_training.beacon evaluate D:/code/atlas-data/labeling/beacon_test --key beacon_p_v2 --out runs/eval/beacon_test_v2.json
 ```
 
+`evaluate` searches a grid of rules and is used only on development and validation
+tracks. Held-out tracks get the chosen rule once, with Wilson intervals and the list of
+errors, for all tracks and for the tracks the ambulance classifier accepts:
+
+```bash
+python -m atlas_training.beacon test D:/code/atlas-data/labeling/beacon_test4 --key beacon_p_v2 --out runs/eval/beacon_test4_v2.json
+```
+
 Test tracks are labelled on sheets that show no classifier score, before the classifier
 is run on them.
 
