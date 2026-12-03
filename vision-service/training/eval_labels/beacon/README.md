@@ -41,5 +41,10 @@ that is only lit by the flashes of another vehicle is `vehicle,off`. CIg2aDtYqEk
 excluded from test4 (the ambulance appears only in blurred inserts), so its tracks are
 `skip`.
 
+**Leakage check (03.12.2026, S4PT-69).** Four test4 videos share footage with training,
+development or earlier test videos, or with another test4 video (`eval_labels/test4/labels.json`,
+`_excluded`). Their tracks were changed to `skip` after the check and before any beacon
+score; the note keeps the label they had.
+
 **Limit.** Emergency vehicles with the beacon clearly off are rare (test: 5, test4: 0), so
 precision on held-out videos is measured mainly against vehicles that look like beacons.

@@ -1,5 +1,5 @@
 video,track,kind,beacon,note
-06K51QYVM_s,2,ambulance,on,blue roof lights lit in some frames 28-32 s; first frames are the ambulance side
+06K51QYVM_s,2,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: blue roof lights lit in some frames 28-32 s; first frames are the ambulance side)"
 0yV6otQcdF0,9,ambulance,on,blue light bar lit 49-54 s
 0yV6otQcdF0,48,ambulance,unclear,close side view; roof not seen
 0yV6otQcdF0,49,ambulance,unclear,close side view and open doors
@@ -119,19 +119,19 @@ M_xl_ALB9_g,3,ambulance,unclear,whole image has the same blue tint in every fram
 M_xl_ALB9_g,6,ambulance,unclear,whole image has the same blue tint in every frame; no flashing seen
 M_xl_ALB9_g,9,ambulance,unclear,whole image has the same blue tint in every frame; no flashing seen
 M_xl_ALB9_g,13,ambulance,unclear,whole image has the same blue tint in every frame; no flashing seen
-PGPoRYHvd3k,8,ambulance,on,blue light bar bright in some frames and dim in others (12.0 15.8 s)
-PGPoRYHvd3k,144,ambulance,on,blue light bar bright at 25.7 and 26.8 s and dim in between
-PGPoRYHvd3k,274,ambulance,on,blue light bar bright at 39.3 s and dim in between
-PGPoRYHvd3k,399,ambulance,on,blue light bar varies in brightness 51-55 s
-QbwZ0IUcJ6c,4,other_ev,on,municipal van; blue light varies 0-5 s
-QbwZ0IUcJ6c,13,ambulance,on,red roof lights lit and varying 0-3 s
-QbwZ0IUcJ6c,15,ambulance,on,blue roof light lit 1.8-5.4 s
+PGPoRYHvd3k,8,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: blue light bar bright in some frames and dim in others (12.0 15.8 s))"
+PGPoRYHvd3k,144,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: blue light bar bright at 25.7 and 26.8 s and dim in between)"
+PGPoRYHvd3k,274,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: blue light bar bright at 39.3 s and dim in between)"
+PGPoRYHvd3k,399,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: blue light bar varies in brightness 51-55 s)"
+QbwZ0IUcJ6c,4,skip,unclear,"video dropped by the leakage check 03.12.2026 (was other_ev,on: municipal van; blue light varies 0-5 s)"
+QbwZ0IUcJ6c,13,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: red roof lights lit and varying 0-3 s)"
+QbwZ0IUcJ6c,15,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: blue roof light lit 1.8-5.4 s)"
 QbwZ0IUcJ6c,17,skip,unclear,mostly a bus; jumps to an ambulance at the end
 QbwZ0IUcJ6c,35,skip,unclear,blurred
 QbwZ0IUcJ6c,665,skip,unclear,video transition graphic
-QbwZ0IUcJ6c,1041,ambulance,unclear,day; close roof edge
-QbwZ0IUcJ6c,1121,ambulance,unclear,day; windscreen close-up
-QbwZ0IUcJ6c,1167,ambulance,unclear,day; side view; roof not clearly seen
+QbwZ0IUcJ6c,1041,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: day; close roof edge)"
+QbwZ0IUcJ6c,1121,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: day; windscreen close-up)"
+QbwZ0IUcJ6c,1167,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: day; side view; roof not clearly seen)"
 RXZ3MQHDd00,25,vehicle,unclear,night; dark car with blue light of another vehicle on it
 S2gXbRjy7-Y,888,skip,unclear,night blur
 S2gXbRjy7-Y,943,skip,unclear,night blur
@@ -257,30 +257,30 @@ vaNMBQjoMog,469,skip,unclear,blurred; jumps
 vaNMBQjoMog,658,ambulance,unclear,day; from above; blue share is the light housing colour
 vaNMBQjoMog,1056,skip,unclear,blurred; jumps
 vaNMBQjoMog,1190,skip,unclear,blurred
-w_Um7vf8aYw,24,ambulance,unclear,night; dark; slight blue tint at the start only
-w_Um7vf8aYw,56,ambulance,unclear,night; rear doors; no flash seen
+w_Um7vf8aYw,24,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; dark; slight blue tint at the start only)"
+w_Um7vf8aYw,56,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; rear doors; no flash seen)"
 w_Um7vf8aYw,72,skip,unclear,people in front
-w_Um7vf8aYw,81,ambulance,unclear,night; side; tint changes a little at the end
-w_Um7vf8aYw,82,ambulance,unclear,night; side; no flash seen
-w_Um7vf8aYw,84,ambulance,on,night; rear lit red 24.9-25.7 s then blue 26.2-27.2 s
+w_Um7vf8aYw,81,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side; tint changes a little at the end)"
+w_Um7vf8aYw,82,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side; no flash seen)"
+w_Um7vf8aYw,84,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: night; rear lit red 24.9-25.7 s then blue 26.2-27.2 s)"
 w_Um7vf8aYw,97,skip,unclear,jumps from an ambulance side to people and cars
-w_Um7vf8aYw,126,ambulance,unclear,night; side with channel logo; no flash seen
-w_Um7vf8aYw,131,ambulance,unclear,night; side; no flash seen
-w_Um7vf8aYw,149,ambulance,unclear,night; side; no flash seen
-w_Um7vf8aYw,170,ambulance,unclear,night; side text only
-w_Um7vf8aYw,178,ambulance,unclear,night; close side
+w_Um7vf8aYw,126,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side with channel logo; no flash seen)"
+w_Um7vf8aYw,131,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side; no flash seen)"
+w_Um7vf8aYw,149,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side; no flash seen)"
+w_Um7vf8aYw,170,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side text only)"
+w_Um7vf8aYw,178,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; close side)"
 w_Um7vf8aYw,179,skip,unclear,people in front
 w_Um7vf8aYw,184,skip,unclear,dark; heads in front
 w_Um7vf8aYw,185,skip,unclear,dark roof edge
-w_Um7vf8aYw,205,ambulance,unclear,side text with channel logo
+w_Um7vf8aYw,205,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: side text with channel logo)"
 w_Um7vf8aYw,211,skip,unclear,jumps from a side text to a dark car
-w_Um7vf8aYw,212,ambulance,on,night; body lit alternately blue and red 57.9-61.9 s
-w_Um7vf8aYw,214,ambulance,unclear,night; slight tint changes; source not seen
-w_Um7vf8aYw,216,ambulance,unclear,night; slight tint changes; source not seen
-w_Um7vf8aYw,228,ambulance,unclear,night; side; no flash seen
-w_Um7vf8aYw,238,ambulance,unclear,night; side text only
-w_Um7vf8aYw,243,ambulance,unclear,night; people in front; no flash seen
-w_Um7vf8aYw,253,ambulance,unclear,night; people in front; no flash seen
+w_Um7vf8aYw,212,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,on: night; body lit alternately blue and red 57.9-61.9 s)"
+w_Um7vf8aYw,214,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; slight tint changes; source not seen)"
+w_Um7vf8aYw,216,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; slight tint changes; source not seen)"
+w_Um7vf8aYw,228,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side; no flash seen)"
+w_Um7vf8aYw,238,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; side text only)"
+w_Um7vf8aYw,243,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; people in front; no flash seen)"
+w_Um7vf8aYw,253,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: night; people in front; no flash seen)"
 w_Um7vf8aYw,258,skip,unclear,dark blur
 w_Um7vf8aYw,279,skip,unclear,dark blur
 xx142o1gBf4,11,ambulance,on,night; blue roof light lit at 7.4 9.4 15.0 s and dark in between
@@ -295,10 +295,10 @@ xx142o1gBf4,81,ambulance,unclear,overturned side; faint blue only
 xx142o1gBf4,107,skip,unclear,jumps from an ambulance to a bus
 xx142o1gBf4,123,skip,unclear,tram or bus with people
 xx142o1gBf4,154,skip,unclear,jumps from an overturned car to an ambulance
-06K51QYVM_s,4,vehicle,off,car
+06K51QYVM_s,4,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: car)"
 06K51QYVM_s,24,skip,unclear,a person and a car
 06K51QYVM_s,30,skip,unclear,a person and a car
-06K51QYVM_s,71,vehicle,off,car; brake light
+06K51QYVM_s,71,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: car; brake light)"
 06K51QYVM_s,105,skip,unclear,presenter insert
 0yV6otQcdF0,170,vehicle,off,supermarket truck
 1Fo5sZmyVL0,98,vehicle,off,night; car with a person beside it
@@ -348,16 +348,16 @@ M_xl_ALB9_g,7,vehicle,unclear,car rear; whole image has the same tint in every f
 M_xl_ALB9_g,10,vehicle,unclear,car rear; whole image has the same tint in every frame
 M_xl_ALB9_g,67,vehicle,unclear,car rear; whole image has the same tint in every frame
 M_xl_ALB9_g,69,vehicle,unclear,car rear; whole image has the same tint in every frame
-PGPoRYHvd3k,186,vehicle,off,dark car
-PGPoRYHvd3k,314,vehicle,off,dark car
-PGPoRYHvd3k,465,vehicle,off,dark car; red graphic at the edge
-PGPoRYHvd3k,559,vehicle,off,dark car
-PGPoRYHvd3k,616,vehicle,off,dark car; red graphic at the edge
-QbwZ0IUcJ6c,2,vehicle,unclear,night; dark car lit by blue flashes; source not seen
+PGPoRYHvd3k,186,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: dark car)"
+PGPoRYHvd3k,314,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: dark car)"
+PGPoRYHvd3k,465,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: dark car; red graphic at the edge)"
+PGPoRYHvd3k,559,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: dark car)"
+PGPoRYHvd3k,616,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: dark car; red graphic at the edge)"
+QbwZ0IUcJ6c,2,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,unclear: night; dark car lit by blue flashes; source not seen)"
 QbwZ0IUcJ6c,20,skip,unclear,transition graphic
-QbwZ0IUcJ6c,537,vehicle,unclear,night; dark van lit blue in one frame; source not seen
-QbwZ0IUcJ6c,678,police,on,night; police car with blue lights strong at 9.5 and 9.7 s and weaker in between
-QbwZ0IUcJ6c,771,vehicle,unclear,night; blurred; blue varies; source not seen
+QbwZ0IUcJ6c,537,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,unclear: night; dark van lit blue in one frame; source not seen)"
+QbwZ0IUcJ6c,678,skip,unclear,"video dropped by the leakage check 03.12.2026 (was police,on: night; police car with blue lights strong at 9.5 and 9.7 s and weaker in between)"
+QbwZ0IUcJ6c,771,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,unclear: night; blurred; blue varies; source not seen)"
 RXZ3MQHDd00,18,skip,unclear,night; blurred; people
 RXZ3MQHDd00,54,skip,unclear,night; blurred; people
 RXZ3MQHDd00,55,skip,unclear,night; blurred; people
@@ -416,8 +416,8 @@ vaNMBQjoMog,654,vehicle,off,red car
 w_Um7vf8aYw,47,skip,unclear,people in a blue news frame
 w_Um7vf8aYw,124,skip,unclear,channel logo over parked cars
 w_Um7vf8aYw,136,skip,unclear,channel logo over parked vans
-w_Um7vf8aYw,196,vehicle,off,night; white car
-w_Um7vf8aYw,221,vehicle,off,night; white car
+w_Um7vf8aYw,196,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: night; white car)"
+w_Um7vf8aYw,221,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: night; white car)"
 xx142o1gBf4,35,vehicle,off,night; brake lights
 xx142o1gBf4,87,fire,on,night; red roof light lit at 59.2 and 59.8 s and dark in between
 xx142o1gBf4,129,vehicle,off,overturned car
