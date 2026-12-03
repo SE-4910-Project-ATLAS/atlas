@@ -673,7 +673,7 @@ the baseline.
 `atlas_training.beacon` mined the candidate tracks of the 9 development videos and the
 dev2 videos (12.5 frames/s, classifier v5g >= 0.3, plus the 5 most lit tracks per video
 as hard negatives) and every track with mean p >= 0.3 or a lit roof was labelled by eye
-from roof contact sheets (`labeling/beacon_dev/labels.csv`, 167 tracks): 34 with the
+from roof contact sheets (`eval_labels/beacon/dev/labels.csv`, 167 tracks): 34 with the
 beacon on (33 ambulances, 1 fire engine), 74 without (72 other vehicles or objects, 2
 ambulances), 59 unclear or skipped (32 of them ambulances whose beacon cannot be seen,
 mostly by day; 25 tracks that jump between vehicles).
@@ -697,7 +697,7 @@ step. Two findings for the data (S4PT-69):
 ### Per-frame beacon classifier beacon_v1 (01.12.2026)
 
 Training data: candidate and lit tracks mined from the training videos only (`clips/tr3`,
-`clips/tr4`; `labeling/beacon_train/labels.csv`, 468 tracks labelled by eye: 75 beacon on
+`clips/tr4`; `eval_labels/beacon/train/labels.csv` (468 tracks then, 580 after the data engine below) labelled by eye: 75 beacon on
 (68 ambulances, 7 police cars), 145 off (46 ambulances parked or overturned, 99 other
 vehicles and objects: red cars and signs, blue vans and signs, brake lights, news
 graphics), 248 unclear or skipped). Roof strip of every frame, 224 px, weak label of the
@@ -722,7 +722,7 @@ vote on, as expected.
 ### beacon_v1 on the held-out videos (test2 + test3, 01.12.2026)
 
 Tracks of the 49 held-out videos were mined like the development set and labelled blind
-(the sheets show no beacon score; `labeling/beacon_test/labels.csv`, 509 tracks: 41
+(the sheets show no beacon score; `eval_labels/beacon/test/labels.csv`, 509 tracks: 41
 beacon on (35 ambulances, 5 police cars, 1 fire engine), 166 off (5 ambulances, 161 other
 vehicles and objects)). The rule chosen on the development set (p >= 0.9, >= 3 frames,
 share > 0.5 at 12.5 fps, > 0.4 at 5 and 2 fps) was applied once, unchanged

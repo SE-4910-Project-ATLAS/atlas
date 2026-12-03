@@ -45,7 +45,7 @@ Datasets, weights and run outputs are never committed (see `.gitignore`).
 | `MODELS.md` | One row per weight file: base model, training data, licence and whether it may be published (S4PT-60) |
 | `RESEARCH.md` | Findings from the literature and our measurements, and the decision taken for each problem |
 | `RESULTS.md` | Results of S4PT-52: models compared on the same test set, NFR-04 at clip level, false alarms, the gap to the targets, speed and licences |
-| `eval_labels/` | Held-out labels (test2, test3 as made and audited) and the eye check of the İzmir camera alarms behind the numbers in `RESULTS.md` |
+| `eval_labels/` | Held-out labels (test2, test3 as made and audited) and the eye check of the İzmir camera alarms behind the numbers in `RESULTS.md`; `eval_labels/beacon/` holds the beacon on/off track labels (D2) |
 
 ## Setup
 
