@@ -75,6 +75,25 @@ class Embedder:
         return np.concatenate(out)
 
 
+def cached(embed, path: Path, every: float, cache: Path | None) -> np.ndarray:
+    """Embeddings of one video, kept in `cache` so a stopped check does not redo them.
+
+    The file name carries the model, the frame step and the video's size and modification
+    time, so a changed video or another setting is embedded again."""
+    if cache is None:
+        return embed.video(path, every)
+    stat = path.stat()
+    file = cache / f"{path.stem}_{MODEL}_{every:g}s_{stat.st_size}_{int(stat.st_mtime)}.npy"
+    if file.exists():
+        return np.load(file)
+    e = embed.video(path, every)
+    cache.mkdir(parents=True, exist_ok=True)
+    tmp = file.with_suffix(".tmp.npy")
+    np.save(tmp, e)
+    tmp.replace(file)            # written whole or not at all
+    return e
+
+
 def boilerplate(videos: dict[str, np.ndarray], similarity: float, min_videos: int = 3) -> dict[str, np.ndarray]:
     """Per video, a mask of frames that are channel graphics rather than footage.
 
@@ -124,11 +143,12 @@ def main() -> None:
     parser.add_argument("--min-frames", type=int, default=3)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--within", action="store_true", help="also compare the new videos with each other")
+    parser.add_argument("--cache", type=Path, help="folder that keeps the embeddings, so a rerun skips finished videos")
     args = parser.parse_args()
 
     embed = Embedder(args.device)
-    ref = {v.stem: embed.video(v, args.every) for v in args.against if v.stem not in {x.stem for x in args.videos}}
-    new = {v.stem: embed.video(v, args.every) for v in args.videos}
+    ref = {v.stem: cached(embed, v, args.every, args.cache) for v in args.against if v.stem not in {x.stem for x in args.videos}}
+    new = {v.stem: cached(embed, v, args.every, args.cache) for v in args.videos}
     graphics = boilerplate({**ref, **new}, args.similarity)
     clean_ref = {n: e[~graphics[n]] for n, e in ref.items()}
     dropped = sum(int(m.sum()) for m in graphics.values())
