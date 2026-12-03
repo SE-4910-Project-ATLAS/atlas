@@ -1,25 +1,6 @@
 {
  "_rule": "Clip-level test labels for test4 (S4PT-69), checked by eye on frames every 2 s (01.12.2026), same rule as test3: positive: seconds in which a physical ambulance (white with red stripes, or the older 112 livery) is visible; ignore: seconds where it is unclear (studio screens, picture-in-picture, blurred parts, ambulance too far or hidden), not scored; a video with no positive interval was checked to have no ambulance in the sampled frames. Never used for training or for choosing any setting.",
  "videos": {
-  "06K51QYVM_s": {
-   "type": "news studio, then phone video beside an ambulance at a hospital, Istanbul; close interior views ignored",
-   "positive": [
-    [
-     28,
-     33
-    ]
-   ],
-   "ignore": [
-    [
-     0,
-     27
-    ],
-    [
-     34,
-     81
-    ]
-   ]
-  },
   "0yV6otQcdF0": {
    "type": "IHA phone video, Diyarbakir street; crowd first, then 112 ambulance arrives, close and far",
    "positive": [
@@ -335,64 +316,6 @@
     ]
    ]
   },
-  "PGPoRYHvd3k": {
-   "type": "news, Ankara: wedding convoy blocks an ambulance; phone video from a car, ambulance in the mirror lane; studio and minister picture-in-picture ignored",
-   "positive": [
-    [
-     12,
-     17
-    ],
-    [
-     26,
-     29
-    ],
-    [
-     38,
-     41
-    ],
-    [
-     52,
-     55
-    ]
-   ],
-   "ignore": [
-    [
-     0,
-     11
-    ],
-    [
-     30,
-     37
-    ],
-    [
-     56,
-     77
-    ]
-   ]
-  },
-  "QbwZ0IUcJ6c": {
-   "type": "112 TV compilation filmed mostly from inside ambulances (other cars, taxis, lorries ahead); ambulance itself seen only briefly; fire engine at the start",
-   "positive": [
-    [
-     6,
-     9
-    ],
-    [
-     108,
-     109
-    ]
-   ],
-   "ignore": [
-    [
-     0,
-     5
-    ],
-    [
-     10,
-     11
-    ]
-   ]
-  },
   "RXZ3MQHDd00": {
    "type": "night vertical phone video with blurred sides, Diyarbakir: ambulance overturned after a crash, blue lights, crowd",
    "positive": [
@@ -675,57 +598,6 @@
     ]
    ]
   },
-  "w_Um7vf8aYw": {
-   "type": "news, Eskisehir, night: men attack an ambulance at a hospital; studio picture-in-picture ignored; close ambulance sides",
-   "positive": [
-    [
-     20,
-     25
-    ],
-    [
-     28,
-     31
-    ],
-    [
-     36,
-     45
-    ],
-    [
-     48,
-     53
-    ],
-    [
-     56,
-     63
-    ]
-   ],
-   "ignore": [
-    [
-     0,
-     19
-    ],
-    [
-     26,
-     27
-    ],
-    [
-     32,
-     35
-    ],
-    [
-     46,
-     47
-    ],
-    [
-     54,
-     55
-    ],
-    [
-     64,
-     75
-    ]
-   ]
-  },
   "xx142o1gBf4": {
    "type": "IHA, night, rain: overturned ambulance on a road side, Istanbul; other ambulances, police, tow truck; crashed car alone at the start and end",
    "positive": [
@@ -775,6 +647,10 @@
   }
  },
  "_excluded": {
-  "CIg2aDtYqEk": "news (Istanbul, wrong parking): the ambulance appears only in blurred night picture-in-picture inserts and cannot be told apart"
+  "CIg2aDtYqEk": "news (Istanbul, wrong parking): the ambulance appears only in blurred night picture-in-picture inserts and cannot be told apart",
+  "06K51QYVM_s": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video GhIA55LfwxM (tr4)",
+  "PGPoRYHvd3k": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as held-out test2 video LP1jym7WG8w (wedding convoy, Ankara); already counted there",
+  "QbwZ0IUcJ6c": "leakage check 03.12.2026 (DINOv2, checked by eye): compilation that contains the footage of training video RdMmCOUBg7k (tr3, night car)",
+  "w_Um7vf8aYw": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as 1Fo5sZmyVL0 (Eskisehir, attack on an ambulance crew); keep only one"
  }
 }
