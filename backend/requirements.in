@@ -2,3 +2,4 @@
 # (see the "Updating dependencies" section of the root README).
 fastapi==0.162.5
 uvicorn==0.54.0
+psycopg[binary]==3.3.9
