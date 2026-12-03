@@ -2,13 +2,14 @@
 
 The zone is the stretch of road network the vehicle can reach within `length_m` metres
 (about 1 km, FR-15), walked forward from its position along directed edges: every branch
-at a junction is followed, a U-turn onto the opposite lane is not. A driver is selected
+at a junction is followed, a U-turn is not (also not across a divided road). A driver is selected
 when their latest position (not older than 30 s, D2) lies on the zone and their heading
 matches the direction of the edge they are on, so drivers behind the vehicle or in the
 opposite lane are not selected (FR-16).
 """
 
 import heapq
+import math
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -18,6 +19,8 @@ DEFAULT_LENGTH_M = 1000.0  # FR-15: about 1 km by default
 MAX_AGE_S = 30.0  # D2: positions older than this are not selected
 MATCH_DISTANCE_M = 25.0  # how far from the road centre line a position may be (GPS error)
 MAX_HEADING_DIFF = 60.0  # degrees between a heading and the road direction
+MAX_TURN_DEG = 135.0  # a sharper turn at a junction is a U-turn and is not part of the zone
+SHORT_EDGE_M = 50.0  # shorter edges (e.g. between two carriageways) keep the direction
 
 # Direction of an edge at the fraction `f` of its length, in degrees clockwise from north.
 _BEARING_AT = """
@@ -46,10 +49,29 @@ class ZonePart:
 @dataclass(frozen=True)
 class _Edge:
     id: int
-    way: int
     source: int
     target: int
     length_m: float
+    start_bearing: float | None  # direction where the edge starts, degrees from north
+    end_bearing: float | None  # direction where it ends
+    start: tuple[float, float]  # (lon, lat) where it starts
+    end: tuple[float, float]  # (lon, lat) where it ends
+
+
+def _turn(a: float | None, b: float | None) -> float:
+    """Angle between two directions in degrees (0 to 180); 0 when one is unknown."""
+    return 0.0 if a is None or b is None else abs((b - a + 540) % 360 - 180)
+
+
+def _ahead(origin: tuple[float, float], heading: float, point: tuple[float, float]) -> float:
+    """How far `point` lies in front of `origin` along `heading` (negative: behind).
+
+    In degrees of latitude, which is enough to compare points a few kilometres apart.
+    """
+    dx = (point[0] - origin[0]) * math.cos(math.radians(origin[1]))
+    dy = point[1] - origin[1]
+    h = math.radians(heading)
+    return dx * math.sin(h) + dy * math.cos(h)
 
 
 class RoadGraph:
@@ -63,32 +85,69 @@ class RoadGraph:
 
     @classmethod
     def load(cls, conn: psycopg.Connection) -> RoadGraph:
-        rows = conn.execute("SELECT id, osm_way_id, source, target, length_m FROM road_edges")
-        return cls([_Edge(*row) for row in rows])
+        rows = conn.execute(
+            """
+            SELECT id, source, target, length_m,
+                degrees(ST_Azimuth(ST_StartPoint(geom)::geography, ST_PointN(geom, 2)::geography)),
+                degrees(ST_Azimuth(ST_PointN(geom, ST_NPoints(geom) - 1)::geography,
+                                   ST_EndPoint(geom)::geography)),
+                ST_X(ST_StartPoint(geom)), ST_Y(ST_StartPoint(geom)),
+                ST_X(ST_EndPoint(geom)), ST_Y(ST_EndPoint(geom))
+            FROM road_edges
+            """
+        )
+        return cls([_Edge(*r[:6], start=(r[6], r[7]), end=(r[8], r[9])) for r in rows])
 
-    def walk(self, edge_id: int, fraction: float, length_m: float) -> list[ZonePart]:
-        """The zone: `length_m` metres of road ahead of `fraction` of edge `edge_id`."""
+    def walk(
+        self,
+        edge_id: int,
+        fraction: float,
+        length_m: float,
+        origin: tuple[float, float] | None = None,
+        heading: float | None = None,
+    ) -> list[ZonePart]:
+        """The zone: `length_m` metres of road ahead of `fraction` of edge `edge_id`.
+
+        At a junction every road is followed except a turn sharper than MAX_TURN_DEG
+        from the direction of travel: a U-turn. The direction of travel only changes on
+        edges of at least SHORT_EDGE_M, so turning back over a divided road (onto the short
+        connector between the carriageways, then onto the opposite carriageway, two turns
+        of about 90°) counts as one U-turn and is not followed either.
+
+        With the vehicle's `origin` (lon, lat) and `heading`, the zone stays in front of
+        the line through the vehicle at right angles to its heading: an edge that crosses
+        the line is cut there and not followed further. So the zone cannot go round a block
+        and come back behind the vehicle (FR-16: drivers behind it are not warned).
+        """
         first = self.edges[edge_id]
         ahead = first.length_m * (1 - fraction)
         end = min(1.0, fraction + length_m / first.length_m)
         parts = {first.id: ZonePart(first.id, fraction, end)}
-        # Shortest distance along the road to each junction, with the edge it was reached by.
-        queue = [(ahead, first.target, first.id)] if ahead < length_m else []
-        best: dict[int, float] = {}
+        # (distance at the end of the edge, edge, direction of travel), shortest first.
+        queue = [(ahead, first.id, first.end_bearing)] if ahead < length_m else []
+        done: set[int] = set()
         while queue:
-            dist, node, via = heapq.heappop(queue)
-            if best.get(node, length_m) <= dist:
+            dist, via, travel = heapq.heappop(queue)
+            if via in done:
                 continue
-            best[node] = dist
-            came = self.edges[via]
-            for e in self.outgoing.get(node, []):
-                if e.way == came.way and e.target == came.source:
-                    continue  # a U-turn onto the opposite lane of the same street
+            done.add(via)
+            for e in self.outgoing.get(self.edges[via].target, []):
+                if _turn(travel, e.start_bearing) > MAX_TURN_DEG:
+                    continue
                 end = min(1.0, (length_m - dist) / e.length_m)
+                crosses = False
+                if origin is not None and heading is not None:
+                    s0 = _ahead(origin, heading, e.start)
+                    s1 = _ahead(origin, heading, e.end)
+                    if s0 <= 0:
+                        continue  # the edge starts behind the vehicle
+                    if s1 < 0:  # it leads behind: keep the part in front (straight-line estimate)
+                        crosses, end = True, min(end, s0 / (s0 - s1))
                 if e.id not in parts or parts[e.id].end < end:
                     parts[e.id] = ZonePart(e.id, 0.0, end)
-                if dist + e.length_m < length_m:
-                    heapq.heappush(queue, (dist + e.length_m, e.target, e.id))
+                if dist + e.length_m < length_m and not crosses:
+                    direction = e.end_bearing if e.length_m >= SHORT_EDGE_M else travel
+                    heapq.heappush(queue, (dist + e.length_m, e.id, direction))
         return list(parts.values())
 
 
@@ -122,7 +181,7 @@ def build_zone(
 ) -> list[ZonePart]:
     """The warning zone ahead of a vehicle at (lon, lat) driving with `heading` (FR-15)."""
     start = locate(conn, lon, lat, heading)
-    return graph.walk(*start, length_m) if start else []
+    return graph.walk(*start, length_m, origin=(lon, lat), heading=heading) if start else []
 
 
 def select_drivers(

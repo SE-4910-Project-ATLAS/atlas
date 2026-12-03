@@ -74,6 +74,55 @@ def test_only_drivers_ahead_in_the_same_direction_with_a_fresh_position_are_sele
     ]  # fmt: skip
 
 
+def test_zone_does_not_turn_back_over_a_divided_road(db) -> None:
+    # Two one-way carriageways 22 m apart (eastbound north, westbound south), crossed by a
+    # two-way street at lon 27.110. Without the turn rule the zone runs east, turns into the
+    # short connector between the carriageways and back west on the other carriageway.
+    n = {
+        1: (27.100, 38.4000), 2: (27.110, 38.4000), 3: (27.120, 38.4000),
+        4: (27.120, 38.3998), 5: (27.110, 38.3998), 6: (27.100, 38.3998),
+        7: (27.110, 38.4030), 8: (27.110, 38.3970),
+    }  # fmt: skip
+    _store(db, n, [([1, 2, 3], "yes"), ([4, 5, 6], "yes"), ([7, 2, 5, 8], "no")])
+    driver(db, "ahead", 27.113, 38.4000, 90)
+    driver(db, "turned-right", 27.110, 38.3985, 180)
+    driver(db, "turned-left", 27.110, 38.4015, 0)
+    driver(db, "other-carriageway-behind", 27.108, 38.3998, 270)
+    driver(db, "other-carriageway-ahead", 27.114, 38.3998, 270)
+
+    zone = build_zone(db, RoadGraph.load(db), 27.106, 38.4000, 90)
+
+    assert select_drivers(db, zone, now=NOW) == ["ahead", "turned-left", "turned-right"]
+
+
+def test_zone_does_not_go_round_a_block_and_come_back_behind_the_vehicle(db) -> None:
+    # Two parallel two-way streets 222 m apart, joined at lon 27.104 and 27.108. A vehicle
+    # driving east at 27.105 could turn left at 27.108, left again on the north street and
+    # drive back west, past the point where it started, all within 1 km.
+    n = {
+        1: (27.100, 38.400), 2: (27.104, 38.400), 3: (27.108, 38.400), 4: (27.112, 38.400),
+        5: (27.100, 38.402), 6: (27.104, 38.402), 7: (27.108, 38.402), 8: (27.112, 38.402),
+    }  # fmt: skip
+    _store(db, n, [([1, 2, 3, 4], "no"), ([5, 6, 7, 8], "no"), ([2, 6], "no"), ([3, 7], "no")])
+    driver(db, "north-street-ahead-going-west", 27.107, 38.402, 270)
+    driver(db, "north-street-behind-going-west", 27.103, 38.402, 270)
+    driver(db, "north-connector-behind-going-south", 27.104, 38.401, 180)
+
+    zone = build_zone(db, RoadGraph.load(db), 27.105, 38.400, 90)
+
+    assert select_drivers(db, zone, now=NOW) == ["north-street-ahead-going-west"]
+
+
+def _store(db, nodes: dict[int, tuple[float, float]], ways: list[tuple[list[int], str]]) -> None:
+    """Store a small network: `ways` are (node ids, oneway tag), all primary roads."""
+    elements = [{"type": "node", "id": i, "lon": x, "lat": y} for i, (x, y) in nodes.items()]
+    elements += [
+        {"type": "way", "id": 300 + k, "nodes": ns, "tags": {"highway": "primary", "oneway": ow}}
+        for k, (ns, ow) in enumerate(ways)
+    ]
+    store_edges(db, edges_from_overpass({"elements": elements}))
+
+
 def test_zone_length_is_configurable(db, roads) -> None:
     driver(db, "ahead-305m", 27.106, 38.400, 90)
 
