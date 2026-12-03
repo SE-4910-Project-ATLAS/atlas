@@ -74,6 +74,19 @@ jobs:
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     container: python:3.15.2-slim
+    services:
+      # The driver selection tests run against PostGIS (S4PT-63); same image as compose.yaml.
+      db:
+        image: postgis/postgis:18-3.7-alpine
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas
+          POSTGRES_DB: atlas
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://atlas:atlas@db:5432/atlas
     defaults:
       run:
         working-directory: backend
