@@ -23,7 +23,7 @@ This is a monorepo: each sub-system has its own folder.
 | `dashboard/` | Web dashboard for traffic operators | S4PT-31 Operator Dashboard | React |
 | `data-infra/` | Dataset scripts, evaluation, deployment, CI | S4PT-32 Data & Infrastructure | Docker Compose |
 | `contracts/` | Shared API and event schemas used by more than one sub-system | – | OpenAPI / JSON Schema |
-| `docs/` | Technical notes and diagrams that belong with the code | – | Markdown |
+| `docs/` | Technical notes and diagrams that belong with the code; requirements mirrored from Confluence (`docs/requirements/`) | – | Markdown |
 
 \*Technologies are the current plan and may change after a decision in a technical
 meeting (see Statement of Work > Scope of Work > Technology note).
@@ -126,6 +126,7 @@ workflow or to `ruff.toml` checks everything.
 | Dashboard | `dashboard/` | `npm run lint` (ESLint), `npm run build` |
 | Mobile app | `mobile-app/` | `flutter analyze`, `flutter test` (Flutter 3.50.0) |
 | Docker Compose | Compose files, `.env.example`, Dockerfiles, lock files | `docker compose config` (also with `compose.gpu.yaml`), then `docker compose up --wait` and the three `/health` endpoints |
+| Requirements | always | `ruff` and `pytest` for `scripts/`, then `python scripts/check_requirements.py` (source files, generated views, `Implements:` / `Tests:` notes; see `docs/requirements/README.md`) |
 | CI result | always | Fails if any job above failed or was cancelled; skipped jobs count as passed |
 
 **Branch protection.** Only **CI result** has to be set as a required status check for
@@ -144,6 +145,9 @@ ruff check . && ruff format --check . && python -m pytest tests -q
 # Contracts (in the repository root)
 pip install -r contracts/requirements.txt ruff==0.17.6
 ruff check contracts && python -m pytest contracts -q
+
+# Requirements check (in the repository root, Python 3 standard library only)
+python scripts/check_requirements.py
 
 # Dashboard
 cd dashboard && npm ci && npm run lint && npm run build

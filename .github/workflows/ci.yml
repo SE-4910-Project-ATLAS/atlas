@@ -1,6 +1,7 @@
 # Checks every Pull Request to main (S4PT-53): lint, tests and build of each sub-system,
 # and the Docker Compose setup. Only the sub-systems whose files changed are checked;
-# a change to this file or to ruff.toml checks everything.
+# a change to this file or to ruff.toml checks everything. The requirements check
+# (S4PT-70) always runs, because any file can contain an Implements: or Tests: note.
 # "CI result" is the single check that branch protection requires (see README).
 # Versions are pinned (SR-16): actions by release tag, tools by the lock files and images.
 
@@ -178,9 +179,24 @@ jobs:
         if: always()
         run: docker compose down --volumes
 
+  requirements:
+    name: Requirements (traceability check)
+    runs-on: ubuntu-24.04
+    container: python:3.15.2-slim
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: pip install --no-cache-dir --root-user-action=ignore ruff==0.17.6 pytest==9.2.0
+      - run: ruff check scripts
+      - run: ruff format --check scripts
+      - run: python -m pytest scripts -q
+      # Source files, service views and notes in the code (docs/requirements/README.md).
+      # Problems are shown as annotations in "Files changed" and in the job summary.
+      - run: python scripts/check_requirements.py
+
   result:
     name: CI result
-    needs: [changes, backend, vision-service, contracts, dashboard, mobile-app, compose]
+    needs:
+      [changes, backend, vision-service, contracts, dashboard, mobile-app, compose, requirements]
     if: always()
     runs-on: ubuntu-24.04
     steps:
