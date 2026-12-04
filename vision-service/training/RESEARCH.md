@@ -786,3 +786,50 @@ service the beacon stage runs only on tracks the ambulance classifier accepted, 
 removes most of these. The held-out sets test2/test3 were used once (beacon_v1) and are
 not used to choose between versions; v2 is measured on the new held-out videos of
 S4PT-69.
+
+### beacon_v2_crop on the new held-out videos (test4 + test5, 04.12.2026)
+
+Tracks of the held-out videos of S4PT-69 (test4 + test5, without the 31 videos excluded
+from them; `eval_labels/test4|test5/labels.json`, `_excluded`) were mined, labelled blind
+and committed before scoring (`eval_labels/beacon/test4`, `test5`). The rule chosen above
+(p >= 0.7, at least 3 frames, more than 20 % of the last 25 frames) was applied once,
+unchanged (`python -m atlas_training.beacon test beacon_test4 beacon_test5`,
+`runs/eval/beacon_test45_v2.json`). 369 tracks with a clear state, 117 beacon on (106
+ambulances, 4 police cars, 3 fire engines, 4 other emergency vehicles) and 252 off
+(look-alike vehicles; no emergency vehicle with the beacon clearly off).
+
+| Group | Rate | Tracks (on) | Precision (95 %) | Recall (95 %) |
+| --- | --- | --- | --- | --- |
+| Accepted by the ambulance classifier (mean p >= 0.7, as in the service) | 12.5 fps | 112 (96) | 0.91 (0.83-0.96) | 0.75 (0.65-0.83) |
+| | **5 fps** | | **0.91 (0.82-0.95)** | **0.72 (0.62-0.80)** |
+| | 2 fps | | 0.95 (0.87-0.98) | 0.64 (0.54-0.72) |
+| All tracks | 12.5 fps | 369 (117) | 0.73 (0.64-0.80) | 0.70 (0.61-0.78) |
+| | 5 fps | | 0.72 (0.63-0.80) | 0.68 (0.59-0.75) |
+| | 2 fps | | 0.73 (0.63-0.81) | 0.58 (0.49-0.67) |
+
+**FR-07 does not meet NFR-04** (>= 90 % / 90 %). In the service setting, precision is at
+the target as a point estimate but its lower bound is 0.82, and it rests on only 16
+accepted tracks that are off; recall is 0.72. beacon_v2 is clearly better than beacon_v1
+on test2 + test3 (accepted tracks: P 0.82, R 0.58; all tracks: P 0.63, R 0.63), but the
+two test sets differ, so the gain is not measured on the same videos.
+
+Errors on the accepted tracks at 5 fps:
+- Missed beacons (27): most are daytime ambulances whose roof light is visibly lit in only
+  a few frames of the track (lit at one or two moments, dim in between), so fewer than
+  20 % of the last 25 frames pass; others are night red/blue body flashes and five far
+  ambulances 27-41 px wide (one dusk video, PTILKsZUFjY). The vote rule trades these for
+  precision; a daytime "few lit frames" case is what training lacks.
+- False beacons (7): six in one night video (TNbqU-PmSJ8): cars next to the flashing
+  ambulance lit by it (3), a taxi, a white car and a white truck that the ambulance
+  classifier also accepted; one taxi in another video. This is the known whole-crop
+  weakness, here not removed by the ambulance stage because that stage itself accepted
+  the lit cars.
+
+**Process note.** The first run used a stale copy of the test4 labels on the labelling
+computer (before the leakage check), so the tracks of the four dropped test4 videos were
+counted (128 on). The labels were synchronised with Git and the same rule was run again,
+unchanged; only this second run is reported. The first output is kept as
+`runs/eval/beacon_test45_v2_stale_labels.json` (accepted, 5 fps: P 0.91, R 0.70).
+
+test4 + test5 have now been used once for FR-07. A beacon_v3 (daytime positives with few
+lit frames, night queues with lit neighbours as negatives) needs new held-out videos.

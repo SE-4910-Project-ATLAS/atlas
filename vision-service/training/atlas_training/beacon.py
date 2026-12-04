@@ -450,10 +450,10 @@ def cmd_test(args) -> None:
     from .metrics import wilson_interval
 
     rule = {"name": "classifier", "level": args.level, "share": args.share, "min_frames": args.min_frames}
-    examples = load_examples(args.root, args.key)
+    examples = [e for root in args.roots for e in load_examples(root, args.key)]
     groups = {"all": examples,
               "accepted": [e for e in examples if e["ambulance_p"] >= args.accepted_p]}
-    report = {"rule": rule, "accepted_p": args.accepted_p, "groups": {}}
+    report = {"rule": rule, "accepted_p": args.accepted_p, "roots": [Path(r).name for r in args.roots], "groups": {}}
     for group, rows in groups.items():
         truth = [e["on"] for e in rows]
         print(f"{group}: {len(rows)} tracks, {sum(truth)} beacon on")
@@ -534,7 +534,7 @@ def main() -> None:
     e.set_defaults(func=cmd_evaluate)
 
     t = sub.add_parser("test", help="apply the chosen rule once to held-out tracks, with Wilson intervals")
-    t.add_argument("root", type=Path)
+    t.add_argument("roots", type=Path, nargs="+", help="one or more held-out sets, scored together")
     t.add_argument("--key", default="beacon_p_v2")
     t.add_argument("--level", type=float, default=0.7)
     t.add_argument("--share", type=float, default=0.2)

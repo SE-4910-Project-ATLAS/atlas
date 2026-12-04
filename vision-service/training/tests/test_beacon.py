@@ -73,7 +73,7 @@ def test_test_command_applies_the_fixed_rule_once_with_intervals(tmp_path):
     (tmp_path / "labels.csv").write_text(
         "video,track,kind,beacon,note\nv1,1,ambulance,on,\nv1,2,ambulance,off,\nv2,3,vehicle,off,\n", encoding="utf-8")
     out = tmp_path / "result.json"
-    cmd_test(argparse.Namespace(root=tmp_path, key="beacon_p_v2", level=0.7, share=0.2, min_frames=3,
+    cmd_test(argparse.Namespace(roots=[tmp_path], key="beacon_p_v2", level=0.7, share=0.2, min_frames=3,
                                 accepted_p=0.7, out=out))
     report = json.loads(out.read_text(encoding="utf-8"))
     at5 = report["groups"]["all"]["rates"]["5.0"]
@@ -82,3 +82,23 @@ def test_test_command_applies_the_fixed_rule_once_with_intervals(tmp_path):
     assert at5["precision_ci"][0] < 0.5 < at5["precision_ci"][1]
     accepted = report["groups"]["accepted"]
     assert accepted["tracks"] == 2 and accepted["rates"]["5.0"]["fp"] == 0
+
+
+def test_test_command_scores_several_held_out_sets_together(tmp_path):
+    import argparse
+    import json
+
+    from atlas_training.beacon import cmd_test
+
+    for name, video, p in (("set_a", "va", [0.9, 0.1, 0.1]), ("set_b", "vb", [0.1])):
+        root = tmp_path / name
+        _track(root, video, "1", p, ambulance_p=0.9)
+        beacon = "on" if p[0] > 0.5 else "off"
+        (root / "labels.csv").write_text(f"video,track,kind,beacon,note\n{video},1,ambulance,{beacon},\n",
+                                         encoding="utf-8")
+    out = tmp_path / "result.json"
+    cmd_test(argparse.Namespace(roots=[tmp_path / "set_a", tmp_path / "set_b"], key="beacon_p_v2", level=0.7,
+                                share=0.2, min_frames=3, accepted_p=0.7, out=out))
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["roots"] == ["set_a", "set_b"]
+    assert report["groups"]["all"]["tracks"] == 2 and report["groups"]["all"]["on"] == 1
