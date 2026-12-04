@@ -32,7 +32,8 @@ outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 - Snapshots: `snapshot_id` in an I2 `event` and an I9 `alert_card` is `null` when the
   snapshot is not stored yet. The vision service then sends `snapshot_stored` when it is
   stored, and the backend sends `snapshot_ready` to the dashboard, so the alert sound is
-  not played again (FR-36).
+  not played again (FR-36). A `snapshot_stored` whose `event_id` the backend does not know
+  (for example an event trimmed from the stream) is ignored and logged.
 - Dashboard WebSocket: the first message of the dashboard is `auth` with the operator's
   JWT within 5 s; otherwise the backend closes the socket with code `4001`. The token is
   never put in the URL (D4).
@@ -49,7 +50,7 @@ outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 **On the wire.** A message is sent as one JSON object:
 
 - Redis Streams: one entry per message with a single field `data` that holds the JSON
-  text, for example `XADD atlas:events MAXLEN ~ 10000 * data '{"schema_version":1,...}'`.
+  text, for example `XADD atlas:events MAXLEN ~ 10000 * data '{"schema_version":2,"msg":"event",...}'`.
 - WebSocket: one text frame per message.
 - FCM: the JSON of the `alert` in the data payload, with the same `event_id`.
 

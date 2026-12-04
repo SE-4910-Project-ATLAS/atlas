@@ -99,6 +99,7 @@ INVALID = [
     ("i9-dashboard-messages", "i9-dashboard-messages.snapshot_ready.json", {"late": False}),
     ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": ""}),
     ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": "not-a-jwt"}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": "aaa.bbb."}),
     ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"type": "auth"}),
 ]
 
