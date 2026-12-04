@@ -1,0 +1,1064 @@
+{
+ "_rule": "Clip-level test labels for test5 (S4PT-69), checked by eye on frames every 2 s (02.12.2026), same rule as test3/test4: positive: seconds in which a physical ambulance (white with red stripes, or the older 112 livery) is visible; ignore: seconds where it is unclear (studio screens, picture-in-picture, blurred parts, foreign footage, ambulance too far or hidden), not scored; a video with no positive interval was checked to have no ambulance in the sampled frames. Videos with the same 'group' show one event and count as one in clip-level numbers. Never used for training or for choosing any setting. AUDITED (04.12.2026): every alarm of the chosen rule (classifier v5g) outside the labels was looked at (frame with the track box and a zoomed crop); alarm spans on a real ambulance were added as positive (span start to end, whole seconds); unclear spans were left as false. Only alarms can be audited this way, so the audit can only add passages the model found. Verdicts: eval_labels/s69_alarm_review.csv.",
+ "videos": {
+  "-jImrcjoz6w": {
+   "type": "IHA, Mardin at dusk, filmed from inside an ambulance: white car ahead does not yield; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "GmH-t8wE7z4": {
+   "type": "night dashcam following a fire engine with flashing red beacons, Bolu; police car at the end; no ambulance (useful for FR-07: fire engine, beacons on)",
+   "positive": [],
+   "ignore": []
+  },
+  "HPwurHNXrRA": {
+   "type": "elevated phone view over a congested street (camera-like), Adana-like town: ambulance close in a queue, then passing below; buses, white vans (hard negatives)",
+   "positive": [
+    [
+     1,
+     10
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     18,
+     19
+    ]
+   ],
+   "ignore": [
+    [
+     11,
+     11
+    ],
+    [
+     14,
+     17
+    ]
+   ]
+  },
+  "J2ugHQ0bKB0": {
+   "type": "phone video at a Denizli junction with lorries and cars; the ambulance itself is not seen on the sampled frames",
+   "positive": [],
+   "ignore": [
+    [
+     0,
+     35
+    ]
+   ]
+  },
+  "Kk18GTxoSI0": {
+   "type": "IHA, Manisa: paramedics on foot on a street blocked by parked cars, then the ambulance close and driving off with blue lights; interview ignored",
+   "positive": [
+    [
+     120,
+     127
+    ],
+    [
+     132,
+     143
+    ]
+   ],
+   "ignore": [
+    [
+     128,
+     131
+    ]
+   ]
+  },
+  "NDBbJDO_Eus": {
+   "type": "IHA, dusk, from inside a fire engine, cars move aside; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "PTILKsZUFjY": {
+   "type": "roadside filming of an ambulance convoy (handover parade, flags) on a boulevard, many ambulances queued beside a lorry; white Fiat Doblo and Fiorino vans (hard negatives); beacons mostly not visible by day",
+   "positive": [
+    [
+     16,
+     165
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     15
+    ],
+    [
+     166,
+     177
+    ]
+   ]
+  },
+  "PrIFsoDpzI8": {
+   "type": "Bolu health directorate campaign clip: staged motorbike crash, drone views of a jam, ambulance arrives at the crash from above",
+   "positive": [
+    [
+     38,
+     43
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     37
+    ],
+    [
+     44,
+     49
+    ]
+   ]
+  },
+  "QNIn4WxSsaw": {
+   "type": "dashcam from inside an ambulance, Kutahya 2014: cars and a white Fiat Fiorino ahead do not give way; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "QWX6ckL_qMM": {
+   "type": "motorbike helmet camera in an Istanbul jam, close behind an older-livery ambulance (white, blue stripe, red crescent)",
+   "positive": [
+    [
+     0,
+     11
+    ],
+    [
+     14,
+     33
+    ],
+    [
+     37,
+     38
+    ],
+    [
+     45,
+     48
+    ],
+    [
+     59,
+     60
+    ]
+   ],
+   "ignore": [
+    [
+     12,
+     13
+    ]
+   ],
+   "group": "helmet-ambulance"
+  },
+  "RMLQHTD9AtM": {
+   "type": "night phone video from a footbridge, Sakarya: queued traffic, ambulance with blue beacons far then close; minibuses and white vans (hard negatives)",
+   "positive": [
+    [
+     36,
+     47
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     13
+    ],
+    [
+     16,
+     35
+    ],
+    [
+     48,
+     51
+    ]
+   ]
+  },
+  "Rv3w-cHFL8c": {
+   "type": "motorbike helmet camera in an Istanbul jam behind an older-livery ambulance (same uploader and series as QWX6ckL_qMM, a different stretch); minibuses and white vans (hard negatives)",
+   "positive": [
+    [
+     0,
+     8
+    ],
+    [
+     12,
+     33
+    ],
+    [
+     38,
+     47
+    ],
+    [
+     56,
+     59
+    ]
+   ],
+   "ignore": [
+    [
+     9,
+     11
+    ],
+    [
+     48,
+     55
+    ]
+   ],
+   "group": "helmet-ambulance"
+  },
+  "SZ550_wBOXc": {
+   "type": "phone video from inside an ambulance, Konya-like boulevard: only the ambulance's own white side panel is in view; no other ambulance",
+   "positive": [],
+   "ignore": [
+    [
+     14,
+     33
+    ]
+   ]
+  },
+  "TNbqU-PmSJ8": {
+   "type": "rescue911 compilation, Istanbul, elevated camera-like views by day, rain and night: many ambulances responding with beacons, IETT buses, taxis, white minibuses and vans (hard negatives); private ambulances too",
+   "positive": [
+    [
+     2,
+     37
+    ],
+    [
+     42,
+     63
+    ],
+    [
+     66,
+     71
+    ],
+    [
+     78,
+     121
+    ],
+    [
+     126,
+     129
+    ],
+    [
+     138,
+     155
+    ],
+    [
+     164,
+     175
+    ],
+    [
+     178,
+     191
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     1
+    ],
+    [
+     38,
+     41
+    ],
+    [
+     64,
+     65
+    ],
+    [
+     72,
+     77
+    ],
+    [
+     122,
+     125
+    ],
+    [
+     130,
+     137
+    ],
+    [
+     156,
+     163
+    ],
+    [
+     176,
+     177
+    ],
+    [
+     192,
+     195
+    ]
+   ]
+  },
+  "U2k-bs4jqxk": {
+   "type": "IHA, vertical phone video with blurred sides from inside an ambulance (dashboard beacon in view): cars move aside; no other ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "UThmniK9QCA": {
+   "type": "DHA, Mardin: vertical phone video from inside a fire engine, cars use the zipper system; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "Vlt4FKbDH7U": {
+   "type": "DHA, Istanbul: vertical phone video from inside an ambulance behind a concrete mixer that does not yield; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "W0QPT-lkuOU": {
+   "type": "IHA, Istanbul motorway in rain: vertical phone video from inside an ambulance behind a white Renault Clio that does not yield; white vans (hard negatives); no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "aHoxoLZpR0c": {
+   "type": "IHA, vertical phone video with blurred sides from inside an ambulance behind a white Fiat Egea that does not yield; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "07vxsXte834": {
+   "type": "roadside filming in Lara, Antalya (day and night): many ambulances responding with beacons, zabita and traffic police cars with lights, white minibuses and vans (hard negatives); foreign intro and outro (Dutch ambulances) ignored",
+   "positive": [
+    [
+     8,
+     37
+    ],
+    [
+     40,
+     43
+    ],
+    [
+     46,
+     61
+    ],
+    [
+     68,
+     107
+    ],
+    [
+     168,
+     197
+    ],
+    [
+     199,
+     213
+    ],
+    [
+     216,
+     217
+    ],
+    [
+     222,
+     227
+    ],
+    [
+     230,
+     255
+    ],
+    [
+     262,
+     267
+    ],
+    [
+     270,
+     271
+    ],
+    [
+     274,
+     279
+    ],
+    [
+     292,
+     295
+    ],
+    [
+     324,
+     359
+    ],
+    [
+     368,
+     371
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     7
+    ],
+    [
+     38,
+     39
+    ],
+    [
+     44,
+     45
+    ],
+    [
+     62,
+     67
+    ],
+    [
+     214,
+     215
+    ],
+    [
+     218,
+     221
+    ],
+    [
+     228,
+     229
+    ],
+    [
+     256,
+     261
+    ],
+    [
+     268,
+     269
+    ],
+    [
+     272,
+     273
+    ],
+    [
+     280,
+     281
+    ],
+    [
+     296,
+     297
+    ],
+    [
+     366,
+     367
+    ],
+    [
+     372,
+     383
+    ]
+   ]
+  },
+  "bbP9OCMlBN4": {
+   "type": "Antalya, pedestrian phone video at a junction: scooters, a white Fiat Doblo (hard negative), ambulance passes far at the end",
+   "positive": [
+    [
+     22,
+     25
+    ]
+   ],
+   "ignore": []
+  },
+  "dQujV3ATGss": {
+   "type": "IHA, Istanbul motorway: vertical phone video from inside an ambulance behind a blue Renault Clio in the left lane; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "eV6B6IDsKkg": {
+   "type": "Antakya, phone video from a car in a jam near road works: ambulance (112) appears behind trees at the end",
+   "positive": [
+    [
+     48,
+     49
+    ]
+   ],
+   "ignore": [
+    [
+     46,
+     47
+    ]
+   ]
+  },
+  "hoYrBXsn56o": {
+   "type": "Halk54, Sakarya: street at a hospital, ambulances queued and small behind traffic signs, white vans and minibuses (hard negatives)",
+   "positive": [
+    [
+     4,
+     7
+    ],
+    [
+     14,
+     15
+    ],
+    [
+     20,
+     23
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     3
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     16,
+     19
+    ],
+    [
+     24,
+     39
+    ]
+   ]
+  },
+  "kP03oKyth68": {
+   "type": "IHA, Duzce at night in fog: police clear a junction for an ambulance; ambulance passes close with beacons, police lights",
+   "positive": [
+    [
+     40,
+     41
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     1
+    ],
+    [
+     42,
+     47
+    ]
+   ]
+  },
+  "km4-qDggmis": {
+   "type": "vertical phone video with blurred sides from a high balcony over a roundabout, Diyarbakir-like: ambulance blocked by white vans and a car; white minibuses (hard negatives)",
+   "positive": [
+    [
+     20,
+     23
+    ],
+    [
+     32,
+     39
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     19
+    ],
+    [
+     24,
+     31
+    ],
+    [
+     40,
+     49
+    ]
+   ]
+  },
+  "mywWUOD7Yz4": {
+   "type": "Devrim TV, Corlu: ambulance stuck in a jam on a boulevard among white vans and a Doblo (hard negatives); advert bar at the bottom; haze at the end",
+   "positive": [
+    [
+     0,
+     35
+    ]
+   ],
+   "ignore": [
+    [
+     36,
+     49
+    ]
+   ]
+  },
+  "nsOynVaq2jo": {
+   "type": "motorbike 360 camera at dusk, Antalya-like: rider clears a lane, ambulance with blue beacons arrives at the end; white Doblo vans and minibuses (hard negatives)",
+   "positive": [
+    [
+     17,
+     18
+    ],
+    [
+     20,
+     21
+    ]
+   ],
+   "ignore": [
+    [
+     19,
+     19
+    ]
+   ]
+  },
+  "pt_EWyN-Rf8": {
+   "type": "Kibris Postasi, North Cyprus, night: vertical phone video from a balcony over a congested boulevard; an emergency vehicle with purple/blue beacons far in the queue (type not identifiable)",
+   "positive": [],
+   "ignore": [
+    [
+     16,
+     27
+    ]
+   ]
+  },
+  "qhLW8CUaQRU": {
+   "type": "Istanbul at night from a taxi roof level: ambulance with blue LED beacons passes close among yellow taxis, then out of focus far",
+   "positive": [
+    [
+     4,
+     13
+    ]
+   ],
+   "ignore": [
+    [
+     14,
+     23
+    ]
+   ]
+  },
+  "rAP8WSJJ11w": {
+   "type": "Istanbul by day, filmed from a bus: ambulance passes close and drives away in a narrow street; white van (hard negative)",
+   "positive": [
+    [
+     8,
+     15
+    ]
+   ],
+   "ignore": []
+  },
+  "ueVRmwjsttA": {
+   "type": "IHA, Eskisehir at night after a match: dashcam in a jam, ambulance with beacons ahead, cars follow it; rain drops, police lights",
+   "positive": [
+    [
+     2,
+     11
+    ]
+   ],
+   "ignore": [
+    [
+     12,
+     33
+    ]
+   ]
+  },
+  "whSDQYZ6h5U": {
+   "type": "Duzce: filmed from the back seat inside an ambulance, windscreen far away; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "wku5zGMxaIA": {
+   "type": "Kesan online, Edirne: camera-like view of a congested square, ambulance stuck among a white panel van, taxis and minibuses (hard negatives)",
+   "positive": [
+    [
+     12,
+     35
+    ],
+    [
+     37,
+     38
+    ]
+   ],
+   "ignore": [
+    [
+     36,
+     36
+    ]
+   ]
+  },
+  "xjCZtde1DDM": {
+   "type": "Kent TV, Samsun: elevated camera-like view of a congested boulevard, fire engine with beacons drives onto the median; white vans and minibuses; no ambulance (useful for FR-07: fire engine, beacons on)",
+   "positive": [],
+   "ignore": []
+  },
+  "zae3FrWt8xw": {
+   "type": "IHA, Istanbul motorway at dusk: traffic police checkpoint; a white police minibus (Ford Transit) with blue/red lights, white vans, coaches (hard negatives for FR-06 and FR-07); no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "0oIVqHarnlU": {
+   "type": "elevated phone view over a congested Istanbul junction (camera-like): ambulance stuck among white vans and a lorry, then drives onto the pavement; many white vans and minibuses (hard negatives)",
+   "positive": [
+    [
+     0,
+     33
+    ],
+    [
+     36,
+     37
+    ],
+    [
+     42,
+     45
+    ],
+    [
+     58,
+     117
+    ]
+   ],
+   "ignore": [
+    [
+     34,
+     35
+    ],
+    [
+     38,
+     41
+    ],
+    [
+     46,
+     57
+    ],
+    [
+     118,
+     123
+    ]
+   ]
+  },
+  "3fDoTGkGBQo": {
+   "type": "news, Istanbul: a man removes barriers to clear a path for an ambulance; dashcam inserts with a dark car, the ambulance itself is not identifiable; studio and interviews",
+   "positive": [],
+   "ignore": [
+    [
+     0,
+     43
+    ],
+    [
+     48,
+     79
+    ],
+    [
+     86,
+     97
+    ]
+   ]
+  },
+  "43kLyTmhhJg": {
+   "type": "phone video, Edirne Selimiye square: ambulance (far, small) stuck in traffic, then close; police cars, white vans and minibuses (hard negatives)",
+   "positive": [
+    [
+     4,
+     11
+    ],
+    [
+     27,
+     28
+    ],
+    [
+     35,
+     36
+    ],
+    [
+     40,
+     42
+    ],
+    [
+     44,
+     49
+    ],
+    [
+     67,
+     68
+    ],
+    [
+     72,
+     83
+    ]
+   ],
+   "ignore": [
+    [
+     12,
+     13
+    ],
+    [
+     29,
+     34
+    ],
+    [
+     43,
+     43
+    ],
+    [
+     50,
+     53
+    ],
+    [
+     62,
+     66
+    ]
+   ]
+  },
+  "4CsTJZNitR0": {
+   "type": "DHA, Kocaeli: vertical phone video with blurred sides from a car-transporter cab; ambulance close at the start, then small and far behind white pickups and vans (hard negatives)",
+   "positive": [
+    [
+     0,
+     3
+    ],
+    [
+     35,
+     37
+    ],
+    [
+     63,
+     64
+    ]
+   ],
+   "ignore": [
+    [
+     38,
+     41
+    ],
+    [
+     54,
+     62
+    ]
+   ]
+  },
+  "643y_puQ7v0": {
+   "type": "Tokat health directorate, dashcam from inside an ambulance: cars give way (zipper system), a grey Fiat Fiorino does not; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "6nJ6ZGwGNXg": {
+   "type": "DHA, Istanbul Fatih: vertical phone video from inside an ambulance, a wedding car blocks it; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "78MwXp5VD3M": {
+   "type": "roadside filming, Istanbul Eminonu in heavy traffic: ambulance with beacons passes close, police cars, fire engine, IETT buses; channel outro ignored",
+   "positive": [
+    [
+     10,
+     33
+    ],
+    [
+     41,
+     41
+    ]
+   ],
+   "ignore": [
+    [
+     2,
+     9
+    ],
+    [
+     34,
+     40
+    ],
+    [
+     42,
+     49
+    ]
+   ]
+  },
+  "BQiTTCUXHkI": {
+   "type": "elevated phone view over a congested Kocaeli boulevard (camera-like): ambulance moves through queued traffic, white vans and minibuses (hard negatives)",
+   "positive": [
+    [
+     0,
+     3
+    ],
+    [
+     10,
+     49
+    ]
+   ],
+   "ignore": [
+    [
+     4,
+     9
+    ],
+    [
+     50,
+     51
+    ]
+   ]
+  },
+  "BpHA68yQ-cM": {
+   "type": "DHA, Trabzon zipper-system campaign: parked ambulance behind speakers, partly in view; simulation screens; parked ambulance side view at the end",
+   "positive": [
+    [
+     12,
+     16
+    ],
+    [
+     196,
+     201
+    ]
+   ],
+   "ignore": [
+    [
+     22,
+     87
+    ],
+    [
+     100,
+     167
+    ],
+    [
+     176,
+     195
+    ]
+   ]
+  },
+  "EpgL86twvWM": {
+   "type": "news, Istanbul: a minibus does not give way to a fire engine; dashcam from inside the fire engine with a fire-engine graphic inserted (not real); studio ignored; no ambulance",
+   "positive": [],
+   "ignore": [
+    [
+     0,
+     15
+    ]
+   ]
+  },
+  "FohlnorCluI": {
+   "type": "night vertical phone video with blurred sides from inside an ambulance, Istanbul: a taxi ahead does not give way, police lights later; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "Fr6oKBX4BpI": {
+   "type": "Kahramanmaras report: blurred top-down traffic (ambulance not identifiable), ambulance leaving the station and driving away, then driving filmed from inside; interviews in front of parked ambulances ignored",
+   "positive": [
+    [
+     62,
+     81
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     33
+    ],
+    [
+     206,
+     343
+    ]
+   ]
+  }
+ },
+ "_excluded": {
+  "Bm3aQi6urQc": "news studio: the dashcam footage is shown only on the studio wall screen, no ambulance identifiable",
+  "E3KPRf6plUw": "3D animation (zipper-system campaign), not real footage",
+  "F_e3CSCjgAw": "same footage as -jImrcjoz6w (Mardin, filmed from inside an ambulance); keep only one",
+  "OO7fLohXipw": "US (Texas) ambulance chase from a helicopter: not a Turkish ambulance, outside the pilot domain",
+  "bXGesl69vPM": "same footage as W0QPT-lkuOU (white Renault Clio 34 ESF 692, filmed from inside an ambulance); keep only one",
+  "inua09a4G4M": "Poland, filmed from inside an ambulance (foreign footage)",
+  "qQbasCT9c6E": "animated campaign graphic (zipper system), not real footage",
+  "zWrQOpPgGNw": "same footage as dQujV3ATGss (blue Renault Clio, Istanbul, filmed from inside an ambulance); keep only one",
+  "-SEfTRAh5ZI": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training videos dWoXFqovD0A and DtIEejZ0wcQ (tr3)",
+  "0wCsxDn1UcU": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video blo7CUwPvQA (tr3)",
+  "4qdbadijKC8": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video NwrhT03pfQc (tr4)",
+  "8UQphFsqHC4": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video jlL8ZuwZilM (tr3, tunnel)",
+  "Cc_yI18DQF8": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video 6Cj_mYFXpwY (tr)",
+  "I5WxqdIPMpg": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video LGm1sWDt9io (tr3, compilation)",
+  "MegTR5w_NZA": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video kFg44DaSVPE (tr3)",
+  "TJmWS4iYCZc": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video LoNYdJs50ms (tr2, white car 34 MP)",
+  "TXAMqJEKNHs": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video p2Sx_COlRrI (tr4, junction camera)",
+  "X6IQxVCCTH8": "leakage check 03.12.2026 (DINOv2, checked by eye): compilation that contains footage of development video Dlm8H4-sbHE (dev2) and of the excluded Polish video inua09a4G4M",
+  "hDcumGBg44g": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video LGm1sWDt9io (tr3, compilation)",
+  "hpG5tO4Qk6M": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video 7dGZzHTPBQ0 (tr2)",
+  "vpnYgoFPgEg": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video LGm1sWDt9io (tr3, compilation)",
+  "w_9YM1WQPGA": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video BqsN9_SgOn8 (tr4)",
+  "box0MJPrOk8": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video 6alBWVQLFf8 (tr2); listed only as 'graphics' because three channels re-uploaded it",
+  "o4F_T6fSQPg": "leakage check 03.12.2026 (DINOv2, checked by eye): probably the same ambulance and tunnel jam as training video jlL8ZuwZilM (tr3), other clips of it; dropped to be safe",
+  "jvLoPcrmh84": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as -jImrcjoz6w (Mardin); keep only one",
+  "g3wefCbvz2Q": "leakage check 03.12.2026 (DINOv2, checked by eye): same event as QWX6ckL_qMM (the same motorcyclist behind the same ambulance); keep only one"
+ },
+ "_audit": {
+  "added_positive": {
+   "HPwurHNXrRA": [
+    [
+     1,
+     10
+    ]
+   ],
+   "QWX6ckL_qMM": [
+    [
+     37,
+     38
+    ],
+    [
+     45,
+     46
+    ],
+    [
+     46,
+     48
+    ],
+    [
+     59,
+     60
+    ],
+    [
+     59,
+     60
+    ]
+   ],
+   "Rv3w-cHFL8c": [
+    [
+     6,
+     8
+    ]
+   ],
+   "07vxsXte834": [
+    [
+     199,
+     201
+    ]
+   ],
+   "nsOynVaq2jo": [
+    [
+     17,
+     18
+    ]
+   ],
+   "wku5zGMxaIA": [
+    [
+     37,
+     38
+    ]
+   ],
+   "43kLyTmhhJg": [
+    [
+     27,
+     28
+    ],
+    [
+     35,
+     36
+    ],
+    [
+     35,
+     36
+    ],
+    [
+     40,
+     42
+    ],
+    [
+     41,
+     42
+    ],
+    [
+     67,
+     68
+    ]
+   ],
+   "4CsTJZNitR0": [
+    [
+     35,
+     37
+    ],
+    [
+     63,
+     64
+    ]
+   ],
+   "78MwXp5VD3M": [
+    [
+     41,
+     41
+    ]
+   ],
+   "BpHA68yQ-cM": [
+    [
+     12,
+     15
+    ],
+    [
+     14,
+     16
+    ]
+   ]
+  }
+ }
+}

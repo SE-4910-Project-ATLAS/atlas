@@ -59,7 +59,7 @@ earlier rule: 13/16 and 44 alarms). It was then applied once, unchanged, to the 
 sets below. Rejected after measurement: a motion requirement (recall 13→3 of 16),
 synthetic night copies (worse at night), requiring a visible beacon light (6–12 of 16).
 
-## 6. NFR-04 at clip level (held-out, 49 videos)
+## 6. NFR-04 at clip level (held-out, 49 videos; 150 with S4PT-69, see 6.1)
 Held-out sets: test2 (14 videos) and test3 (35 videos; 25 with an ambulance, 7 of them at
 night), Turkish videos never used for training or for choosing the rule, labelled as
 time intervals from one-second contact sheets. The chosen rule was applied once
@@ -88,6 +88,39 @@ false alarms. The rule was chosen on the development set, where v5g was better o
 counts, so v5g stays the final classifier; the precision gap is reported, not tuned away
 on the test sets. test3 alone (audited): v5g recall 25/26, precision 44/47; v5e 23/26,
 36/36.
+
+### 6.1 Extended held-out set (S4PT-69, 04.12.2026: 110 videos with an ambulance)
+
+test4, test5 and test6 (S4PT-69; 101 videos, 76 with an ambulance, leakage-checked against
+every training, development and earlier test video) were scored once with the same
+classifier and rule (`runs/eval/tracks/run_s69.sh`, `atlas_training.report`). Every alarm
+outside the labels was then looked at as for test3 (88 alarm spans, frame with the track
+box and a zoomed crop; `eval_labels/s69_alarm_review.csv`): 58 were real ambulances the
+2 s labels had missed (far, partly hidden, or between two labelled intervals; one drone
+video had only 2 of its passages labelled), 30 are false or unclear (unclear ones are
+counted as false). The missed ambulances were added as positive
+(`eval_labels/test4|5|6/labels_audited.json`).
+
+| v5g (final), test2 to test6 | Labels as made | Audited labels | 95 % interval (audited) | Target |
+| --- | --- | --- | --- | --- |
+| Videos with an ambulance found (recall) | 102/109 (94 %) | 104/110 (95 %) | 89–97 % | >= 90 % |
+| Ambulance passages found | 233/292 (80 %) | 266/322 (83 %) | | |
+| Alarms that are real (precision) | 233/352 (66 %) | 266/304 (88 %) | 83–91 % | >= 90 % |
+| Ambulance-free videos with an alarm | 10/41 | 9/40 | | |
+
+Per set (audited): test4 recall 18/20, precision 52/61; test5 27/27, 71/83; test6 (non-news
+sources) 27/29, 92/99.
+
+- **Recall** meets the target as a point estimate (95 %); the lower bound of the interval
+  (89 %) is just under 90 %, so with 110 videos the target is shown at about the edge.
+- **Precision** is 88 % (83–91 %), below the target. The false alarms are signs (a hospital
+  sign, shop fronts, a lit kiosk at night), car tail lights next to a reporter, white cars
+  and vans, a yellow bus at night, and glare.
+- The audit can only add passages the model found, so recall on audited labels is an upper
+  bound for what the labels as made would show, and precision on the labels as made a
+  lower bound.
+- These sets are now used: any classifier or rule change chosen after looking at these
+  errors must be measured on a new held-out set (test7) before it is reported.
 
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
