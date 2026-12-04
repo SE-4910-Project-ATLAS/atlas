@@ -1,5 +1,5 @@
 {
- "_rule": "Clip-level test labels for test7, checked by eye on frames every 2 s (04.12.2026). Collected to test the final model after the S4PT-69 improvement work; same rule as test3: positive: seconds in which a physical ambulance (white with red strips, or the older 112 livery; private ambulances included) is visible; ignore: seconds where it is unclear (too far, behind trees or a crowd, a beacon only, a close-up of part of the roof), not scored. Videos come mostly from non-news sources (people filming in the street, dashcams, motorbike cameras, hospital entrances, spotters, filmed from inside an ambulance; five local-news clips). Excluded: videos where the ambulance cannot be told apart, and videos that share footage with a training, development or other held-out video (leakage check). Never used for training or for choosing any setting. Sampling every 2 s can miss a short appearance; any alarm outside a positive interval is checked by eye before it counts as false.",
+ "_rule": "Clip-level test labels for test7, checked by eye on frames every 2 s (04.12.2026). Collected to test the final model after the S4PT-69 improvement work; same rule as test3: positive: seconds in which a physical ambulance (white with red strips, or the older 112 livery; private ambulances included) is visible; ignore: seconds where it is unclear (too far, behind trees or a crowd, a beacon only, a close-up of part of the roof), not scored. Videos come mostly from non-news sources (people filming in the street, dashcams, motorbike cameras, hospital entrances, spotters, filmed from inside an ambulance; six local-news clips). Excluded: videos where the ambulance cannot be told apart, and videos that share footage with a training, development or other held-out video (leakage check). Never used for training or for choosing any setting. Sampling every 2 s can miss a short appearance; any alarm outside a positive interval is checked by eye before it counts as false.",
  "videos": {
   "PB07LUDodRY": {
    "type": "phone in a car behind a 112 ambulance, Istanbul, dusk, very close",
@@ -413,6 +413,68 @@
     [
      148,
      152
+    ]
+   ]
+  },
+  "xXiuam3k_jM": {
+   "type": "night, phone in a car: ambulance driver thanks drivers over the loudspeaker; ambulance blurred in the dark",
+   "positive": [
+    [
+     20,
+     22
+    ],
+    [
+     28,
+     30
+    ],
+    [
+     36,
+     43
+    ]
+   ],
+   "ignore": [
+    [
+     16,
+     20
+    ],
+    [
+     26,
+     28
+    ]
+   ]
+  },
+  "wfNNwY-4RVg": {
+   "type": "local news, Konya, day: ribbon ceremony for new ambulances, parked and driving off",
+   "positive": [
+    [
+     4,
+     14
+    ],
+    [
+     56,
+     60
+    ],
+    [
+     64,
+     76
+    ],
+    [
+     82,
+     102
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     4
+    ],
+    [
+     52,
+     56
+    ],
+    [
+     76,
+     82
     ]
    ]
   }
