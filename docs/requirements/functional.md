@@ -462,7 +462,7 @@ The system shall require traffic operators to log in before they can use the das
 **Verification:** Open the dashboard without logging in; access is refused.
 
 ### FR-35 · rev 1
-- Services: dashboard
+- Services: dashboard, backend
 - NFR: NFR-03, NFR-18
 
 The system shall show a live map of the cameras with their status, and summary tiles for
@@ -472,7 +472,7 @@ active cameras, active drivers in the area and incidents today.
 the test data.
 
 ### FR-36 · rev 1
-- Services: dashboard
+- Services: dashboard, backend
 - NFR: NFR-18
 
 The system shall show an alert card with a short sound when an emergency-vehicle event is
@@ -490,7 +490,7 @@ type, beacon state with confidence, estimated speed, direction and detection tim
 **Verification:** Open a test incident and check every field.
 
 ### FR-38 · rev 1
-- Services: dashboard
+- Services: dashboard, backend
 - NFR: NFR-18
 
 The system shall show the warning zone on the map and the number of drivers warned,
@@ -499,7 +499,7 @@ updated live as the incident progresses.
 **Verification:** Run a moving-vehicle scenario; the zone moves and the count increases.
 
 ### FR-39 · rev 1
-- Services: dashboard
+- Services: dashboard, backend
 - NFR: NFR-20
 
 The system shall show the incident timeline and mark the incident as completed when it
@@ -508,7 +508,7 @@ closes.
 **Verification:** Run a multi-camera scenario and check the timeline and final status.
 
 ### FR-40 · rev 1
-- Services: dashboard
+- Services: dashboard, backend
 - NFR: NFR-07
 
 The system shall show the incident history, summary statistics and a traffic-density heat
