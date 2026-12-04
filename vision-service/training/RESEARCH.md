@@ -627,6 +627,27 @@ Not adopted; it would also double the classifier's cost.
   labelled as ambulance and are not expected to raise an alarm. Stated as a limit in the
   results note.
 
+## A larger classifier (S4PT-69, 04.12.2026)
+
+After the extended held-out set (RESULTS.md 6.1), the first idea was capacity: the same
+v5g crops trained with yolo11m-cls (10.4 M parameters, about twice yolo11s-cls), same
+settings and seed (`runs/cls/crops_v5g_m`). Validation top-1 is the same (0.974 vs
+0.976). Bench (48 ambulance / 188 other tracks, `runs/eval/bench_s69_m.json`):
+
+| Classifier | False-alarm tracks | Ambulance tracks raised | FP crops | Recall crops |
+| --- | --- | --- | --- | --- |
+| v5g (final) | 0.011 | 0.750 | 0.052 | 0.919 |
+| v5g seed 1 | 0.011 | 0.750 | 0.047 | 0.886 |
+| v5g, yolo11m-cls | 0.021 | 0.708 | 0.067 | 0.870 |
+
+The larger model is worse than both v5g runs on every measure (differences inside the
+intervals: false-alarm tracks +0.011 [-0.016, +0.037], ambulance tracks -0.042
+[-0.125, +0.042]). Not adopted, and no second seed was trained: one seed cannot show a
+gain, but there is no gain in either direction to confirm, and the model would cost
+more per crop. The errors are limited by the data (look-alike vehicles and signs the
+classifier has not seen as negatives), not by capacity, so the next step is hard
+negatives from new street footage.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
