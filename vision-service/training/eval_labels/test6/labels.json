@@ -1,0 +1,1006 @@
+{
+ "_rule": "Clip-level test labels for test6, checked by eye on frames every 2 s (04.12.2026). Same rule as test3: positive: seconds in which a physical ambulance (white with red strips, or the older 112 livery; private ambulances included) is visible; ignore: seconds where it is unclear (too far, behind trees or a crowd, a beacon only, a close-up of part of the roof), not scored. Videos come from non-news sources (people filming in the street, dashcams, emergency-vehicle spotters). Excluded: videos where the ambulance cannot be told apart, and videos that share footage with a training, development or other held-out video (leakage check). Never used for training or for choosing any setting. Sampling every 2 s can miss a short appearance; any alarm outside a positive interval is checked by eye before it counts as false.",
+ "videos": {
+  "14Zh_w_dtQ4": {
+   "type": "private ambulance (Safak), parked, filmed walking around it",
+   "positive": [
+    [
+     0,
+     47
+    ]
+   ]
+  },
+  "3o-51Iv2R5A": {
+   "type": "dashcam with rear inset; ambulance passes on the left",
+   "positive": [
+    [
+     38,
+     40
+    ]
+   ],
+   "ignore": [
+    [
+     32,
+     37
+    ]
+   ]
+  },
+  "C5qM0iouKQk": {
+   "type": "night, from above, ambulance with beacon in a jam, far",
+   "positive": [
+    [
+     2,
+     59
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  "KpjtS2TE28k": {
+   "type": "security camera with caption (TikTok re-upload)",
+   "positive": [
+    [
+     2,
+     14
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  "MBDs6_krzJM": {
+   "type": "from above, ambulance in a jam, Denizli",
+   "positive": [
+    [
+     0,
+     12
+    ]
+   ],
+   "ignore": [
+    [
+     13,
+     17
+    ]
+   ]
+  },
+  "VkbRbDQYd6Q": {
+   "type": "dashcam, ambulance ahead in traffic",
+   "positive": [
+    [
+     46,
+     79
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     45
+    ]
+   ]
+  },
+  "hkPPJMGs54k": {
+   "type": "night, ambulance at a hospital entrance, beacon on",
+   "positive": [
+    [
+     0,
+     25
+    ]
+   ]
+  },
+  "70dWeTR8vvg": {
+   "type": "night, ambulance with beacon filmed from above beside it; the picture is turned sideways",
+   "positive": [
+    [
+     0,
+     70
+    ]
+   ],
+   "ignore": [
+    [
+     71,
+     74
+    ]
+   ]
+  },
+  "NTFX2mqepHU": {
+   "type": "from a balcony, ambulance crosses the street below",
+   "positive": [
+    [
+     14,
+     22
+    ]
+   ],
+   "ignore": [
+    [
+     23,
+     27
+    ]
+   ]
+  },
+  "kk67ALsKpmA": {
+   "type": "low resolution, Taksim square, ambulance among people",
+   "positive": [
+    [
+     4,
+     26
+    ]
+   ],
+   "ignore": [
+    [
+     32,
+     35
+    ]
+   ]
+  },
+  "Xz3Xlo-sb4c": {
+   "type": "night protest, Taksim; ambulance pushes through the crowd past fires; blue lights behind the crowd before",
+   "positive": [
+    [
+     82,
+     90
+    ]
+   ],
+   "ignore": [
+    [
+     12,
+     81
+    ],
+    [
+     91,
+     100
+    ]
+   ]
+  },
+  "XtYlEQM_veI": {
+   "type": "dashcam behind an ambulance from a hospital gate through narrow streets",
+   "positive": [
+    [
+     0,
+     181
+    ]
+   ]
+  },
+  "d_W_EkT4RMU": {
+   "type": "rainy night: drive in traffic (minibuses and a school bus with blue lights, unclear), then ambulances at a hospital emergency entrance",
+   "positive": [
+    [
+     100,
+     176
+    ],
+    [
+     206,
+     222
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     99
+    ]
+   ]
+  },
+  "rh8LWA8ZizA": {
+   "type": "footbridge camera, Ankara: jam with an ambulance stuck far away (circled), then it passes below",
+   "positive": [
+    [
+     126,
+     176
+    ]
+   ],
+   "ignore": [
+    [
+     8,
+     125
+    ],
+    [
+     177,
+     190
+    ]
+   ]
+  },
+  "vCo7Q7AxHv4": {
+   "type": "compilation, Istanbul streets and tram line; ambulances driving and stopping, one close-up of a roof",
+   "positive": [
+    [
+     4,
+     22
+    ],
+    [
+     36,
+     66
+    ],
+    [
+     78,
+     116
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     3
+    ],
+    [
+     24,
+     35
+    ],
+    [
+     68,
+     77
+    ],
+    [
+     118,
+     124
+    ]
+   ]
+  },
+  "GZmlgs2yU6o": {
+   "type": "street compilation, Alanya and Antalya, day, dusk and night; many short scenes, ambulances often behind trees or far",
+   "positive": [
+    [
+     38,
+     96
+    ],
+    [
+     128,
+     140
+    ],
+    [
+     156,
+     182
+    ],
+    [
+     190,
+     190
+    ],
+    [
+     212,
+     212
+    ],
+    [
+     230,
+     232
+    ],
+    [
+     238,
+     256
+    ],
+    [
+     306,
+     318
+    ],
+    [
+     324,
+     330
+    ],
+    [
+     336,
+     342
+    ],
+    [
+     362,
+     412
+    ],
+    [
+     416,
+     428
+    ],
+    [
+     432,
+     438
+    ],
+    [
+     446,
+     446
+    ],
+    [
+     454,
+     476
+    ],
+    [
+     482,
+     494
+    ],
+    [
+     508,
+     510
+    ],
+    [
+     518,
+     520
+    ]
+   ],
+   "ignore": [
+    [
+     12,
+     36
+    ],
+    [
+     116,
+     127
+    ],
+    [
+     144,
+     155
+    ],
+    [
+     184,
+     189
+    ],
+    [
+     191,
+     197
+    ],
+    [
+     214,
+     222
+    ],
+    [
+     234,
+     236
+    ],
+    [
+     258,
+     272
+    ],
+    [
+     288,
+     304
+    ],
+    [
+     320,
+     322
+    ],
+    [
+     344,
+     360
+    ],
+    [
+     414,
+     415
+    ],
+    [
+     430,
+     430
+    ],
+    [
+     440,
+     444
+    ],
+    [
+     448,
+     450
+    ],
+    [
+     478,
+     480
+    ],
+    [
+     496,
+     506
+    ],
+    [
+     512,
+     516
+    ],
+    [
+     522,
+     526
+    ]
+   ]
+  },
+  "7SUyxwizjOg": {
+   "type": "night, Istanbul tram street; two ambulances pass, then stop behind a bus",
+   "positive": [
+    [
+     6,
+     18
+    ]
+   ],
+   "ignore": [
+    [
+     2,
+     5
+    ],
+    [
+     20,
+     21
+    ]
+   ]
+  },
+  "GtHYceNvAXc": {
+   "type": "day, roadside, ambulance passes on a dual carriageway (Side)",
+   "positive": [
+    [
+     6,
+     8
+    ]
+   ],
+   "ignore": [
+    [
+     2,
+     5
+    ],
+    [
+     10,
+     11
+    ]
+   ]
+  },
+  "QL8atQ5tPno": {
+   "type": "night, seafront road (Side), ambulance passes fast, blurred",
+   "positive": [
+    [
+     8,
+     10
+    ]
+   ],
+   "ignore": [
+    [
+     4,
+     7
+    ],
+    [
+     14,
+     16
+    ]
+   ]
+  },
+  "TM9mcKOXYZA": {
+   "type": "night, Alanya seafront, ambulance passes",
+   "positive": [
+    [
+     12,
+     14
+    ]
+   ]
+  },
+  "kLFS0qr1wlI": {
+   "type": "day, Taksim square, crowd; ambulances behind a construction fence",
+   "positive": [
+    [
+     12,
+     24
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     11
+    ]
+   ]
+  },
+  "w4Fa26hBwOo": {
+   "type": "night, Istanbul street, private ambulance waiting at a light",
+   "positive": [
+    [
+     0,
+     11
+    ]
+   ]
+  },
+  "As7yN_0Hg1Q": {
+   "type": "spotter compilation, Alanya, mostly night; ambulances and police cars with beacons, many far or blurred",
+   "positive": [
+    [
+     2,
+     22
+    ],
+    [
+     36,
+     42
+    ],
+    [
+     54,
+     54
+    ],
+    [
+     64,
+     70
+    ],
+    [
+     108,
+     110
+    ],
+    [
+     128,
+     138
+    ]
+   ],
+   "ignore": [
+    [
+     24,
+     34
+    ],
+    [
+     44,
+     52
+    ],
+    [
+     56,
+     62
+    ],
+    [
+     72,
+     90
+    ],
+    [
+     106,
+     106
+    ],
+    [
+     112,
+     126
+    ],
+    [
+     139,
+     141
+    ]
+   ]
+  },
+  "NXp_rEvfao4": {
+   "type": "night, Marmaris; police first, then ambulances with beacons, one stopping at a hotel",
+   "positive": [
+    [
+     26,
+     32
+    ],
+    [
+     44,
+     46
+    ],
+    [
+     50,
+     58
+    ],
+    [
+     66,
+     108
+    ],
+    [
+     112,
+     114
+    ]
+   ],
+   "ignore": [
+    [
+     22,
+     25
+    ],
+    [
+     34,
+     43
+    ],
+    [
+     48,
+     49
+    ],
+    [
+     59,
+     65
+    ],
+    [
+     109,
+     111
+    ]
+   ]
+  },
+  "NJzIIn2mVYU": {
+   "type": "night rain, Levent, phone held upright; jam with beacons far away, a private ambulance passes behind minibuses",
+   "positive": [
+    [
+     96,
+     106
+    ],
+    [
+     118,
+     120
+    ]
+   ],
+   "ignore": [
+    [
+     16,
+     94
+    ],
+    [
+     108,
+     117
+    ],
+    [
+     121,
+     124
+    ],
+    [
+     184,
+     186
+    ]
+   ]
+  },
+  "RKXLD85uNo4": {
+   "type": "spotter compilation, Istanbul, rain, dusk and night; also an ambulance stuck in a jam seen from above",
+   "positive": [
+    [
+     0,
+     3
+    ],
+    [
+     6,
+     26
+    ],
+    [
+     32,
+     44
+    ],
+    [
+     52,
+     66
+    ],
+    [
+     80,
+     102
+    ],
+    [
+     108,
+     110
+    ],
+    [
+     158,
+     168
+    ],
+    [
+     174,
+     192
+    ],
+    [
+     212,
+     220
+    ]
+   ],
+   "ignore": [
+    [
+     4,
+     5
+    ],
+    [
+     28,
+     31
+    ],
+    [
+     46,
+     51
+    ],
+    [
+     68,
+     69
+    ],
+    [
+     72,
+     79
+    ],
+    [
+     112,
+     113
+    ],
+    [
+     132,
+     157
+    ],
+    [
+     194,
+     211
+    ]
+   ]
+  },
+  "hselmp4i1lQ": {
+   "type": "spotter compilation, Istanbul, day and night; ambulances in traffic, many with beacons, some far or hidden",
+   "positive": [
+    [
+     0,
+     8
+    ],
+    [
+     16,
+     102
+    ],
+    [
+     118,
+     142
+    ],
+    [
+     146,
+     184
+    ],
+    [
+     192,
+     214
+    ],
+    [
+     218,
+     232
+    ],
+    [
+     240,
+     304
+    ],
+    [
+     306,
+     328
+    ],
+    [
+     332,
+     352
+    ],
+    [
+     386,
+     388
+    ],
+    [
+     406,
+     430
+    ],
+    [
+     438,
+     462
+    ]
+   ],
+   "ignore": [
+    [
+     10,
+     15
+    ],
+    [
+     104,
+     117
+    ],
+    [
+     144,
+     145
+    ],
+    [
+     186,
+     191
+    ],
+    [
+     216,
+     217
+    ],
+    [
+     234,
+     239
+    ],
+    [
+     330,
+     331
+    ],
+    [
+     354,
+     385
+    ],
+    [
+     390,
+     405
+    ],
+    [
+     432,
+     437
+    ],
+    [
+     464,
+     464
+    ]
+   ]
+  },
+  "l2S8TxyLuQM": {
+   "type": "filmed from a building above a hospital emergency entrance, Alanya, day and night; ambulances arriving with beacons",
+   "positive": [
+    [
+     12,
+     22
+    ],
+    [
+     34,
+     62
+    ],
+    [
+     86,
+     92
+    ],
+    [
+     104,
+     110
+    ],
+    [
+     112,
+     182
+    ],
+    [
+     188,
+     194
+    ],
+    [
+     206,
+     228
+    ],
+    [
+     252,
+     262
+    ],
+    [
+     268,
+     268
+    ],
+    [
+     276,
+     288
+    ],
+    [
+     312,
+     320
+    ],
+    [
+     328,
+     348
+    ],
+    [
+     358,
+     370
+    ]
+   ],
+   "ignore": [
+    [
+     2,
+     11
+    ],
+    [
+     24,
+     33
+    ],
+    [
+     64,
+     85
+    ],
+    [
+     93,
+     103
+    ],
+    [
+     184,
+     187
+    ],
+    [
+     196,
+     205
+    ],
+    [
+     230,
+     251
+    ],
+    [
+     264,
+     267
+    ],
+    [
+     269,
+     275
+    ],
+    [
+     290,
+     311
+    ],
+    [
+     322,
+     327
+    ],
+    [
+     350,
+     357
+    ],
+    [
+     372,
+     377
+    ]
+   ]
+  },
+  "v7IPTTXcwbo": {
+   "type": "spotter compilation, Alanya: ambulances and private patient-transport ambulances by day and night, then police, gendarmerie and municipal vans (white POLIS Caddy/Connect vans: hard negatives)",
+   "positive": [
+    [
+     38,
+     42
+    ],
+    [
+     48,
+     54
+    ],
+    [
+     60,
+     64
+    ],
+    [
+     72,
+     76
+    ],
+    [
+     80,
+     84
+    ],
+    [
+     90,
+     102
+    ],
+    [
+     108,
+     108
+    ],
+    [
+     112,
+     114
+    ],
+    [
+     118,
+     126
+    ],
+    [
+     130,
+     134
+    ],
+    [
+     138,
+     142
+    ]
+   ],
+   "ignore": [
+    [
+     30,
+     37
+    ],
+    [
+     43,
+     47
+    ],
+    [
+     66,
+     71
+    ],
+    [
+     78,
+     79
+    ],
+    [
+     86,
+     89
+    ],
+    [
+     104,
+     107
+    ],
+    [
+     110,
+     111
+    ],
+    [
+     116,
+     117
+    ],
+    [
+     128,
+     129
+    ],
+    [
+     136,
+     137
+    ]
+   ]
+  }
+ },
+ "_excluded": {
+  "tYXZPVEc9so": "excluded: stock drone video, only a far blue light, ambulance cannot be told apart",
+  "yYlogk0hjcU": "excluded: night behind trees, no ambulance can be told apart"
+ }
+}
