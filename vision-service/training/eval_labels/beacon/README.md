@@ -11,6 +11,7 @@ numbers, times and notes only; the videos and the mined frames stay outside Git
 | `dev/` | dev2 | choosing the rule (beacon_v1, beacon_v2) | 167 |
 | `test/` | test2 + test3 (held out) | measured once with beacon_v1 (`RESEARCH.md`, "Beacon state") | 509 |
 | `test4/` | test4 (held out, S4PT-69) | measured once with beacon_v2_crop | 424 |
+| `test5/` | test5 (held out, S4PT-69) | measured once with beacon_v2_crop | 820 |
 
 Files per folder:
 
@@ -26,8 +27,8 @@ Files per folder:
   beacon_v2 data engine.
 
 **Held-out sets are labelled blind.** The test sheets show the ambulance classifier score and
-the lit red/blue share of the roof, never a beacon classifier score. The test4 (and later
-test5) labels are committed before the beacon classifier is run on those videos, so the
+the lit red/blue share of the roof, never a beacon classifier score. The test4 and test5
+labels are committed before the beacon classifier is run on those videos, so the
 history shows that they were not changed after the score was known. Which tracks were looked at follows
 a fixed rule: every classifier track with mean ambulance score >= 0.3 and every `lit` track
 (the most lit roofs per video).
@@ -46,5 +47,11 @@ development or earlier test videos, or with another test4 video (`eval_labels/te
 `_excluded`). Their tracks were changed to `skip` after the check and before any beacon
 score; the note keeps the label they had.
 
-**Limit.** Emergency vehicles with the beacon clearly off are rare (test: 5, test4: 0), so
+**test5 (04.12.2026).** Same rules as test4. The tracks of the 48 videos kept in test5 were looked at; the
+26 videos excluded from test5 (`eval_labels/test5/labels.json`, `_excluded`, 18 of them by the
+leakage check) have all their tracks as `skip` with the note "video excluded from test5" or the
+old label. Emergency vehicles with the beacon on: 48 ambulances, 4 police, 2 other; 186
+look-alike vehicles are `off`.
+
+**Limit.** Emergency vehicles with the beacon clearly off are rare (test: 5, test4: 0, test5: 0), so
 precision on held-out videos is measured mainly against vehicles that look like beacons.

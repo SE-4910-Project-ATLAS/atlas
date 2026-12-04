@@ -1,0 +1,821 @@
+video,track,kind,beacon,note
+Bm3aQi6urQc,79,skip,unclear,video excluded from test5
+Bm3aQi6urQc,183,skip,unclear,video excluded from test5
+Bm3aQi6urQc,262,skip,unclear,video excluded from test5
+Bm3aQi6urQc,302,skip,unclear,video excluded from test5
+Bm3aQi6urQc,309,skip,unclear,video excluded from test5
+E3KPRf6plUw,1,skip,unclear,video excluded from test5
+E3KPRf6plUw,6,skip,unclear,video excluded from test5
+E3KPRf6plUw,7,skip,unclear,video excluded from test5
+E3KPRf6plUw,16,skip,unclear,video excluded from test5
+E3KPRf6plUw,22,skip,unclear,video excluded from test5
+E3KPRf6plUw,28,skip,unclear,video excluded from test5
+E3KPRf6plUw,57,skip,unclear,video excluded from test5
+E3KPRf6plUw,79,skip,unclear,video excluded from test5
+E3KPRf6plUw,99,skip,unclear,video excluded from test5
+F_e3CSCjgAw,14,skip,unclear,video excluded from test5
+F_e3CSCjgAw,47,skip,unclear,video excluded from test5
+F_e3CSCjgAw,137,skip,unclear,video excluded from test5
+F_e3CSCjgAw,140,skip,unclear,video excluded from test5
+F_e3CSCjgAw,162,skip,unclear,video excluded from test5
+-SEfTRAh5ZI,1388,skip,unclear,"video dropped by the leakage check 03.12.2026 (was ambulance,unclear: day; rear doors open; people; news caption)"
+07vxsXte834,31,skip,unclear,dark close-up
+07vxsXte834,38,ambulance,on,night; blue roof lights lit at 8.9 9.9 12.1 16.5 s and dark at 11.0 s
+07vxsXte834,232,ambulance,on,night; blue lights lit at 20.4 20.8 23.5 s and dark in between
+07vxsXte834,258,skip,unclear,jumps from a dark van to an ambulance
+07vxsXte834,366,vehicle,off,yellow taxi
+07vxsXte834,367,ambulance,unclear,day; light bar not clearly lit
+07vxsXte834,370,vehicle,off,yellow taxi
+07vxsXte834,403,skip,unclear,jumps between two ambulances
+07vxsXte834,636,ambulance,on,day; blue light bar lit at 68.5-69.3 s and dim later
+07vxsXte834,679,ambulance,unclear,day; blue light bar bright in one frame (75.5 s) only
+07vxsXte834,699,skip,unclear,jumps between ambulances
+07vxsXte834,834,skip,unclear,jumps from an ambulance to a car
+07vxsXte834,856,ambulance,on,night; blue and amber lights flash 106.9-119.9 s
+07vxsXte834,1271,skip,unclear,dark
+07vxsXte834,1405,ambulance,on,night; blue lights flash 167.7-189.7 s
+07vxsXte834,1531,ambulance,unclear,night; dark side; no flash seen
+07vxsXte834,1566,ambulance,on,night; blue flashes from 189.9 s (b 0.26-0.29) and dark in between
+07vxsXte834,1603,ambulance,on,night; strong blue flashes 190.7-192.7 s and dark at 191.6 and 192.1 s
+07vxsXte834,1606,skip,unclear,close red light blur; vehicle not seen
+07vxsXte834,1628,skip,unclear,jumps from an ambulance to a white SUV
+07vxsXte834,1633,skip,unclear,close red light blur; vehicle not seen
+07vxsXte834,1711,other_ev,unclear,day; traffic service van; light bar not seen lit
+07vxsXte834,1740,other_ev,unclear,day; traffic service van; light bar not seen lit
+07vxsXte834,1835,vehicle,unclear,day; blurred white van front; kind unclear
+07vxsXte834,1864,vehicle,unclear,day; blurred white van front; kind unclear
+07vxsXte834,1872,vehicle,unclear,day; blurred white van front; kind unclear
+07vxsXte834,1933,skip,unclear,jumps from an ambulance side to another ambulance rear
+07vxsXte834,2049,ambulance,unclear,day; close side; one bluish frame only
+07vxsXte834,2054,ambulance,unclear,day; rear; light bar not clearly flashing
+07vxsXte834,2090,ambulance,unclear,day; light bar not seen lit
+07vxsXte834,2117,skip,unclear,jumps between ambulances
+07vxsXte834,2128,skip,unclear,jumps between ambulances
+07vxsXte834,2213,skip,unclear,jumps between ambulances
+07vxsXte834,2232,skip,unclear,shade; vehicle not seen
+07vxsXte834,2320,skip,unclear,close roof edge
+07vxsXte834,2321,skip,unclear,jumps from an ambulance front to signs and another ambulance
+07vxsXte834,2326,skip,unclear,jumps from an ambulance side to another ambulance rear
+07vxsXte834,2392,ambulance,on,day; blue light bar lit at 268.7-268.8 s and dark before and after
+07vxsXte834,2410,ambulance,on,day; blue roof lights lit at 270.4-270.7 s and dim later
+07vxsXte834,2421,ambulance,unclear,day; blue roof lights visible in most frames without a clear on/off change
+07vxsXte834,2512,ambulance,unclear,day; rear close-up and no light visible
+07vxsXte834,2523,ambulance,unclear,day; side view and no light visible
+07vxsXte834,2551,skip,unclear,track jumps between a police car and ambulances
+07vxsXte834,2598,skip,unclear,front of a white van only; cannot tell whether it is the ambulance
+07vxsXte834,2804,vehicle,off,day; bus (ambulance partly visible at the left in early frames)
+07vxsXte834,2883,vehicle,off,day; bus side
+07vxsXte834,3213,ambulance,unclear,day; blue light bar looks lit in every frame
+07vxsXte834,3219,ambulance,unclear,day; far rear view and no light visible
+07vxsXte834,3344,skip,unclear,track jumps from a fire engine to a yellow ambulance
+0oIVqHarnlU,10,ambulance,unclear,day; side view behind a car and no light visible
+0oIVqHarnlU,16,skip,unclear,track jumps from the ambulance roof to a dark car
+0oIVqHarnlU,24,skip,unclear,blurred
+0oIVqHarnlU,32,skip,unclear,blurred; track jumps to a beige van
+0oIVqHarnlU,61,ambulance,unclear,day; side view and no light visible
+0oIVqHarnlU,288,ambulance,on,day; roof bulbs lit at 8.6 s and 9.0-9.1 s and dark in the frames between
+0oIVqHarnlU,295,ambulance,unclear,day; side view and no light visible (last frame jumps to a white car)
+0oIVqHarnlU,449,skip,unclear,blurred
+0oIVqHarnlU,520,skip,unclear,track jumps from a white car to the ambulance
+0oIVqHarnlU,529,ambulance,unclear,day; roof bulbs visible but none clearly lit
+0oIVqHarnlU,533,skip,unclear,track jumps between a car the ambulance roof and a bus
+0oIVqHarnlU,703,ambulance,unclear,day; side view and no light visible (last frames jump to a car)
+0oIVqHarnlU,910,skip,unclear,track jumps between the ambulance side its roof and a bus
+0oIVqHarnlU,913,skip,unclear,track jumps from a white car to the ambulance
+0oIVqHarnlU,1109,skip,unclear,track jumps between the ambulance side its roof and a bus
+0oIVqHarnlU,1253,ambulance,unclear,day; roof bulbs visible but none clearly lit (last frame jumps to a car)
+0oIVqHarnlU,1452,ambulance,on,day; right roof bulb lit at 33.6-33.8 s and 34.7-34.9 s and dark between
+0oIVqHarnlU,1525,skip,unclear,track jumps between white cars a dark car and the ambulance
+0oIVqHarnlU,1559,skip,unclear,track jumps between a bus the ambulance and cars
+0oIVqHarnlU,1575,skip,unclear,track jumps between the ambulance side its roof and cars
+0oIVqHarnlU,1617,skip,unclear,track jumps from the ambulance side to white cars
+0oIVqHarnlU,1751,skip,unclear,track jumps between cars and the ambulance side
+0oIVqHarnlU,1787,ambulance,on,day; roof bulb lit at 41.2 s and 41.8 s and dark in the other frames
+0oIVqHarnlU,1821,vehicle,off,day; bus roof
+0oIVqHarnlU,2140,ambulance,on,day; roof bulb lit at 45.2 s 45.4 s and 45.6 s and dark between
+0oIVqHarnlU,2254,skip,unclear,blurred
+0oIVqHarnlU,2371,vehicle,off,day; red truck
+0oIVqHarnlU,2498,vehicle,off,day; red truck (last frame jumps to a car)
+0oIVqHarnlU,2620,skip,unclear,track jumps from a dark car to a white van
+0oIVqHarnlU,2647,skip,unclear,track jumps from a yellow taxi to a white car
+0oIVqHarnlU,2659,ambulance,on,day; roof bulbs lit at 78.5 s and 112.2 s and dark in the other frames (first frame is a truck)
+0oIVqHarnlU,2703,skip,unclear,track jumps from the ambulance to a white car
+0oIVqHarnlU,3215,vehicle,off,day; white Doblo-type van
+0oIVqHarnlU,3363,skip,unclear,dark car with a blue object only at the crop edge
+0oIVqHarnlU,3364,vehicle,off,day; white van seen from above
+0oIVqHarnlU,3552,vehicle,off,day; white minibus
+0oIVqHarnlU,3595,skip,unclear,blue light bar only at the crop edge; cannot tell whether it belongs to this van
+0oIVqHarnlU,3607,skip,unclear,blue light bar only at the crop edge; cannot tell whether it belongs to this van
+0oIVqHarnlU,3652,vehicle,off,day; white van side (first and last frame jump to other vehicles)
+0oIVqHarnlU,3653,ambulance,on,day; Doblo ambulance with roof light bar bright at 104.4 s 104.8 s and 105.0 s and dimmer between
+0oIVqHarnlU,3683,skip,unclear,track jumps from a white van to a dark car
+0oIVqHarnlU,3765,ambulance,unclear,day; blue roof lights look similar in every frame (last frames jump to a car)
+3fDoTGkGBQo,5,skip,unclear,whole image has a blue tint (video effect)
+3fDoTGkGBQo,27,skip,unclear,whole image tinted; no single vehicle
+3fDoTGkGBQo,38,skip,unclear,whole image has a blue tint (video effect)
+3fDoTGkGBQo,54,skip,unclear,overexposed with a caption arrow
+3fDoTGkGBQo,138,skip,unclear,overexposed with a caption arrow
+43kLyTmhhJg,4,ambulance,on,day; blue roof light bright at 6.9 s and 8.4 s and dim in the other frames (last frame jumps)
+43kLyTmhhJg,23,vehicle,off,day; white car
+43kLyTmhhJg,79,vehicle,off,day; yellow taxi
+43kLyTmhhJg,116,vehicle,off,day; yellow taxi (last frame jumps)
+43kLyTmhhJg,345,ambulance,unclear,day; faint blue roof light similar in every frame
+43kLyTmhhJg,444,vehicle,off,day; white car
+43kLyTmhhJg,531,ambulance,unclear,day; blurred and faint blue roof light similar in every frame
+43kLyTmhhJg,587,ambulance,unclear,day; blurred and faint blue roof light similar in every frame
+43kLyTmhhJg,643,vehicle,off,day; yellow taxi
+43kLyTmhhJg,652,ambulance,on,day; blue roof light bright at 48.2-49.0 s and dim at 47.0-47.6 s (last frame jumps)
+43kLyTmhhJg,700,vehicle,off,day; yellow taxi
+43kLyTmhhJg,763,vehicle,off,day; yellow taxi (blurred)
+43kLyTmhhJg,891,ambulance,unclear,day; faint blue roof light similar in every frame (last frame jumps)
+43kLyTmhhJg,966,vehicle,off,day; white car
+43kLyTmhhJg,1010,skip,unclear,track jumps across scene cuts between different ambulances
+43kLyTmhhJg,1170,ambulance,unclear,day; side of a van with ambulance lettering and no light visible
+4CsTJZNitR0,300,skip,unclear,track jumps from a car to the ambulance
+4CsTJZNitR0,434,skip,unclear,blurred and the track drifts from the ambulance to another van
+4CsTJZNitR0,438,skip,unclear,dark vehicle with the ambulance only at the crop edge
+4CsTJZNitR0,460,ambulance,unclear,dusk; blurred rear and no clear light change
+78MwXp5VD3M,51,vehicle,off,day; bus roof
+78MwXp5VD3M,74,skip,unclear,track jumps across scene cuts between different ambulances
+78MwXp5VD3M,147,other_ev,on,dusk; white emergency vehicle with emblem and roof light red at 14.4 s blue at 15.5-16.6 s red at 17.2 s and dark at 18.4 s
+78MwXp5VD3M,377,skip,unclear,track jumps from a taxi to ambulances
+78MwXp5VD3M,464,skip,unclear,track jumps from a dark van to an ambulance
+BQiTTCUXHkI,10,ambulance,unclear,day; roof seen from above and no light visible
+BQiTTCUXHkI,612,ambulance,unclear,day; roof bulbs look the same in every frame (first and last frame jump)
+BQiTTCUXHkI,806,vehicle,off,day; white car
+BQiTTCUXHkI,1145,ambulance,unclear,day; roof bulbs look the same in every frame (first and last frames jump)
+BQiTTCUXHkI,1352,skip,unclear,blurred white shape
+BpHA68yQ-cM,4,ambulance,unclear,day; close side view and no light visible
+BpHA68yQ-cM,5,skip,unclear,a person stands in front of the ambulance
+BpHA68yQ-cM,8,skip,unclear,a person stands in front of the ambulance
+BpHA68yQ-cM,16,vehicle,off,day; parked van (mobile migration office)
+BpHA68yQ-cM,18,vehicle,off,day; parked truck side with lettering
+BpHA68yQ-cM,32,skip,unclear,track jumps between vans and people
+BpHA68yQ-cM,39,vehicle,off,day; parked truck side with lettering
+BpHA68yQ-cM,58,ambulance,unclear,day; parked ambulance front but the roof is hidden by a banner
+BpHA68yQ-cM,153,ambulance,unclear,day; parked ambulance front but the roof is hidden by a banner
+BpHA68yQ-cM,178,skip,unclear,dark close-up; not a whole vehicle
+BpHA68yQ-cM,189,skip,unclear,dark close-up; not a whole vehicle
+BpHA68yQ-cM,204,skip,unclear,dark close-up; not a whole vehicle
+BpHA68yQ-cM,210,skip,unclear,blurred
+BpHA68yQ-cM,277,skip,unclear,whole image tinted and blurred (video effect)
+BpHA68yQ-cM,286,ambulance,unclear,day; parked ambulance side and no lit light visible
+BpHA68yQ-cM,288,ambulance,unclear,day; parked ambulance front and no lit light visible
+BpHA68yQ-cM,303,skip,unclear,a person's head covers the windscreen
+BpHA68yQ-cM,310,skip,unclear,people in front of the vehicle
+BpHA68yQ-cM,328,skip,unclear,blurred
+BpHA68yQ-cM,334,skip,unclear,blurred
+BpHA68yQ-cM,339,ambulance,unclear,day; parked ambulance with a person in front; roof bulbs look the same in every frame
+BpHA68yQ-cM,342,skip,unclear,a person covers the vehicle
+EpgL86twvWM,13,skip,unclear,blurred
+EpgL86twvWM,26,skip,unclear,caption
+-SEfTRAh5ZI,802,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; white van)"
+-SEfTRAh5ZI,982,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; red car)"
+-SEfTRAh5ZI,1089,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; yellow taxi)"
+-SEfTRAh5ZI,1170,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; white van)"
+-SEfTRAh5ZI,1362,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; white car)"
+-jImrcjoz6w,1,vehicle,off,night; white car with brake lights
+-jImrcjoz6w,7,vehicle,off,night; car with brake lights
+-jImrcjoz6w,24,vehicle,off,night; blurred car with red tail lights
+-jImrcjoz6w,41,vehicle,off,night; car with red tail lights
+-jImrcjoz6w,106,vehicle,off,night; truck rear
+07vxsXte834,1103,vehicle,off,night; white car lit blue only by another vehicle's flashes
+07vxsXte834,1237,vehicle,off,night; white car lit blue only by another vehicle's flashes
+07vxsXte834,1403,other_ev,on,night; roof light bar orange at 164.7 s blue at 165.3 s and dimmer after; vehicle type not clear
+07vxsXte834,1574,vehicle,off,night; car lit purple and green only by other vehicles' flashes
+07vxsXte834,1611,vehicle,off,night; car lit purple only by another vehicle's flashes
+0oIVqHarnlU,742,vehicle,off,day; red car (last frames jump)
+0oIVqHarnlU,1939,vehicle,off,day; white car
+0oIVqHarnlU,3311,skip,unclear,track jumps between trucks and a red car
+0oIVqHarnlU,3361,vehicle,off,day; red car (first frame is a van)
+0oIVqHarnlU,3603,vehicle,off,day; blue van
+0wCsxDn1UcU,77,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; truck with a blue cage)"
+0wCsxDn1UcU,89,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; dark car)"
+3fDoTGkGBQo,1,skip,unclear,whole image has a blue tint (video effect)
+3fDoTGkGBQo,2,skip,unclear,whole image has a blue tint (video effect)
+3fDoTGkGBQo,4,skip,unclear,whole image has a blue tint (video effect)
+3fDoTGkGBQo,6,skip,unclear,whole image has a blue tint (video effect)
+3fDoTGkGBQo,13,skip,unclear,whole image has a blue tint (video effect)
+43kLyTmhhJg,397,vehicle,off,day; white car partly behind a person
+43kLyTmhhJg,1110,vehicle,off,day; white car
+4CsTJZNitR0,28,vehicle,off,day; white car (two blurred frames)
+4CsTJZNitR0,148,vehicle,off,day; blurred white car roof
+4CsTJZNitR0,153,skip,unclear,a blue sign and trucks; not one vehicle
+4CsTJZNitR0,580,skip,unclear,blurred close-up
+4CsTJZNitR0,617,vehicle,off,day; white van close-up
+4qdbadijKC8,36,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; orange car)"
+6nJ6ZGwGNXg,2,vehicle,off,day; white car with people around
+6nJ6ZGwGNXg,33,vehicle,off,day; white car
+6nJ6ZGwGNXg,51,skip,unclear,blurred close-up
+6nJ6ZGwGNXg,306,vehicle,off,day; white car with a person in front
+6nJ6ZGwGNXg,313,skip,unclear,blurred close-up
+78MwXp5VD3M,1,vehicle,off,day; white car (one frame covered by a person and the last frame jumps)
+78MwXp5VD3M,2,vehicle,off,day; dark car
+78MwXp5VD3M,190,vehicle,off,day; yellow taxi
+78MwXp5VD3M,288,vehicle,off,day; red car
+78MwXp5VD3M,328,skip,unclear,blurred; track jumps between a car and a taxi
+8UQphFsqHC4,48,skip,unclear,blurred red lights; no vehicle visible
+8UQphFsqHC4,118,skip,unclear,blurred red lights; no vehicle visible
+8UQphFsqHC4,131,skip,unclear,blurred red lights; no vehicle visible
+8UQphFsqHC4,280,skip,unclear,blurred red lights; no vehicle visible
+8UQphFsqHC4,361,skip,unclear,blurred red lights; track jumps
+BQiTTCUXHkI,5,vehicle,off,day; red car
+BQiTTCUXHkI,584,vehicle,off,day; red car
+BQiTTCUXHkI,712,vehicle,off,day; red van
+BQiTTCUXHkI,739,vehicle,off,day; red van
+BQiTTCUXHkI,1618,vehicle,off,day; red van
+BpHA68yQ-cM,95,vehicle,off,day; white car
+BpHA68yQ-cM,221,skip,unclear,toy car
+BpHA68yQ-cM,223,skip,unclear,toy car
+BpHA68yQ-cM,226,skip,unclear,toy car
+BpHA68yQ-cM,244,skip,unclear,toy car
+Cc_yI18DQF8,135,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; grey SUV)"
+Cc_yI18DQF8,483,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; red car (blurred))"
+Cc_yI18DQF8,486,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; red car)"
+Cc_yI18DQF8,513,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; red car)"
+Cc_yI18DQF8,544,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: day; red car)"
+EpgL86twvWM,67,skip,unclear,blurred
+EpgL86twvWM,131,vehicle,off,day; beige minibus (blurred)
+EpgL86twvWM,269,vehicle,off,day; green minibus (last frames jump to a fire engine)
+EpgL86twvWM,358,skip,unclear,caption logo covers the vehicle
+EpgL86twvWM,376,skip,unclear,caption logo covers the vehicle
+Fr6oKBX4BpI,7,ambulance,unclear,day; seen from above; front light bar blue in every frame with only small changes (last frame jumps)
+Fr6oKBX4BpI,240,ambulance,unclear,day; parked ambulance front with the roof cut off
+Fr6oKBX4BpI,242,skip,unclear,close-up of the cab door only
+Fr6oKBX4BpI,247,skip,unclear,track jumps across scene cuts between different ambulances
+Fr6oKBX4BpI,282,ambulance,on,day; roof bulbs lit in one frame (6th strip) and dark in the others
+Fr6oKBX4BpI,4462,skip,unclear,a person's face covers the vehicle
+GmH-t8wE7z4,13,skip,unclear,night; red and blue glare only and no vehicle visible
+GmH-t8wE7z4,2051,skip,unclear,night; red glare only and no vehicle visible
+HPwurHNXrRA,14,ambulance,on,day; elevated view; blue lights lit at 5.7 s 7.9 s and 10.2 s and dark at 2.3-3.4 s (last two frames jump to other vehicles)
+HPwurHNXrRA,192,vehicle,unclear,day; white van roof seen from above; cannot tell whether it is the ambulance
+HPwurHNXrRA,477,skip,unclear,track jumps between white vans
+HPwurHNXrRA,493,vehicle,off,day; white minibus roof
+HPwurHNXrRA,574,ambulance,unclear,day; seen from above and no lit light visible
+HPwurHNXrRA,654,ambulance,on,day; roof bulbs lit at 18.4-18.6 s and dark at 17.9-18.3 s (first three frames are a car)
+HPwurHNXrRA,754,ambulance,on,day; blue roof light lit at 20.4 s and 20.8 s and dark between (last frames jump to a taxi)
+HPwurHNXrRA,1005,vehicle,off,day; bus
+J2ugHQ0bKB0,16,skip,unclear,close-up of truck equipment; track jumps
+J2ugHQ0bKB0,32,skip,unclear,close-up of truck equipment; track jumps
+J2ugHQ0bKB0,711,ambulance,unclear,day; small blue roof bulbs look the same in every frame
+J2ugHQ0bKB0,738,ambulance,unclear,day; side view and no lit light visible
+Kk18GTxoSI0,339,skip,unclear,blurred
+Kk18GTxoSI0,567,skip,unclear,close-up; not a whole vehicle
+Kk18GTxoSI0,568,ambulance,unclear,day; close front and side view without the roof
+Kk18GTxoSI0,590,ambulance,unclear,day; close side view without the roof
+Kk18GTxoSI0,610,skip,unclear,track jumps from the ambulance rear to its front and then to a car
+FohlnorCluI,1,vehicle,off,taxi hood filmed from inside; lit only by other vehicles' lights
+FohlnorCluI,16,skip,unclear,red glare filmed from inside a vehicle
+FohlnorCluI,62,vehicle,off,white truck lit blue only by another vehicle's flashes
+FohlnorCluI,80,vehicle,off,blurred red car
+FohlnorCluI,83,skip,unclear,blurred dark scene
+Fr6oKBX4BpI,711,skip,unclear,track jumps from a dark car to a red car
+Fr6oKBX4BpI,713,vehicle,off,day; grey car
+Fr6oKBX4BpI,727,vehicle,off,day; red car (first frames jump)
+Fr6oKBX4BpI,3553,skip,unclear,blurred and tinted through a window
+Fr6oKBX4BpI,3575,skip,unclear,blurred and tinted through a window
+GmH-t8wE7z4,642,skip,unclear,night; red glare
+GmH-t8wE7z4,1111,vehicle,off,night; white car (first frames red glare)
+GmH-t8wE7z4,1324,skip,unclear,red glare; track jumps
+GmH-t8wE7z4,1377,skip,unclear,red glare only
+GmH-t8wE7z4,2721,skip,unclear,red glare only
+HPwurHNXrRA,529,skip,unclear,track jumps between cars
+HPwurHNXrRA,605,vehicle,off,day; red car
+HPwurHNXrRA,607,vehicle,off,day; white car
+HPwurHNXrRA,788,vehicle,off,day; red car
+HPwurHNXrRA,863,vehicle,off,day; red car
+I5WxqdIPMpg,306,skip,unclear,a building; not a vehicle
+I5WxqdIPMpg,311,skip,unclear,a building; not a vehicle
+J2ugHQ0bKB0,117,vehicle,off,day; blue car
+J2ugHQ0bKB0,123,vehicle,off,day; silver car
+J2ugHQ0bKB0,139,vehicle,off,day; blue car (blurred)
+J2ugHQ0bKB0,404,vehicle,off,day; dark blue car
+J2ugHQ0bKB0,651,vehicle,off,day; blue car (first frame is a white car)
+Kk18GTxoSI0,508,skip,unclear,a wall; not a vehicle
+Kk18GTxoSI0,606,skip,unclear,track jumps between cars
+Kk18GTxoSI0,763,vehicle,off,day; red van
+Kk18GTxoSI0,776,vehicle,off,day; red van
+Kk18GTxoSI0,938,skip,unclear,a person in front of a car door
+MegTR5w_NZA,23,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: car with lit brake lights (blurred))"
+MegTR5w_NZA,186,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: car with lit brake lights)"
+MegTR5w_NZA,415,skip,unclear,"video dropped by the leakage check 03.12.2026 (was vehicle,off: car with lit brake lights)"
+MegTR5w_NZA,478,skip,unclear,blurred red lights
+MegTR5w_NZA,504,skip,unclear,blurred red lights
+OO7fLohXipw,6,skip,unclear,video excluded from test5
+OO7fLohXipw,122,skip,unclear,video excluded from test5
+OO7fLohXipw,140,skip,unclear,video excluded from test5
+OO7fLohXipw,247,skip,unclear,video excluded from test5
+OO7fLohXipw,266,skip,unclear,video excluded from test5
+OO7fLohXipw,320,skip,unclear,video excluded from test5
+OO7fLohXipw,326,skip,unclear,video excluded from test5
+PTILKsZUFjY,93,vehicle,off,day; truck
+PTILKsZUFjY,354,ambulance,unclear,day; blurred front and no lit light visible (first frame is a red truck)
+PTILKsZUFjY,385,skip,unclear,track jumps from a red truck to an ambulance
+PTILKsZUFjY,388,vehicle,off,day; yellow taxi
+PTILKsZUFjY,498,ambulance,unclear,day; front view and roof bulbs without a clear change (last frame jumps)
+PTILKsZUFjY,516,ambulance,unclear,day; front view and roof bulbs without a clear change (last frame jumps)
+PTILKsZUFjY,535,vehicle,off,day; red truck
+PTILKsZUFjY,573,ambulance,unclear,day; front view and roof bulbs without a clear change (last frame jumps)
+PTILKsZUFjY,581,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,608,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,640,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,666,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,717,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,747,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,784,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,806,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,835,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,879,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,936,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,950,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,961,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,994,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1031,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1043,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1067,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1108,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1149,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1166,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1185,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1221,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1235,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1262,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1286,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1301,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1315,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1340,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1398,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1408,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1470,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1489,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1741,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,1753,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,2109,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2113,vehicle,off,day; red truck
+PTILKsZUFjY,2182,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2235,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,2328,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2354,ambulance,unclear,day; blurred front and no lit light visible
+PTILKsZUFjY,2388,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2441,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2545,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2601,skip,unclear,track jumps between ambulances a truck side and a white van
+PTILKsZUFjY,2613,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2657,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2781,skip,unclear,blurred close-up of a vehicle side
+PTILKsZUFjY,2782,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,2789,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2821,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,2869,vehicle,off,day; red truck (last two frames jump to a truck side)
+PTILKsZUFjY,2887,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3017,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3033,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3080,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3086,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,3096,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3117,vehicle,off,day; red truck
+PTILKsZUFjY,3155,skip,unclear,track jumps from an ambulance to white cars
+PTILKsZUFjY,3164,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3167,skip,unclear,blurred
+PTILKsZUFjY,3182,vehicle,off,day; red truck
+PTILKsZUFjY,3297,skip,unclear,track jumps from an ambulance to a white car
+PTILKsZUFjY,3325,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3340,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3344,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3409,skip,unclear,track jumps from an ambulance to a truck side
+PTILKsZUFjY,3433,skip,unclear,track jumps from a blue car to an ambulance
+PTILKsZUFjY,3436,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3467,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3489,vehicle,off,day; red truck
+PTILKsZUFjY,3490,ambulance,unclear,day; convoy ambulance front and no clear light change (last frames may jump to another ambulance)
+PTILKsZUFjY,3504,vehicle,off,day; red truck
+PTILKsZUFjY,3737,ambulance,unclear,dusk; rear view and faint lights without a clear change (first two frames jump)
+PTILKsZUFjY,3740,ambulance,on,dusk; rear roof light bar bright at 169.1-169.3 s and dark at 168.7-169.0 s
+PTILKsZUFjY,3846,ambulance,on,dusk; roof light bright at 169.4 s and 170.6 s and dark between
+PTILKsZUFjY,3847,ambulance,on,dusk; roof light bright at 169.4-169.7 s and 170.6 s and dark at 169.8-170.2 s
+PTILKsZUFjY,3925,ambulance,on,dusk; roof light bright at 170.5-170.7 s and 171.1 s and dim at 170.4 s and 171.2 s (last frame jumps)
+PTILKsZUFjY,4237,skip,unclear,blurred white surface
+PrIFsoDpzI8,33,ambulance,unclear,day; seen from above; blue light bars look the same in every frame
+NDBbJDO_Eus,2,vehicle,off,car with lit brake lights
+NDBbJDO_Eus,157,skip,unclear,track jumps between cars
+NDBbJDO_Eus,210,vehicle,off,blurred car with lit brake lights
+NDBbJDO_Eus,254,vehicle,off,red car
+NDBbJDO_Eus,258,skip,unclear,blurred red
+PTILKsZUFjY,820,vehicle,off,day; grey car
+PTILKsZUFjY,3427,skip,unclear,track jumps between a car a red truck and a lorry
+PTILKsZUFjY,3895,vehicle,off,day; truck
+PTILKsZUFjY,4092,vehicle,off,day; red truck
+PTILKsZUFjY,4192,vehicle,off,day; red truck
+PrIFsoDpzI8,29,vehicle,off,day; blue car
+PrIFsoDpzI8,322,vehicle,off,day; red car (last frame jumps)
+PrIFsoDpzI8,332,ambulance,unclear,day; seen from above; blue light bars look the same in every frame (last frame jumps)
+PrIFsoDpzI8,540,skip,unclear,track jumps between an ambulance and a red vehicle and the road
+PrIFsoDpzI8,324,vehicle,off,day; white van
+PrIFsoDpzI8,327,vehicle,off,day; blue truck (last frame jumps)
+PrIFsoDpzI8,563,vehicle,off,day; red car seen from above
+QWX6ckL_qMM,4,skip,unclear,track jumps from a car to an ambulance
+QWX6ckL_qMM,6,ambulance,unclear,day; rear view and no clear light change
+QWX6ckL_qMM,519,skip,unclear,track jumps from a school bus to an ambulance
+QWX6ckL_qMM,848,ambulance,unclear,day; rear view and no clear light change
+QWX6ckL_qMM,1411,ambulance,unclear,blurred rear view and no clear light change
+QWX6ckL_qMM,1435,skip,unclear,track jumps from an ambulance to other vehicles and a person
+QWX6ckL_qMM,1513,ambulance,unclear,blurred rear view and no clear light change
+QWX6ckL_qMM,2353,ambulance,unclear,blurred rear view and no clear light change (some frames jump to a van)
+QWX6ckL_qMM,2356,ambulance,unclear,blurred rear view and no clear light change
+RMLQHTD9AtM,264,ambulance,on,night; blue roof lights lit at 16.2 s and 18.6 s and dark in the other frames
+RMLQHTD9AtM,349,ambulance,unclear,night; dark rear view and no clear light change
+RMLQHTD9AtM,574,ambulance,on,night; blue roof lights lit at 30.6 s 31.2 s 32.0 s and 32.6 s and dark at 30.9 s and 31.5 s
+RMLQHTD9AtM,674,ambulance,on,night; blue roof lights lit at 35.0-35.6 s and 37.2 s and dark at 36.2-36.7 s
+RMLQHTD9AtM,836,ambulance,on,night; blue roof lights lit at 45.1 s 45.4 s and 45.5 s and dark at 45.3 s
+Rv3w-cHFL8c,6,ambulance,unclear,day; rear view and no clear light change (last frame jumps)
+Rv3w-cHFL8c,131,ambulance,unclear,day; rear view and no clear light change (first and last frame jump)
+Rv3w-cHFL8c,147,ambulance,unclear,day; rear view and no clear light change (first frame jumps)
+Rv3w-cHFL8c,198,skip,unclear,blurred
+Rv3w-cHFL8c,340,skip,unclear,white van side; cannot tell whether it is the ambulance
+Rv3w-cHFL8c,920,ambulance,unclear,day; rear view and no clear light change (first frame jumps)
+Rv3w-cHFL8c,944,skip,unclear,track jumps from cars to the ambulance
+Rv3w-cHFL8c,1091,ambulance,unclear,day; rear close-up without the roof
+Rv3w-cHFL8c,1240,skip,unclear,track jumps between a red car and the ambulance
+Rv3w-cHFL8c,1363,skip,unclear,track jumps between different ambulances
+Rv3w-cHFL8c,1600,skip,unclear,white van side with a motorcyclist in front
+Rv3w-cHFL8c,1715,ambulance,unclear,day; blurred rear view and no clear light change
+Rv3w-cHFL8c,1828,ambulance,unclear,day; rear view and no clear light change
+QNIn4WxSsaw,1,vehicle,off,day; blue van
+QNIn4WxSsaw,3,vehicle,off,day; red car
+QNIn4WxSsaw,54,vehicle,off,day; white car
+QNIn4WxSsaw,162,vehicle,off,day; blurred car
+QNIn4WxSsaw,232,vehicle,off,day; blue minibus
+QWX6ckL_qMM,411,skip,unclear,sun glare and blur
+QWX6ckL_qMM,695,vehicle,off,day; white car
+QWX6ckL_qMM,1288,vehicle,off,day; white car
+QWX6ckL_qMM,1548,vehicle,off,day; dark car
+QWX6ckL_qMM,1732,skip,unclear,sun glare
+RMLQHTD9AtM,8,vehicle,off,night; dark car with a lit brake light
+RMLQHTD9AtM,77,vehicle,off,night; dark car with a lit brake light
+RMLQHTD9AtM,130,vehicle,off,night; dark car rear
+RMLQHTD9AtM,314,vehicle,off,night; beige van
+RMLQHTD9AtM,664,vehicle,off,night; white car
+Rv3w-cHFL8c,154,vehicle,off,day; silver car (first frames blurred)
+Rv3w-cHFL8c,734,skip,unclear,track jumps between cars
+Rv3w-cHFL8c,899,vehicle,off,day; blue car (first frames are another car)
+Rv3w-cHFL8c,1180,skip,unclear,track jumps between white cars
+Rv3w-cHFL8c,1218,skip,unclear,track jumps between cars
+TJmWS4iYCZc,1,skip,unclear,video excluded from test5
+TJmWS4iYCZc,20,skip,unclear,video excluded from test5
+TJmWS4iYCZc,22,skip,unclear,video excluded from test5
+TJmWS4iYCZc,43,skip,unclear,video excluded from test5
+TJmWS4iYCZc,56,skip,unclear,video excluded from test5
+TJmWS4iYCZc,62,skip,unclear,video excluded from test5
+TXAMqJEKNHs,82,skip,unclear,video excluded from test5
+TXAMqJEKNHs,184,skip,unclear,video excluded from test5
+TXAMqJEKNHs,251,skip,unclear,video excluded from test5
+X6IQxVCCTH8,86,skip,unclear,video excluded from test5
+X6IQxVCCTH8,115,skip,unclear,video excluded from test5
+X6IQxVCCTH8,160,skip,unclear,video excluded from test5
+X6IQxVCCTH8,161,skip,unclear,video excluded from test5
+X6IQxVCCTH8,185,skip,unclear,video excluded from test5
+X6IQxVCCTH8,328,skip,unclear,video excluded from test5
+X6IQxVCCTH8,384,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1211,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1732,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1733,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1803,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1869,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1948,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1954,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1963,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1976,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1979,skip,unclear,video excluded from test5
+X6IQxVCCTH8,1992,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2008,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2017,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2046,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2062,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2081,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2099,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2109,skip,unclear,video excluded from test5
+X6IQxVCCTH8,2153,skip,unclear,video excluded from test5
+bXGesl69vPM,88,skip,unclear,video excluded from test5
+bXGesl69vPM,103,skip,unclear,video excluded from test5
+bXGesl69vPM,107,skip,unclear,video excluded from test5
+bXGesl69vPM,109,skip,unclear,video excluded from test5
+bXGesl69vPM,122,skip,unclear,video excluded from test5
+bXGesl69vPM,291,skip,unclear,video excluded from test5
+bXGesl69vPM,302,skip,unclear,video excluded from test5
+bXGesl69vPM,324,skip,unclear,video excluded from test5
+bXGesl69vPM,359,skip,unclear,video excluded from test5
+bXGesl69vPM,363,skip,unclear,video excluded from test5
+bXGesl69vPM,364,skip,unclear,video excluded from test5
+bXGesl69vPM,411,skip,unclear,video excluded from test5
+bXGesl69vPM,451,skip,unclear,video excluded from test5
+bXGesl69vPM,502,skip,unclear,video excluded from test5
+bXGesl69vPM,529,skip,unclear,video excluded from test5
+bXGesl69vPM,580,skip,unclear,video excluded from test5
+box0MJPrOk8,1,skip,unclear,video excluded from test5
+box0MJPrOk8,30,skip,unclear,video excluded from test5
+box0MJPrOk8,210,skip,unclear,video excluded from test5
+box0MJPrOk8,217,skip,unclear,video excluded from test5
+box0MJPrOk8,226,skip,unclear,video excluded from test5
+box0MJPrOk8,317,skip,unclear,video excluded from test5
+box0MJPrOk8,378,skip,unclear,video excluded from test5
+box0MJPrOk8,389,skip,unclear,video excluded from test5
+box0MJPrOk8,398,skip,unclear,video excluded from test5
+box0MJPrOk8,461,skip,unclear,video excluded from test5
+box0MJPrOk8,522,skip,unclear,video excluded from test5
+box0MJPrOk8,543,skip,unclear,video excluded from test5
+g3wefCbvz2Q,6,skip,unclear,video excluded from test5
+g3wefCbvz2Q,50,skip,unclear,video excluded from test5
+g3wefCbvz2Q,162,skip,unclear,video excluded from test5
+g3wefCbvz2Q,196,skip,unclear,video excluded from test5
+g3wefCbvz2Q,233,skip,unclear,video excluded from test5
+g3wefCbvz2Q,347,skip,unclear,video excluded from test5
+g3wefCbvz2Q,519,skip,unclear,video excluded from test5
+g3wefCbvz2Q,525,skip,unclear,video excluded from test5
+g3wefCbvz2Q,540,skip,unclear,video excluded from test5
+g3wefCbvz2Q,651,skip,unclear,video excluded from test5
+g3wefCbvz2Q,665,skip,unclear,video excluded from test5
+g3wefCbvz2Q,741,skip,unclear,video excluded from test5
+g3wefCbvz2Q,815,skip,unclear,video excluded from test5
+g3wefCbvz2Q,834,skip,unclear,video excluded from test5
+g3wefCbvz2Q,946,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1084,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1159,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1185,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1272,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1282,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1421,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1522,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1560,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1578,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1586,skip,unclear,video excluded from test5
+g3wefCbvz2Q,1754,skip,unclear,video excluded from test5
+g3wefCbvz2Q,2051,skip,unclear,video excluded from test5
+g3wefCbvz2Q,2063,skip,unclear,video excluded from test5
+g3wefCbvz2Q,2284,skip,unclear,video excluded from test5
+g3wefCbvz2Q,2327,skip,unclear,video excluded from test5
+hDcumGBg44g,2,skip,unclear,video excluded from test5
+hDcumGBg44g,37,skip,unclear,video excluded from test5
+hDcumGBg44g,66,skip,unclear,video excluded from test5
+hDcumGBg44g,78,skip,unclear,video excluded from test5
+hDcumGBg44g,99,skip,unclear,video excluded from test5
+hDcumGBg44g,150,skip,unclear,video excluded from test5
+hDcumGBg44g,163,skip,unclear,video excluded from test5
+hDcumGBg44g,184,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,2,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,99,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,194,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,264,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,337,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,348,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,364,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,370,skip,unclear,video excluded from test5
+hpG5tO4Qk6M,406,skip,unclear,video excluded from test5
+inua09a4G4M,1108,skip,unclear,video excluded from test5
+inua09a4G4M,1482,skip,unclear,video excluded from test5
+inua09a4G4M,1637,skip,unclear,video excluded from test5
+inua09a4G4M,1749,skip,unclear,video excluded from test5
+inua09a4G4M,2293,skip,unclear,video excluded from test5
+inua09a4G4M,2478,skip,unclear,video excluded from test5
+inua09a4G4M,2606,skip,unclear,video excluded from test5
+inua09a4G4M,2865,skip,unclear,video excluded from test5
+inua09a4G4M,2915,skip,unclear,video excluded from test5
+inua09a4G4M,3051,skip,unclear,video excluded from test5
+inua09a4G4M,3157,skip,unclear,video excluded from test5
+inua09a4G4M,3187,skip,unclear,video excluded from test5
+inua09a4G4M,3260,skip,unclear,video excluded from test5
+inua09a4G4M,3347,skip,unclear,video excluded from test5
+inua09a4G4M,4046,skip,unclear,video excluded from test5
+jvLoPcrmh84,1,skip,unclear,video excluded from test5
+jvLoPcrmh84,68,skip,unclear,video excluded from test5
+jvLoPcrmh84,165,skip,unclear,video excluded from test5
+jvLoPcrmh84,225,skip,unclear,video excluded from test5
+jvLoPcrmh84,254,skip,unclear,video excluded from test5
+jvLoPcrmh84,283,skip,unclear,video excluded from test5
+jvLoPcrmh84,284,skip,unclear,video excluded from test5
+jvLoPcrmh84,567,skip,unclear,video excluded from test5
+jvLoPcrmh84,590,skip,unclear,video excluded from test5
+o4F_T6fSQPg,41,skip,unclear,video excluded from test5
+o4F_T6fSQPg,151,skip,unclear,video excluded from test5
+o4F_T6fSQPg,238,skip,unclear,video excluded from test5
+o4F_T6fSQPg,341,skip,unclear,video excluded from test5
+o4F_T6fSQPg,394,skip,unclear,video excluded from test5
+qQbasCT9c6E,1,skip,unclear,video excluded from test5
+vpnYgoFPgEg,1,skip,unclear,video excluded from test5
+vpnYgoFPgEg,21,skip,unclear,video excluded from test5
+vpnYgoFPgEg,24,skip,unclear,video excluded from test5
+vpnYgoFPgEg,71,skip,unclear,video excluded from test5
+vpnYgoFPgEg,107,skip,unclear,video excluded from test5
+vpnYgoFPgEg,142,skip,unclear,video excluded from test5
+vpnYgoFPgEg,153,skip,unclear,video excluded from test5
+vpnYgoFPgEg,154,skip,unclear,video excluded from test5
+vpnYgoFPgEg,275,skip,unclear,video excluded from test5
+w_9YM1WQPGA,1,skip,unclear,video excluded from test5
+w_9YM1WQPGA,34,skip,unclear,video excluded from test5
+zWrQOpPgGNw,1,skip,unclear,video excluded from test5
+zWrQOpPgGNw,3,skip,unclear,video excluded from test5
+zWrQOpPgGNw,46,skip,unclear,video excluded from test5
+zWrQOpPgGNw,85,skip,unclear,video excluded from test5
+zWrQOpPgGNw,88,skip,unclear,video excluded from test5
+SZ550_wBOXc,152,ambulance,unclear,daytime; no light visible
+SZ550_wBOXc,939,ambulance,unclear,daytime; light constant
+SZ550_wBOXc,966,ambulance,unclear,daytime
+SZ550_wBOXc,1168,ambulance,unclear,daytime
+TNbqU-PmSJ8,34,skip,unclear,blur
+TNbqU-PmSJ8,94,ambulance,unclear,daytime
+TNbqU-PmSJ8,108,vehicle,off,white van
+TNbqU-PmSJ8,123,vehicle,off,taxi
+TNbqU-PmSJ8,134,skip,unclear,track jumps (building)
+TNbqU-PmSJ8,135,skip,unclear,blur
+TNbqU-PmSJ8,160,ambulance,unclear,daytime
+TNbqU-PmSJ8,173,vehicle,off,white bus
+TNbqU-PmSJ8,269,vehicle,off,white car
+TNbqU-PmSJ8,347,vehicle,off,bus side
+TNbqU-PmSJ8,348,vehicle,off,white truck
+TNbqU-PmSJ8,354,skip,unclear,track jumps
+TNbqU-PmSJ8,357,skip,unclear,track jumps truck/ambulance
+TNbqU-PmSJ8,403,ambulance,unclear,daytime
+TNbqU-PmSJ8,463,skip,unclear,dark
+TNbqU-PmSJ8,479,vehicle,off,car headlights at night
+TNbqU-PmSJ8,596,ambulance,on,blue lit and dark frames at night
+TNbqU-PmSJ8,720,vehicle,off,car lit by another vehicle's flashes
+TNbqU-PmSJ8,789,vehicle,off,car lit by another vehicle's flashes
+TNbqU-PmSJ8,823,vehicle,off,car lit by another vehicle's flashes
+TNbqU-PmSJ8,874,ambulance,on,blue lit and dark frames
+TNbqU-PmSJ8,933,ambulance,on,blue lit and dark frames
+TNbqU-PmSJ8,959,vehicle,unclear,white van; blue tint not clear
+TNbqU-PmSJ8,1032,ambulance,unclear,daytime
+TNbqU-PmSJ8,1112,vehicle,off,white minibus
+TNbqU-PmSJ8,1245,ambulance,unclear,daytime
+TNbqU-PmSJ8,1253,ambulance,unclear,daytime; constant
+TNbqU-PmSJ8,1271,ambulance,unclear,daytime
+TNbqU-PmSJ8,1331,ambulance,unclear,daytime
+TNbqU-PmSJ8,1347,ambulance,unclear,daytime
+TNbqU-PmSJ8,1396,ambulance,unclear,daytime
+TNbqU-PmSJ8,1426,ambulance,unclear,daytime
+TNbqU-PmSJ8,1495,ambulance,unclear,daytime; blur
+TNbqU-PmSJ8,1561,ambulance,unclear,daytime
+TNbqU-PmSJ8,1564,skip,unclear,track jumps
+TNbqU-PmSJ8,1634,ambulance,on,blue lit and dark frames at night
+TNbqU-PmSJ8,1660,skip,unclear,track jumps
+TNbqU-PmSJ8,1704,ambulance,on,blue lit and dark frames at night
+TNbqU-PmSJ8,1829,vehicle,unclear,van at night; too dim
+TNbqU-PmSJ8,1859,ambulance,on,blue lit and dark frames at night
+TNbqU-PmSJ8,1865,ambulance,on,blue lit and dark frames at night
+TNbqU-PmSJ8,1931,ambulance,unclear,daytime
+TNbqU-PmSJ8,2071,ambulance,unclear,daytime
+TNbqU-PmSJ8,2131,ambulance,unclear,daytime
+TNbqU-PmSJ8,2320,ambulance,on,blue lit and dark frames at night
+TNbqU-PmSJ8,2355,vehicle,off,taxi lit by another vehicle's flashes
+TNbqU-PmSJ8,2402,vehicle,off,car lit by another vehicle's flashes
+TNbqU-PmSJ8,2585,ambulance,unclear,daytime
+TNbqU-PmSJ8,2939,vehicle,off,taxi
+TNbqU-PmSJ8,2944,skip,unclear,track jumps taxi/ambulance
+TNbqU-PmSJ8,2978,ambulance,unclear,daytime
+bbP9OCMlBN4,252,vehicle,off,white car
+bbP9OCMlBN4,270,ambulance,unclear,daytime
+bbP9OCMlBN4,284,vehicle,off,dark van
+bbP9OCMlBN4,287,vehicle,off,van
+eV6B6IDsKkg,843,ambulance,unclear,daytime
+hoYrBXsn56o,7,ambulance,on,blue lit at 3.6 and 6.8 and dark between
+hoYrBXsn56o,336,ambulance,unclear,daytime
+hoYrBXsn56o,426,skip,unclear,track jumps box/ambulance
+hoYrBXsn56o,444,ambulance,unclear,daytime; light constant
+hoYrBXsn56o,452,skip,unclear,track jumps
+hoYrBXsn56o,528,skip,unclear,sign in front
+hoYrBXsn56o,542,skip,unclear,sign in front
+kP03oKyth68,442,skip,unclear,track jumps; headlight glare
+kP03oKyth68,469,ambulance,on,blue lit and dark frames at night
+kP03oKyth68,500,skip,unclear,headlight glare
+km4-qDggmis,183,ambulance,unclear,daytime
+km4-qDggmis,193,ambulance,unclear,daytime
+km4-qDggmis,223,ambulance,unclear,daytime
+km4-qDggmis,239,ambulance,unclear,daytime; light constant
+mywWUOD7Yz4,1,skip,unclear,track jumps bus/ambulance
+mywWUOD7Yz4,9,ambulance,unclear,daytime; light constant
+nsOynVaq2jo,113,skip,unclear,blur
+nsOynVaq2jo,386,ambulance,on,blue lit and dark frames at dusk
+pt_EWyN-Rf8,280,skip,unclear,blur
+pt_EWyN-Rf8,748,skip,unclear,glare and blur
+pt_EWyN-Rf8,1172,skip,unclear,glare and blur
+qhLW8CUaQRU,3,skip,unclear,headlight glare; track jumps
+qhLW8CUaQRU,22,ambulance,on,blue lit and dark frames at night
+qhLW8CUaQRU,43,ambulance,on,blue lit and dark frames at night
+qhLW8CUaQRU,47,vehicle,off,taxi at night
+qhLW8CUaQRU,64,vehicle,off,car lit by another vehicle's flashes
+rAP8WSJJ11w,69,ambulance,unclear,daytime
+ueVRmwjsttA,22,ambulance,on,body lit red and blue alternately at night
+ueVRmwjsttA,227,ambulance,on,blue lit and dark frames at night
+ueVRmwjsttA,360,ambulance,on,blue and red alternately at night
+ueVRmwjsttA,392,ambulance,on,blue lit and dark frames at night
+ueVRmwjsttA,475,skip,unclear,blur
+ueVRmwjsttA,651,ambulance,on,blue and red lit and dark frames at night
+ueVRmwjsttA,744,ambulance,on,blue lit and dark frames at night
+wku5zGMxaIA,156,ambulance,unclear,daytime
+wku5zGMxaIA,682,skip,unclear,caption; wheel only
+zae3FrWt8xw,1427,vehicle,off,white truck
+SZ550_wBOXc,250,vehicle,off,white van side; blue sky
+SZ550_wBOXc,405,vehicle,off,white van side; blue sky
+SZ550_wBOXc,451,vehicle,off,white van side; blue sky
+SZ550_wBOXc,872,vehicle,off,white van side; blue sky
+SZ550_wBOXc,948,vehicle,off,red car
+TNbqU-PmSJ8,753,vehicle,off,car lit by another vehicle's flashes
+TNbqU-PmSJ8,1017,vehicle,off,car; sky reflection
+TNbqU-PmSJ8,1119,vehicle,off,car; sky reflection
+TNbqU-PmSJ8,1295,vehicle,off,car; sky reflection
+TNbqU-PmSJ8,1535,vehicle,off,car; sky reflection
+U2k-bs4jqxk,303,skip,unclear,channel logo; track jumps
+U2k-bs4jqxk,813,skip,unclear,blur; channel logo
+U2k-bs4jqxk,867,vehicle,off,bus
+U2k-bs4jqxk,1154,vehicle,off,red bus
+U2k-bs4jqxk,1233,vehicle,off,bus
+UThmniK9QCA,3,vehicle,off,red car
+UThmniK9QCA,314,skip,unclear,track jumps
+UThmniK9QCA,409,skip,unclear,channel logo
+W0QPT-lkuOU,203,vehicle,off,car; brake lights
+W0QPT-lkuOU,248,vehicle,off,white van; brake lights
+W0QPT-lkuOU,254,vehicle,off,white car
+W0QPT-lkuOU,272,skip,unclear,channel logo; track jumps
+W0QPT-lkuOU,373,skip,unclear,channel logo
+aHoxoLZpR0c,90,vehicle,off,car
+aHoxoLZpR0c,163,skip,unclear,caption
+aHoxoLZpR0c,234,skip,unclear,caption
+aHoxoLZpR0c,246,vehicle,off,car
+aHoxoLZpR0c,255,skip,unclear,caption
+bbP9OCMlBN4,2,vehicle,off,white car
+bbP9OCMlBN4,38,skip,unclear,blur; people
+bbP9OCMlBN4,166,vehicle,off,red car
+bbP9OCMlBN4,281,vehicle,off,white car
+bbP9OCMlBN4,288,vehicle,off,white car
+dQujV3ATGss,1,vehicle,off,blue car
+dQujV3ATGss,269,skip,unclear,blur
+dQujV3ATGss,286,skip,unclear,track jumps; person
+dQujV3ATGss,542,vehicle,off,blue car
+dQujV3ATGss,823,skip,unclear,blur
+eV6B6IDsKkg,8,skip,unclear,sky; caption
+eV6B6IDsKkg,222,skip,unclear,track jumps
+eV6B6IDsKkg,495,skip,unclear,track jumps
+eV6B6IDsKkg,496,vehicle,off,blue van
+eV6B6IDsKkg,510,skip,unclear,track jumps
+hoYrBXsn56o,1,vehicle,off,car; brake lights
+hoYrBXsn56o,285,vehicle,off,car; brake lights
+hoYrBXsn56o,459,skip,unclear,blur; track jumps
+hoYrBXsn56o,656,vehicle,off,white car; blue sign behind
+hoYrBXsn56o,696,skip,unclear,track jumps
+kP03oKyth68,7,skip,unclear,night; track jumps
+kP03oKyth68,58,police,on,gendarmerie van; blue lit and dark frames at night
+kP03oKyth68,158,police,on,gendarmerie vehicle; red and blue lit and dark frames at night
+kP03oKyth68,174,vehicle,off,taxi; headlight glare
+kP03oKyth68,439,vehicle,unclear,car in glare; flashes may be another vehicle's
+km4-qDggmis,255,vehicle,off,blue truck
+km4-qDggmis,393,skip,unclear,channel logo
+km4-qDggmis,440,skip,unclear,blue sign
+km4-qDggmis,442,skip,unclear,blur
+km4-qDggmis,502,skip,unclear,blue sign
+mywWUOD7Yz4,12,vehicle,off,red car
+mywWUOD7Yz4,124,vehicle,off,red car
+mywWUOD7Yz4,147,vehicle,off,red car
+mywWUOD7Yz4,155,vehicle,off,red car
+mywWUOD7Yz4,260,vehicle,off,red car
+nsOynVaq2jo,6,vehicle,off,taxi; brake lights
+nsOynVaq2jo,120,vehicle,off,white car
+nsOynVaq2jo,155,vehicle,off,white car; brake lights
+nsOynVaq2jo,159,vehicle,off,car; brake lights
+nsOynVaq2jo,372,skip,unclear,track jumps
+pt_EWyN-Rf8,717,skip,unclear,glare and blur
+pt_EWyN-Rf8,1021,skip,unclear,glare and blur
+pt_EWyN-Rf8,1029,skip,unclear,glare and blur
+pt_EWyN-Rf8,1056,skip,unclear,glare and blur
+pt_EWyN-Rf8,1079,skip,unclear,glare and blur
+qhLW8CUaQRU,1,skip,unclear,headlight glare
+qhLW8CUaQRU,63,vehicle,off,taxi; brake lights
+qhLW8CUaQRU,76,vehicle,off,taxi
+rAP8WSJJ11w,5,vehicle,off,white van
+rAP8WSJJ11w,44,skip,unclear,person in front
+rAP8WSJJ11w,73,skip,unclear,track jumps
+rAP8WSJJ11w,107,vehicle,off,dark van
+rAP8WSJJ11w,150,skip,unclear,shop front
+ueVRmwjsttA,17,skip,unclear,glare and blur
+ueVRmwjsttA,54,skip,unclear,glare and blur
+ueVRmwjsttA,57,vehicle,off,taxi lit by another vehicle's flashes
+ueVRmwjsttA,100,vehicle,off,car; brake lights; caption
+ueVRmwjsttA,248,vehicle,off,car lit by another vehicle's flashes
+whSDQYZ6h5U,194,skip,unclear,inside a car
+whSDQYZ6h5U,306,skip,unclear,inside a car
+whSDQYZ6h5U,310,skip,unclear,red flag
+whSDQYZ6h5U,546,skip,unclear,blur
+whSDQYZ6h5U,751,skip,unclear,inside a car
+wku5zGMxaIA,1,vehicle,off,blue minibus
+wku5zGMxaIA,3,vehicle,off,red car
+wku5zGMxaIA,26,vehicle,off,bus
+wku5zGMxaIA,538,skip,unclear,track jumps
+wku5zGMxaIA,591,vehicle,off,orange car
+xjCZtde1DDM,2067,skip,unclear,person
+xjCZtde1DDM,2177,fire,unclear,daytime; from above
+xjCZtde1DDM,2300,skip,unclear,blur
+xjCZtde1DDM,2351,fire,unclear,daytime; from above
+xjCZtde1DDM,2762,vehicle,off,red car
+zae3FrWt8xw,7,vehicle,off,truck; striped rear
+zae3FrWt8xw,1080,vehicle,off,truck
+zae3FrWt8xw,1082,police,on,blue lit and dark frames
+zae3FrWt8xw,1191,police,on,blue lit and dark frames
+zae3FrWt8xw,1650,skip,unclear,building; channel logo
