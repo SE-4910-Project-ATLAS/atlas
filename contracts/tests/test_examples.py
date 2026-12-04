@@ -82,6 +82,11 @@ INVALID = [
     ("i2-event", "i2-event.stalled_vehicle.json", {"lanes": []}),
     ("i2-event", "i2-event.stalled_vehicle.json", {"vehicle_type": "ambulance"}),
     ("i2-event", "i2-event.stalled_vehicle.json", {"beacon_confidence": 0.5}),
+    ("i2-event", "i2-event.emergency_vehicle.json", {"schema_version": 1}),
+    ("i2-event", "i2-event.emergency_vehicle.json", {"msg": "snapshot_stored"}),
+    ("i2-event", "i2-event.snapshot_stored.json", {"snapshot_id": None}),
+    ("i2-event", "i2-event.snapshot_stored.json", {"type": "emergency_vehicle"}),
+    ("i2-event", "i2-event.snapshot_stored.json", {"ts": "2026-11-26T13:15:31+03:00"}),
     ("i3-camera-status", "i3-camera-status.offline.json", {"status": "alert"}),
     ("i7-driver-messages", "i7-driver-messages.alert.json", {"msg": "alarm"}),
     ("i7-driver-messages", "i7-driver-messages.alert.json", {"text": ""}),
@@ -90,6 +95,12 @@ INVALID = [
     ("i9-dashboard-messages", "i9-dashboard-messages.alert_card.json", {"vehicle_type": None}),
     ("i9-dashboard-messages", "i9-dashboard-messages.zone_update.json", {"drivers_warned": -1}),
     ("i9-dashboard-messages", "i9-dashboard-messages.camera_status.json", {"status": "unknown"}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.snapshot_ready.json", {"snapshot_id": None}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.snapshot_ready.json", {"late": False}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": ""}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": "not-a-jwt"}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": "aaa.bbb."}),
+    ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"type": "auth"}),
 ]
 
 
@@ -128,6 +139,19 @@ def test_missing_required_field_is_rejected() -> None:
     message = example("i2-event.emergency_vehicle.json")
     del message["ts"]
     assert errors("i2-event", message) != []
+
+
+def test_event_without_msg_is_rejected() -> None:
+    # atlas:events carries two message types, so an I2 event must say which one it is.
+    message = example("i2-event.emergency_vehicle.json")
+    del message["msg"]
+    assert errors("i2-event", message) != []
+
+
+def test_auth_without_token_is_rejected() -> None:
+    message = example("i9-dashboard-messages.auth.json")
+    del message["token"]
+    assert errors("i9-dashboard-messages", message) != []
 
 
 def test_zone_outside_wgs84_range_is_rejected() -> None:
