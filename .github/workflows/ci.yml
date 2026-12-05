@@ -48,6 +48,7 @@ jobs:
             backend:
               - *python
               - backend/**
+              - contracts/**  # the backend validates messages against contracts/schemas
             vision:
               - *python
               - vision-service/**
@@ -86,8 +87,15 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U atlas -d atlas"
           --health-interval 5s --health-timeout 5s --health-retries 12
+      # The event consumer tests read the Redis streams (S4PT-62); same image as compose.yaml.
+      redis:
+        image: redis:8.10.3-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       DATABASE_URL: postgresql://atlas:atlas@db:5432/atlas
+      REDIS_URL: redis://redis:6379/0
     defaults:
       run:
         working-directory: backend

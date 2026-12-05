@@ -51,7 +51,8 @@ only weights trained on openly licensed data.
 | OpenCV (`opencv-python-headless`) | vision service, recording tool | Apache-2.0 |
 | ONNX Runtime, open-image-models | recording tool | MIT |
 | protobuf | recording tool | BSD-3-Clause |
-| jsonschema | `contracts/` tests | MIT |
+| jsonschema, referencing | `contracts/` tests, backend (message validation, S4PT-62) | MIT |
+| redis (redis-py) | backend (event consumer, S4PT-62) | MIT |
 | PyTorch | `vision-service/training/` | BSD-3-Clause |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |

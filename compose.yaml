@@ -22,6 +22,11 @@ services:
 
   redis:
     image: redis:8.10.3-alpine
+    # Append-only file: events that the backend has not acknowledged yet survive a restart
+    # of Redis (D1, S4PT-62). At most the last second of writes can be lost.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -29,7 +34,11 @@ services:
       retries: 12
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      # The backend validates the messages of the vision service against contracts/schemas.
+      additional_contexts:
+        contracts: ./contracts
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-atlas}:${POSTGRES_PASSWORD:-atlas}@db:5432/${POSTGRES_DB:-atlas}
       REDIS_URL: redis://redis:6379/0
@@ -95,5 +104,6 @@ services:
 
 volumes:
   db-data:
+  redis-data:
   caddy-data:   # certificates and the local CA; keep it so browsers trust the same CA
   caddy-config:
