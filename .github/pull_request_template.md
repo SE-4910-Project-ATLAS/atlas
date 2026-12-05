@@ -19,3 +19,4 @@ S4PT-
 - [ ] The branch name and every commit message contain the Jira issue key.
 - [ ] No secrets, datasets, model weights or recorded footage are included.
 - [ ] README or docs are updated if setup or behaviour changed.
+- [ ] Code and tests for the listed requirements have an Implements: / Tests: note.
