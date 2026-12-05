@@ -36,11 +36,13 @@ add a new file; never edit a migration that is already on `main`.
 ## Road network, cameras and driver selection (S4PT-63)
 
 **Road network (FR-15).** Import the roads of the pilot area from OpenStreetMap through
-the Overpass API. The bounding box is `south,west,north,east`; an import replaces the
-roads stored before:
+the Overpass API. The pilot area is Konak, İzmir, around the İZUM cameras: bounding box
+`38.395,27.070,38.425,27.145` (south,west,north,east; about 9,500 directed edges). An
+import replaces the roads stored before:
 
 ```bash
-python -m app.roads --bbox 38.395,27.070,38.425,27.145
+python -m app.roads                                   # the pilot area
+python -m app.roads --bbox 38.40,27.10,38.42,27.13    # another area
 ```
 
 The public Overpass server is often busy; the import then waits and tries again, and

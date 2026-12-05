@@ -1,6 +1,7 @@
 """Import the road network of the pilot area from OpenStreetMap (S4PT-63, FR-15).
 
-    python -m app.roads --bbox 38.395,27.070,38.425,27.145
+    python -m app.roads                      the pilot area (Konak)
+    python -m app.roads --bbox S,W,N,E       another area
 
 The bounding box is south,west,north,east in degrees. The roads are downloaded from the
 Overpass API, split into edges at every junction and stored in `road_edges`, one edge per
@@ -19,6 +20,10 @@ from dataclasses import dataclass
 import psycopg
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+
+# Pilot area: Konak, İzmir, around the İZUM cameras (izum-001 Göztepe, izum-002 Mithatpaşa,
+# izum-003 Çankaya); south,west,north,east.
+PILOT_BBOX = "38.395,27.070,38.425,27.145"
 
 # Roads that cars drive on. Service roads, tracks and paths are left out.
 DRIVABLE = (
@@ -145,7 +150,9 @@ def download(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Import the pilot-area roads from OSM.")
-    parser.add_argument("--bbox", required=True, help="south,west,north,east in degrees")
+    parser.add_argument(
+        "--bbox", default=PILOT_BBOX, help="south,west,north,east in degrees (default: pilot area)"
+    )
     parser.add_argument(
         "--overpass-url", default=OVERPASS_URL, help="another Overpass server if this one is busy"
     )
