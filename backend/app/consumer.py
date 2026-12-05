@@ -15,11 +15,16 @@ Settings (environment):
     CONSUMER_ENABLED  "false" turns the consumer off (default: on)
     CONSUMER_NAME     name in the consumer group (default: backend). Pending entries belong
                       to a name, so it must stay the same across restarts.
+
+An entry that could not be stored stays pending and is retried every 5 s, so an event is
+stored as soon as the database is back, without a restart. /health reports the state of the
+consumer (`state()`).
 """
 
 import asyncio
 import logging
 import os
+import time
 from datetime import UTC, datetime
 
 import psycopg
@@ -33,6 +38,7 @@ log = logging.getLogger("atlas.consumer")
 
 GROUP = "backend"
 STREAMS = (events.EVENTS_STREAM, events.CAMERA_STATUS_STREAM)
+RETRY_PENDING_S = 5.0
 
 
 class Consumer:
@@ -43,14 +49,19 @@ class Consumer:
         name: str = "backend",
         block_ms: int = 5000,
         count: int = 100,
+        retry_pending_s: float = RETRY_PENDING_S,
     ) -> None:
         self.redis = redis
         self.dsn = dsn
         self.name = name
         self.block_ms = block_ms
         self.count = count
+        self.retry_pending_s = retry_pending_s
         self.conn: psycopg.Connection | None = None
         self.outcomes: dict[str, int] = {}
+        self.state = "starting"  # starting, running, redis_unreachable, stopped
+        self.pending_failed = False  # an entry could not be stored and is still pending
+        self._last_try = 0.0  # last time a pending entry was tried
 
     async def setup(self) -> None:
         """Create the streams and the group if they do not exist yet.
@@ -67,6 +78,8 @@ class Consumer:
 
     async def process_pending(self) -> int:
         """Process the entries this consumer read before but did not acknowledge."""
+        self.pending_failed = False  # set again by handle() if an entry fails again
+        self._last_try = time.monotonic()
         handled = 0
         start = dict.fromkeys(STREAMS, "0")
         while start:
@@ -112,9 +125,11 @@ class Consumer:
                 try:
                     outcome = await asyncio.to_thread(self._store, stream, message, received_at)
                 except psycopg.Error:
-                    # Not acknowledged: it stays pending and is read again after a restart.
+                    # Not acknowledged: it stays pending and is retried (run(), every 5 s).
                     log.exception("%s %s could not be stored", stream, entry_id)
                     self.close()
+                    self.pending_failed = True
+                    self._last_try = time.monotonic()  # retry retry_pending_s from now
                     self._count("error")
                     return "error"
         await self.redis.xack(stream, GROUP, entry_id)
@@ -145,9 +160,12 @@ class Consumer:
                     pending = await self.process_pending()
                     if pending:
                         log.info("processed %d pending entries", pending)
+                    self.state = "running"
                     while True:
                         await self.read_new()
+                        await self.retry_pending()
                 except (redis_errors.ConnectionError, redis_errors.TimeoutError) as error:
+                    self.state = "redis_unreachable"
                     log.warning("Redis not reachable (%s); retrying in 2 s", error)
                     await asyncio.sleep(2)
                 except redis_errors.ResponseError as error:
@@ -157,28 +175,62 @@ class Consumer:
                         raise
                     log.warning("stream or consumer group missing (%s); creating it", error)
         finally:
+            self.state = "stopped"
             self.close()
+
+    async def retry_pending(self) -> int:
+        """Retry the pending entries if one failed, at most every retry_pending_s seconds."""
+        if not self.pending_failed:
+            return 0
+        if time.monotonic() - self._last_try < self.retry_pending_s:
+            return 0
+        handled = await self.process_pending()
+        if not self.pending_failed:
+            log.info("pending entries processed after an earlier error")
+        return handled
+
+
+# The consumer started with the API, and whether it stopped with an error (for /health).
+_active: Consumer | None = None
+_failed = False
 
 
 def enabled() -> bool:
     return os.environ.get("CONSUMER_ENABLED", "true").lower() not in ("0", "false", "no")
 
 
+def state() -> str:
+    """State of the consumer for /health: disabled, starting, running, redis_unreachable or
+    stopped (stopped with an unexpected error; the API then reports 503)."""
+    if not enabled():
+        return "disabled"
+    if _failed:
+        return "stopped"
+    if _active is None:
+        return "starting"
+    return _active.state
+
+
 async def run_from_environment() -> None:
     """Started by app/main.py when the API starts."""
-    events.validators()  # fail at start, not at the first message, if the schemas are missing
-    consumer_name = os.environ.get("CONSUMER_NAME", "backend")
-    # The socket timeout must be longer than the blocking read (5 s), or every quiet read
-    # would end in a timeout error (redis-py's default socket_timeout is 5 s).
-    redis = Redis.from_url(os.environ["REDIS_URL"], decode_responses=True, socket_timeout=15)
-    consumer = Consumer(redis, name=consumer_name, block_ms=5000)
-    log.info("event consumer started as %s/%s", GROUP, consumer.name)
+    global _active, _failed
+    _active, _failed = None, False
+    redis = None
     try:
-        await consumer.run()
+        events.validators()  # fail at start, not at the first message, if schemas are missing
+        consumer_name = os.environ.get("CONSUMER_NAME", "backend")
+        # The socket timeout must be longer than the blocking read (5 s), or every quiet read
+        # would end in a timeout error (redis-py's default socket_timeout is 5 s).
+        redis = Redis.from_url(os.environ["REDIS_URL"], decode_responses=True, socket_timeout=15)
+        _active = Consumer(redis, name=consumer_name, block_ms=5000)
+        log.info("event consumer started as %s/%s", GROUP, _active.name)
+        await _active.run()
     except asyncio.CancelledError:
         raise
     except Exception:
+        _failed = True
         log.exception("event consumer stopped")
         raise
     finally:
-        await redis.aclose()
+        if redis is not None:
+            await redis.aclose()

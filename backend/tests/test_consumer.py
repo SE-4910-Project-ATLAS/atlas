@@ -189,6 +189,39 @@ def test_database_error_keeps_the_entry_pending(
     assert pending(streams, events.EVENTS_STREAM) == 0
 
 
+def test_failed_entry_is_retried_without_a_restart(
+    redis_url, streams, committed_db, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a database error the entry is retried every few seconds (review of #17)."""
+    message = event()
+    add(streams, events.EVENTS_STREAM, message)
+    original_store = consumer_module.events.store
+
+    def fail(*args) -> str:
+        raise psycopg.OperationalError("database is down")
+
+    async def steps(consumer: Consumer) -> None:
+        consumer.retry_pending_s = 0.2
+        monkeypatch.setattr(consumer_module.events, "store", fail)
+        await consumer.read_new()
+        assert consumer.pending_failed
+        assert await consumer.retry_pending() == 0  # too early: nothing is retried yet
+
+        monkeypatch.setattr(consumer_module.events, "store", original_store)  # database back
+        await asyncio.sleep(0.25)
+        assert await consumer.retry_pending() == 1
+        assert not consumer.pending_failed
+
+    consumer = run(redis_url, steps)
+
+    assert consumer.outcomes == {"error": 1, "event stored": 1}
+    assert pending(streams, events.EVENTS_STREAM) == 0
+    count = committed_db.execute(
+        "SELECT count(*) FROM incidents WHERE event_id = %s", (message["event_id"],)
+    ).fetchone()[0]
+    assert count == 1
+
+
 def test_trimmed_pending_entry_is_acknowledged(redis_url, streams, committed_db) -> None:
     run(redis_url, lambda consumer: asyncio.sleep(0))
     add(streams, events.EVENTS_STREAM, event())
@@ -207,6 +240,7 @@ def test_run_recreates_a_missing_group(redis_url, streams, committed_db) -> None
     async def steps(consumer: Consumer) -> None:
         task = asyncio.create_task(consumer.run())
         await asyncio.sleep(0.3)
+        assert consumer.state == "running"
         streams.delete(*STREAMS)  # Redis restarted without its data: no group any more
         await asyncio.sleep(0.3)
         add(streams, events.EVENTS_STREAM, event())
@@ -220,3 +254,4 @@ def test_run_recreates_a_missing_group(redis_url, streams, committed_db) -> None
 
     consumer = run(redis_url, steps)
     assert consumer.outcomes == {"event stored": 1}
+    assert consumer.state == "stopped"  # cancelled when the API stops

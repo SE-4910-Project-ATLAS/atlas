@@ -84,10 +84,10 @@ process (`app/consumer.py`); the checks and the storage are in `app/events.py`.
 | `atlas:camera-status` | I3 camera status (`i3-camera-status.schema.json`) | `camera_status` |
 
 - **Acknowledged after storing.** An entry is acknowledged (`XACK`) only after it is
-  stored. An entry that was read but not stored (the backend stopped, or the database
-  failed) stays pending and is processed when the backend starts again. Redis keeps the
-  streams on disk (append-only file, `redis-data` volume), so they also survive a restart
-  of Redis.
+  stored. An entry that was read but not stored stays pending: after a database error it
+  is retried every 5 s, and after a stop it is processed when the backend starts again.
+  Redis keeps the streams on disk (append-only file, `redis-data` volume), so they also
+  survive a restart of Redis.
 - **Invalid entries** (not JSON, not valid against the schema, or trimmed from the stream
   before they were read) are logged and acknowledged, but not stored.
 - **Late events (D1).** An event whose `ts` is more than 10 s older than the time the
@@ -97,6 +97,10 @@ process (`app/consumer.py`); the checks and the storage are in `app/events.py`.
   scores, lanes, snapshot) and keeps the first `ts` and the late flag. `snapshot_stored`
   links the snapshot to the incident; for an unknown event it is ignored and logged.
 - **Camera status.** Only a message with a newer `ts` changes the status of a camera.
+- **Health.** `/health` reports the consumer state (`starting`, `running`,
+  `redis_unreachable`, `stopped`, `disabled`). If the consumer stopped with an unexpected
+  error, `/health` answers 503 and Docker marks the container as unhealthy; while Redis is
+  unreachable it stays 200, because the consumer reconnects on its own.
 
 Settings: `REDIS_URL`, `DATABASE_URL`; `CONSUMER_ENABLED=false` turns the consumer off;
 `CONSUMER_NAME` (default `backend`) must stay the same across restarts, because pending
