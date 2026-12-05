@@ -1,0 +1,9 @@
+# Model libraries of the detection pipeline (S4PT-61): PyTorch and Ultralytics, with the
+# versions S4PT-52 was developed with (training/requirements.txt). They are large (several
+# GB with CUDA), so the Docker image only installs them with the build argument
+# INSTALL_MODELS=true (see README). requirements-models.txt is the lock file for
+# Linux x86_64 / Python 3.15, generated on top of requirements.txt:
+#   uv pip compile requirements-models.in -c requirements.txt --python-version 3.15 \
+#     --python-platform x86_64-unknown-linux-gnu --no-header --no-annotate -o requirements-models.txt
+# Ultralytics asks for opencv-python; the image replaces it with opencv-python-headless.
+ultralytics==8.4.215
