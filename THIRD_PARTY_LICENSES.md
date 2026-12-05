@@ -50,13 +50,24 @@ only weights trained on openly licensed data.
 | NumPy | vision service | BSD-3-Clause |
 | OpenCV (`opencv-python-headless`) | vision service, recording tool | Apache-2.0 |
 | ONNX Runtime, open-image-models | recording tool | MIT |
+| protobuf | recording tool | BSD-3-Clause |
 | jsonschema | `contracts/` tests | MIT |
 | PyTorch | `vision-service/training/` | BSD-3-Clause |
-| React | dashboard | MIT |
+| React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |
 
 The full list of packages and their exact versions is in the lock files of each
 sub-system (`requirements.txt`, `package-lock.json`, `pubspec.lock`).
+
+## Infrastructure
+
+These run as separate containers in `compose.yaml` and are not part of the ATLAS code.
+
+| Component | Used for | Licence |
+| --- | --- | --- |
+| PostgreSQL with PostGIS (`postgis/postgis` image) | database | PostgreSQL License; PostGIS GPL-2.0-or-later |
+| Redis 8 | event stream between the services | RSALv2, SSPLv1 or AGPL-3.0, at the user's choice; we use it under AGPL-3.0 |
+| Caddy | reverse proxy | Apache-2.0 |
 
 ## Not added yet
 
