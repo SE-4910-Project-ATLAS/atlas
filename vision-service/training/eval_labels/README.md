@@ -13,8 +13,8 @@ and notes only; the videos themselves are kept outside Git and are never publish
 | `test5/labels.json` | test5 (S4PT-69, 66 videos, 33 with an ambulance; 8 excluded: re-uploads, animations, foreign footage), labels as made on 02.12.2026; videos of one event share a `group` |
 | `test6/labels.json` | test6 (S4PT-69, 31 videos from non-news sources: street filming, dashcams, emergency-vehicle spotters; 29 with an ambulance; 2 excluded: ambulance cannot be told apart), labels as made on 04.12.2026; leakage check found no shared footage |
 | `test7/labels.json` | test7 (S4PT-69, final test of the improved model: 25 videos, mostly non-news sources (street filming, dashcams, motorbike cameras, hospital entrances, filmed from inside an ambulance); 18 with an ambulance, 7 without; 1 excluded by the leakage check), labels as made on 04.12.2026 and committed before any model was run on these videos |
-| `test4/labels_audited.json`, `test5/…`, `test6/…` | test4–test6 after every alarm of the chosen rule outside the labels was looked at (04.12.2026): missed ambulances added as positive |
-| `s69_alarm_review.csv` | The 88 alarm spans of test4–test6 checked by eye, with the verdict (ambulance / false) and a note |
+| `test4/labels_audited.json`, `test5/…`, `test6/…`, `test7/…` | test4–test6 (04.12.2026) and test7 (05.12.2026) after every alarm of the chosen rule outside the labels was looked at: missed ambulances added as positive |
+| `s69_alarm_review.csv` | The 88 alarm spans of test4–test6 and the 44 of test7 checked by eye, with the verdict (ambulance / false) and a note |
 | `fa/alarm_review.csv` | Every alarm on the 5 h İzmir camera recording, checked by eye (`atlas_training.report --reviewed`) |
 
 The rule of each label set is written in its `_rule` field. Compare `test3/labels.json`

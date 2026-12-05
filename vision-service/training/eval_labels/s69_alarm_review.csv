@@ -87,3 +87,47 @@ test6,v7IPTTXcwbo,109.2,110.0,ambulance,ambulance the 2 s labels missed (far or 
 test6,v7IPTTXcwbo,135.6,136.0,ambulance,ambulance the 2 s labels missed (far or partly hidden)
 test6,v7IPTTXcwbo,282.0,282.0,false,cars at night behind a police van
 test6,v7IPTTXcwbo,320.5,321.0,false,lit kiosk at night
+test7,BNrl7_56Uuo,202.0,202.6,ambulance,ambulance the 2 s labels missed
+test7,BNrl7_56Uuo,203.1,203.8,ambulance,ambulance the 2 s labels missed
+test7,BNrl7_56Uuo,217.2,217.4,false,"white van side just after the ambulance passed, no markings visible; unclear"
+test7,BNrl7_56Uuo,226.1,227.0,ambulance,ambulance the 2 s labels missed
+test7,BNrl7_56Uuo,230.4,230.4,ambulance,ambulance the 2 s labels missed
+test7,BNrl7_56Uuo,230.8,230.8,false,box on a white car in front of the ambulance
+test7,BNrl7_56Uuo,234.9,235.0,ambulance,ambulance the 2 s labels missed
+test7,BNrl7_56Uuo,235.1,235.7,ambulance,ambulance the 2 s labels missed
+test7,VVulW8o61HQ,31.1,32.3,ambulance,"ambulance front far, in traffic"
+test7,VVulW8o61HQ,201.1,202.1,false,"far, too small to tell"
+test7,VVulW8o61HQ,202.7,202.7,false,"far white van, too small to tell"
+test7,FBeZ__NkPvI,132.3,132.5,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,132.6,133.1,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,133.2,133.3,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,133.6,133.6,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,133.8,134.1,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,134.2,134.4,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,235.4,235.4,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,235.8,236.4,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,238.0,241.3,ambulance,ambulance the 2 s labels missed
+test7,FBeZ__NkPvI,272.4,272.6,false,red car
+test7,lMy5BneZ0Fk,11.1,11.4,false,gendarmerie van with beacon
+test7,lMy5BneZ0Fk,11.6,13.1,false,gendarmerie van with beacon
+test7,rBmZXiyNSj0,33.1,34.8,false,"night hospital entrance, headlight glare; unclear"
+test7,ki3bz-QV3mo,0.3,1.5,false,"far white van front-on, cannot tell"
+test7,ki3bz-QV3mo,2.3,2.5,false,"far white van front-on, cannot tell"
+test7,ki3bz-QV3mo,2.6,5.9,false,"far white van front-on, cannot tell"
+test7,ki3bz-QV3mo,6.0,6.7,false,"far white van front-on, cannot tell"
+test7,ki3bz-QV3mo,6.8,24.0,false,"far white van front-on, cannot tell"
+test7,ki3bz-QV3mo,50.1,57.7,ambulance,ambulance rear far in a crowded street
+test7,vynfqN7XqZE,12.5,13.0,ambulance,ambulance rear doors far ahead
+test7,asxxQkT3Ik4,2.9,3.0,ambulance,ambulance the 2 s labels missed
+test7,asxxQkT3Ik4,74.1,74.5,ambulance,ambulance the 2 s labels missed
+test7,4nBCVOPM0p4,64.3,65.0,ambulance,parked ambulance at a hospital entrance
+test7,4nBCVOPM0p4,65.9,66.6,ambulance,ambulance the 2 s labels missed
+test7,4nBCVOPM0p4,67.0,68.3,ambulance,ambulance the 2 s labels missed
+test7,4nBCVOPM0p4,70.8,72.2,ambulance,ambulance the 2 s labels missed
+test7,4nBCVOPM0p4,72.4,72.5,ambulance,ambulance the 2 s labels missed
+test7,4nBCVOPM0p4,72.9,73.8,ambulance,ambulance the 2 s labels missed
+test7,ob7gZxLXh9Q,0.3,7.3,ambulance,parked ambulance at a hospital entrance
+test7,ob7gZxLXh9Q,70.8,77.9,ambulance,parked ambulance at a hospital entrance
+test7,ob7gZxLXh9Q,88.1,88.5,ambulance,ambulances at the emergency entrance
+test7,s6iVUOe3A4o,362.7,362.7,false,van lit blue at night in an ambulance-free video; unclear
+test7,sUF2VephKUY,130.3,130.3,ambulance,patient-transport ambulance between two labelled intervals

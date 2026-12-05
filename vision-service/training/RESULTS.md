@@ -122,6 +122,41 @@ sources) 27/29, 92/99.
 - These sets are now used: any classifier or rule change chosen after looking at these
   errors must be measured on a new held-out set (test7) before it is reported.
 
+### 6.2 Final held-out test7 (S4PT-69, 05.12.2026)
+
+After test4–test6, a new classifier was tried on new night and hard-negative data (v5k,
+RESEARCH.md); it was not better than v5g on the development data and bench, so the system
+is unchanged: v5g with the rule fixed on 23.11.2026. test7 (25 videos, mostly non-news:
+motorbike and dashcam views, hospital entrances, filmed from inside an ambulance, night
+phone videos; leakage-checked; labels committed before any model ran on them) was scored
+once (`runs/eval/tracks/run_s69_test7.sh`). All 44 alarm spans outside the labels were
+looked at (`eval_labels/s69_alarm_review.csv`, set test7): 30 were real ambulances the
+labels missed, 14 false or unclear (a red car, a gendarmerie van with a beacon, white
+vans too far to tell, a car in front of the ambulance, glare; unclear counted as false).
+Three videos labelled without an ambulance turned out to contain one (an ambulance
+passing close to a motorbike, parked ambulances at two hospital entrances that the labels
+had marked as too unclear); they count as ambulance videos in the audited labels
+(`eval_labels/test7/labels_audited.json`).
+
+| v5g (final) | test7, labels as made | test7, audited | test2–test7, audited | 95 % interval (all, audited) | Target |
+| --- | --- | --- | --- | --- | --- |
+| Videos with an ambulance found (recall) | 17/18 | 20/21 | 124/131 (95 %) | 89–97 % | >= 90 % |
+| Alarms that are real (precision) | 29/73 (40 %) | 45/58 (78 %) | 311/362 (86 %) | 82–89 % | >= 90 % |
+| Ambulance-free videos with an alarm | 4/7 | 1/4 | 10/44 | | |
+
+- **Recall holds on new data**: test7 misses one video (xXiuam3k_jM, night, an ambulance
+  blurred in the dark behind a car's windscreen). Over 131 held-out videos recall is 95 %
+  (89–97 %), the same as before test7; the target is met as a point estimate and the
+  lower bound sits at the edge.
+- **Precision is lower on test7** (78 %, 65–86 %) than on test4–test6 (88 %). test7 was
+  chosen to be hard (motorbike views through dense traffic of white vans, a gendarmerie van
+  with a beacon, night hospital entrances). Over all sets precision is 86 % (82–89 %):
+  **the NFR-04 precision target (>= 90 %) is not met**.
+- Labels as made give much lower precision (40 % on test7) because 2 s labels miss far,
+  brief and parked ambulances; the audit can only add passages the model found, so the
+  truth lies between the two columns, closer to the audited one.
+- test7 is now used as well. Any later change must be measured on new held-out data.
+
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
 which was never used for training or for choosing the rule:
