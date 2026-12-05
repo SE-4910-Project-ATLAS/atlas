@@ -3,3 +3,6 @@
 fastapi==0.162.5
 uvicorn==0.54.0
 psycopg[binary]==3.3.9
+redis==8.2.0
+jsonschema==4.26.0
+referencing==0.37.0
