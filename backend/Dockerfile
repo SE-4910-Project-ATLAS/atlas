@@ -11,4 +11,5 @@ RUN useradd --create-home atlas
 USER atlas
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply the database migrations (app/migrations), then start the API.
+CMD ["sh", "-c", "python -m app.db && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
