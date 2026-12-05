@@ -50,6 +50,7 @@ jobs:
             vision:
               - *python
               - vision-service/**
+              - contracts/**
             contracts:
               - *python
               - contracts/**
