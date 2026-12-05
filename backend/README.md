@@ -72,6 +72,48 @@ them.
 python -m app.simulate --lat 38.41 --lon 27.12 --heading 90 --drivers 2000
 ```
 
+## Event consumer (S4PT-62)
+
+The backend reads the Redis streams of the vision service as the consumer group `backend`
+(I4, D1 on the System Architecture page). The consumer runs in the background of the API
+process (`app/consumer.py`); the checks and the storage are in `app/events.py`.
+
+| Stream | Messages (schema) | Stored in |
+| --- | --- | --- |
+| `atlas:events` | I2 `event`, `snapshot_stored` (`contracts/schemas/i2-event.schema.json`) | `incidents` |
+| `atlas:camera-status` | I3 camera status (`i3-camera-status.schema.json`) | `camera_status` |
+
+- **Acknowledged after storing.** An entry is acknowledged (`XACK`) only after it is
+  stored. An entry that was read but not stored stays pending: after a database error it
+  is retried every 5 s, and after a stop it is processed when the backend starts again.
+  Redis keeps the streams on disk (append-only file, `redis-data` volume), so they also
+  survive a restart of Redis.
+- **Invalid entries** (not JSON, not valid against the schema, or trimmed from the stream
+  before they were read) are logged and acknowledged, but not stored.
+- **Late events (D1).** An event whose `ts` is more than 10 s older than the time the
+  backend receives it is stored with `late = true`; it is shown on the dashboard but does
+  not alert drivers.
+- **One incident per event.** A repeated `event_id` updates the incident (speed, direction,
+  scores, lanes, snapshot) and keeps the first `ts` and the late flag. `snapshot_stored`
+  links the snapshot to the incident; for an unknown event it is ignored and logged.
+- **Camera status.** Only a message with a newer `ts` changes the status of a camera.
+- **Health.** `/health` reports the consumer state (`starting`, `running`,
+  `redis_unreachable`, `stopped`, `disabled`). If the consumer stopped with an unexpected
+  error, `/health` answers 503 and Docker marks the container as unhealthy; while Redis is
+  unreachable it stays 200, because the consumer reconnects on its own.
+
+Settings: `REDIS_URL`, `DATABASE_URL`; `CONSUMER_ENABLED=false` turns the consumer off;
+`CONSUMER_NAME` (default `backend`) must stay the same across restarts, because pending
+entries belong to the consumer name. `SCHEMA_DIR` points to `contracts/schemas` (set in the
+Docker image; outside Docker the folder of the repository is used).
+
+To try it with the stack from Docker Compose, add an event with a current `ts` and look
+at the backend log (`docker compose logs backend`) and the `incidents` table:
+
+```bash
+docker compose exec redis redis-cli XADD atlas:events MAXLEN '~' 10000 '*' data '<I2 JSON>'
+```
+
 ## Tests
 
 ```bash
@@ -79,5 +121,8 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The zone and selection tests need PostGIS through `DATABASE_URL` and are skipped without
-it; CI starts a PostGIS service for them. Each test rolls its changes back.
+The zone and selection tests need PostGIS through `DATABASE_URL`, and the event consumer
+tests also need Redis through `REDIS_URL` (for Docker Compose: `redis://localhost:6379/0`);
+they are skipped without them, and CI starts both services. Most tests roll their changes
+back; the consumer tests empty `incidents`, `camera_status` and the two streams of the test
+Redis before and after each test, so do not point them at data you want to keep.
