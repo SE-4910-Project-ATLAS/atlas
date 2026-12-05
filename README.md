@@ -42,7 +42,8 @@ in a local `.env` file that is never committed (copy `.env.example`).
    Jira.
 4. Open a Pull Request to `main` using the PR template. At least one approving review is
    required; nobody pushes directly to `main`.
-5. After the review the author merges the PR; the branch is kept after the merge.
+5. After the review the team leader of the current sprint merges the PR (advisor's rule);
+   the branch is kept after the merge.
 
 ## Getting started
 
@@ -192,6 +193,22 @@ lock files and Docker image tags, and changed only through a reviewed Pull Reque
   `package.json` together with `package-lock.json`.
 - **Base images:** change the tag in the Dockerfile or `compose.yaml` and update the table
   above in the same Pull Request.
+
+## License
+
+ATLAS is licensed under the GNU Affero General Public License, version 3 or later
+(SPDX: `AGPL-3.0-or-later`); the full text is in [LICENSE](LICENSE). The vision service
+uses Ultralytics YOLO11, which is AGPL-3.0, so the whole repository uses the same licence
+(technical decision of 01.12.2026, S4PT-60).
+
+AGPL-3.0 also covers software that is only used over a network: anyone who runs a changed
+version of ATLAS as a service must offer its source code to the users. For this reason
+the dashboard and the driver app get a "Source code" link to this repository
+(S4PT-66, S4PT-65).
+
+The licences of the third-party models, datasets, data sources and libraries are listed
+in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Model weights, datasets and recorded
+footage are not part of the repository and are not covered by its licence.
 
 ## Team
 

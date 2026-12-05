@@ -1,0 +1,64 @@
+# Third-party licences
+
+ATLAS is licensed under the GNU Affero General Public License, version 3 or later
+(`AGPL-3.0-or-later`, see [LICENSE](LICENSE)). This file lists the third-party models,
+datasets, data sources and main libraries that ATLAS uses, and their licences.
+
+The licence was chosen in the technical decision of 01.12.2026 (S4PT-60, Confluence page
+"2026-12-01 Technical Decision – Repository Licence"). Add a row here in the same Pull
+Request that adds a new model, dataset or data source.
+
+## Models and weights
+
+Model weights are never committed to Git. They are loaded from a configured path or
+downloaded on the first run.
+
+| Model | Used in | Licence | Published by us |
+| --- | --- | --- | --- |
+| [Ultralytics YOLO11](https://docs.ultralytics.com/) (library) | `vision-service/training/`, vision service | AGPL-3.0 (or the paid Ultralytics Enterprise licence) | – |
+| YOLO11s vehicle detector, pre-trained on COCO | vision service (S4PT-52, S4PT-61) | AGPL-3.0 (Ultralytics weights); COCO annotations CC BY 4.0, the COCO images keep the terms of their Flickr owners | No, downloaded from Ultralytics |
+| Ambulance crop classifier v5g (YOLO11s-cls, fine-tuned by us) | vision service (S4PT-52, S4PT-61) | AGPL-3.0 | No: partly trained on YouTube crops (see "Open question" below) |
+| Beacon crop classifier `beacon_v2_crop` (YOLO11s-cls, fine-tuned by us) | vision service (S4PT-68) | AGPL-3.0 | No: trained on YouTube crops only |
+| [RF-DETR Nano](https://github.com/roboflow/rf-detr), COCO "person" (ONNX file from open-image-models) | recording tool, blurring (S4PT-51) | Apache-2.0 | No, downloaded from upstream |
+| YOLOv9 tiny 384 plate detector (ONNX file from [open-image-models](https://github.com/ankandrew/open-image-models)) | recording tool, blurring (S4PT-51) | No licence stated for the weights; treated as GPL-3.0 (upstream YOLOv9). GPL-3.0 can be combined with AGPL-3.0 (section 13 of both licences). | No, downloaded from upstream |
+| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) | `vision-service/training/`, leakage check only | Apache-2.0 | No |
+| [SmartTrafficAI](https://github.com/AmanAgrawalAI/SmartTrafficAI) weights | `vision-service/training/`, comparison only | Repository MIT; the weights carry AGPL-3.0 metadata | No |
+
+Exporting a model to ONNX or another format does not change its licence. Only the RF-DETR
+Nano, Small, Medium and Large detection models of RF-DETR are Apache-2.0; other RF-DETR
+models are under the Roboflow Platform Model License and must not be used.
+
+**Open question.** Whether the weights trained on YouTube crops may be used in a public
+demo under AGPL-3.0 is asked to the advisor. Until it is answered, the public demo uses
+only weights trained on openly licensed data.
+
+## Datasets and data sources
+
+| Source | Used for | Licence | Notes |
+| --- | --- | --- | --- |
+| Roboflow Universe datasets (Emergency_Vehicles_Detection, special_vehicles_small_ds, emergency_vehicles-night, van-2s73c) | training and testing | CC BY 4.0 | Attribution in [`vision-service/training/README.md`](vision-service/training/README.md#data-and-licences) |
+| Turkish traffic and news videos (YouTube) | training crops, tests | Standard YouTube licence | Local use only; never committed or published; models trained on them are not published |
+| Traffic camera streams (İZUM İzmir, İBB İstanbul) | live input, recordings | Third-party streams; terms of use not verified | Not part of the repository and not redistributed. Stream addresses are never committed. |
+| Recorded test footage (S4PT-51) | tests, camera replay (S4PT-64) | Our own blurred recordings of the camera streams | Not part of the repository and not published; stored outside Git and deleted after 30 days (`data-infra/README.md`) |
+
+## Main libraries
+
+| Library | Used in | Licence |
+| --- | --- | --- |
+| FastAPI, Pydantic | backend, vision service | MIT |
+| Starlette, Uvicorn | backend, vision service | BSD-3-Clause |
+| NumPy | vision service | BSD-3-Clause |
+| OpenCV (`opencv-python-headless`) | vision service, recording tool | Apache-2.0 |
+| ONNX Runtime, open-image-models | recording tool | MIT |
+| jsonschema | `contracts/` tests | MIT |
+| PyTorch | `vision-service/training/` | BSD-3-Clause |
+| React | dashboard | MIT |
+| Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |
+
+The full list of packages and their exact versions is in the lock files of each
+sub-system (`requirements.txt`, `package-lock.json`, `pubspec.lock`).
+
+## Not added yet
+
+- **Routing engine and map data:** the licences of the routing engine chosen in S4PT-54
+  and of its map data are checked before routing code is added to the repository.
