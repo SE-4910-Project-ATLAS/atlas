@@ -34,6 +34,13 @@ Special Requirements, Table 1.2):
 
 **Jira epic:** S4PT-32 Data & Infrastructure
 
+## Camera replay (S4PT-64)
+
+The optional `camera-replay` service (`camera-replay/`) serves the recorded clips as live
+MJPEG cameras for tests and the demo. It mounts the clip folder read-only, does not copy or
+write clips and logs only camera ids, clip names and sending times. The 30-day rule above
+applies to the clips in the replay folder as well. See `camera-replay/README.md`.
+
 ## Setup
 
 The Docker Compose files are in the repository root, so that one command starts the
@@ -43,5 +50,7 @@ whole system (D7, NFR-25):
   dashboard, with health checks and start-up order.
 - `compose.gpu.yaml` – optional override that gives the vision service access to an
   NVIDIA GPU.
+- The `camera-replay` service of `compose.yaml` has the Compose profile `replay` and is
+  only started with `--profile replay`.
 
 See the root README for the commands.
