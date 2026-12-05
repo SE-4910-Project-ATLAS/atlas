@@ -691,6 +691,36 @@ and adding them mainly shifts the decision boundary. The remaining errors are be
 addressed by a larger detector input for distant vehicles or more pixels per vehicle
 (camera placement) than by more classifier data.
 
+## Can the track rule buy precision? (05.12.2026, after test7)
+
+Over test2–test7 precision is 86 % (target 90 %). The used test sets may not be used to
+choose a rule, so the question was put to data v5g never saw in training: the 25 night
+and street videos mined for v5k (`labeling/trackmine_night`, `_night2`, `_v6`: 104
+ambulance and 350 other tracks, checked by eye; these videos are not in any test set and
+v5g was not trained on them). `atlas_training.bench`, two v5g seeds:
+
+| Rule | False-alarm tracks (of 350) | Ambulance tracks raised (of 104) |
+| --- | --- | --- |
+| mean >= 0.7, >= 5 frames (chosen) | 0.009 / 0.011 | 0.625 / 0.663 |
+| mean >= 0.7, >= 8 frames | 0.006 / 0.009 | 0.587 / 0.615 |
+| mean >= 0.8, >= 5 frames | 0.003 / 0.003 | 0.596 / 0.587 |
+| mean >= 0.8, >= 8 frames | 0.003 / 0.003 | 0.558 / 0.558 |
+
+On these videos the chosen rule raises 3–4 of 350 look-alike tracks against 65–69
+ambulance tracks, so its track-level precision here is about 95 %. A stricter rule
+removes 1–3 false tracks and costs 3–8 ambulance tracks: no clear gain, and on the
+development videos (`g5g_dev.json`) mean >= 0.8 also loses a passage (13/16 instead of
+14/16). The development videos cannot measure precision (most of their "false" spans are
+real ambulances), and the bench `other` tracks are too few for the 1–2 % effects at stake.
+Not changed: the rule stays as fixed on 23.11.2026.
+
+What this says about the 86 %: the false alarms of test4–test7 come from situations
+this data hardly has (signs and shop fronts the detector boxes as vehicles, gendarmerie
+and police vans with beacons, white vans filmed from a motorbike in dense traffic, glare
+at night). Raising precision to 90 % with evidence needs (1) a precision development set
+of such scenes, labelled by alarm review, to choose a fix on, and (2) a fresh held-out
+set to confirm it; every test set collected so far is now used.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
