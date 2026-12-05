@@ -55,6 +55,7 @@ def selected(db, roads, length_m: float = 1000) -> list[str]:
     return select_drivers(db, build_zone(db, roads, *VEHICLE, length_m=length_m), now=NOW)
 
 
+# Tests: FR-16 rev 1
 def test_only_drivers_ahead_in_the_same_direction_with_a_fresh_position_are_selected(
     db, roads
 ) -> None:
@@ -74,6 +75,7 @@ def test_only_drivers_ahead_in_the_same_direction_with_a_fresh_position_are_sele
     ]  # fmt: skip
 
 
+# Tests: FR-15 rev 1, FR-16 rev 1
 def test_zone_does_not_turn_back_over_a_divided_road(db) -> None:
     # Two one-way carriageways 22 m apart (eastbound north, westbound south), crossed by a
     # two-way street at lon 27.110. Without the turn rule the zone runs east, turns into the
@@ -95,6 +97,7 @@ def test_zone_does_not_turn_back_over_a_divided_road(db) -> None:
     assert select_drivers(db, zone, now=NOW) == ["ahead", "turned-left", "turned-right"]
 
 
+# Tests: FR-15 rev 1, FR-16 rev 1
 def test_zone_does_not_go_round_a_block_and_come_back_behind_the_vehicle(db) -> None:
     # Two parallel two-way streets 222 m apart, joined at lon 27.104 and 27.108. A vehicle
     # driving east at 27.105 could turn left at 27.108, left again on the north street and
@@ -123,6 +126,7 @@ def _store(db, nodes: dict[int, tuple[float, float]], ways: list[tuple[list[int]
     store_edges(db, edges_from_overpass({"elements": elements}))
 
 
+# Tests: FR-15 rev 1
 def test_zone_length_is_configurable(db, roads) -> None:
     driver(db, "ahead-305m", 27.106, 38.400, 90)
 
@@ -130,6 +134,7 @@ def test_zone_length_is_configurable(db, roads) -> None:
     assert selected(db, roads, length_m=400) == ["ahead-305m"]
 
 
+# Tests: FR-15 rev 1
 def test_zone_follows_the_vehicle_heading(db, roads) -> None:
     driver(db, "west-ahead", 27.1005, 38.400, 270)
     driver(db, "east-ahead", 27.106, 38.400, 90)
@@ -139,10 +144,12 @@ def test_zone_follows_the_vehicle_heading(db, roads) -> None:
     assert select_drivers(db, zone, now=NOW) == ["west-ahead"]
 
 
+# Tests: FR-15 rev 1
 def test_no_zone_when_the_vehicle_is_not_on_a_road(db, roads) -> None:
     assert build_zone(db, roads, 27.105, 38.410, 90) == []
 
 
+# Tests: FR-14 rev 1
 def test_only_the_latest_position_of_a_driver_is_stored(db) -> None:
     driver(db, "d1", 27.101, 38.400, 90, age_s=20)
     driver(db, "d1", 27.102, 38.400, 95, age_s=1)

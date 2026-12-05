@@ -76,6 +76,7 @@ def _directions(tags: dict[str, str]) -> tuple[bool, bool]:
     return True, not implied
 
 
+# Implements: FR-15 rev 1
 def edges_from_overpass(data: dict) -> list[Edge]:
     """Split the ways of an Overpass answer into directed edges between junctions."""
     nodes = {el["id"]: (el["lon"], el["lat"]) for el in data["elements"] if el["type"] == "node"}

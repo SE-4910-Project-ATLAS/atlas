@@ -39,6 +39,7 @@ only weights trained on openly licensed data.
 | Roboflow Universe datasets (Emergency_Vehicles_Detection, special_vehicles_small_ds, emergency_vehicles-night, van-2s73c) | training and testing | CC BY 4.0 | Attribution in [`vision-service/training/README.md`](vision-service/training/README.md#data-and-licences) |
 | Turkish traffic and news videos (YouTube) | training crops, tests | Standard YouTube licence | Local use only; never committed or published; models trained on them are not published |
 | Traffic camera streams (İZUM İzmir, İBB İstanbul) | live input, recordings | Third-party streams; terms of use not verified | Not part of the repository and not redistributed. Stream addresses are never committed. |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) road network (Overpass API) | road network of the pilot area, warning zone (S4PT-63) | ODbL 1.0 | Imported into the database, not committed. Show the attribution "© OpenStreetMap contributors" wherever map data is shown (dashboard map: S4PT-66). |
 | Recorded test footage (S4PT-51) | tests, camera replay (S4PT-64) | Our own blurred recordings of the camera streams | Not part of the repository and not published; stored outside Git and deleted after 30 days (`data-infra/README.md`) |
 
 ## Main libraries
@@ -53,6 +54,7 @@ only weights trained on openly licensed data.
 | protobuf | recording tool | BSD-3-Clause |
 | jsonschema, referencing | `contracts/` tests, backend (message validation, S4PT-62) | MIT |
 | redis (redis-py) | backend (event consumer, S4PT-62) | MIT |
+| psycopg 3 (`psycopg[binary]`) | backend | LGPL-3.0-only; the binary package bundles libpq (PostgreSQL License) |
 | PyTorch | `vision-service/training/` | BSD-3-Clause |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |
