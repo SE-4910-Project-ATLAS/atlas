@@ -24,7 +24,7 @@ This is a monorepo: each sub-system has its own folder.
 | `dashboard/` | Web dashboard for traffic operators | S4PT-31 Operator Dashboard | React |
 | `data-infra/` | Dataset scripts, evaluation, deployment, CI | S4PT-32 Data & Infrastructure | Docker Compose |
 | `contracts/` | Shared API and event schemas used by more than one sub-system | – | OpenAPI / JSON Schema |
-| `docs/` | Technical notes and diagrams that belong with the code | – | Markdown |
+| `docs/` | Technical notes and diagrams that belong with the code; requirements mirrored from Confluence (`docs/requirements/`) | – | Markdown |
 
 \*Technologies are the current plan and may change after a decision in a technical
 meeting (see Statement of Work > Scope of Work > Technology note).
@@ -43,7 +43,8 @@ in a local `.env` file that is never committed (copy `.env.example`).
    Jira.
 4. Open a Pull Request to `main` using the PR template. At least one approving review is
    required; nobody pushes directly to `main`.
-5. After the review the author merges the PR; the branch is kept after the merge.
+5. After the review the team leader of the current sprint merges the PR (advisor's rule);
+   the branch is kept after the merge.
 
 ## Getting started
 
@@ -134,6 +135,7 @@ workflow or to `ruff.toml` checks everything.
 | Dashboard | `dashboard/` | `npm run lint` (ESLint), `npm run build` |
 | Mobile app | `mobile-app/` | `flutter analyze`, `flutter test` (Flutter 3.50.0) |
 | Docker Compose | Compose files, `.env.example`, Dockerfiles, lock files | `docker compose config` (also with `compose.gpu.yaml`), then `docker compose --profile replay up --wait` and the four `/health` endpoints |
+| Requirements | always | `ruff` and `pytest` for `scripts/`, then `python scripts/check_requirements.py` (source files, generated views, `Implements:` / `Tests:` notes; see `docs/requirements/README.md`) |
 | CI result | always | Fails if any job above failed or was cancelled; skipped jobs count as passed |
 
 **Branch protection.** Only **CI result** has to be set as a required status check for
@@ -154,6 +156,9 @@ ruff check . && ruff format --check . && python -m pytest tests -q
 # Contracts (in the repository root)
 pip install -r contracts/requirements.txt ruff==0.17.6
 ruff check contracts && python -m pytest contracts -q
+
+# Requirements check (in the repository root, Python 3 standard library only)
+python scripts/check_requirements.py
 
 # Dashboard
 cd dashboard && npm ci && npm run lint && npm run build
@@ -202,6 +207,22 @@ lock files and Docker image tags, and changed only through a reviewed Pull Reque
   `package.json` together with `package-lock.json`.
 - **Base images:** change the tag in the Dockerfile or `compose.yaml` and update the table
   above in the same Pull Request.
+
+## License
+
+ATLAS is licensed under the GNU Affero General Public License, version 3 or later
+(SPDX: `AGPL-3.0-or-later`); the full text is in [LICENSE](LICENSE). The vision service
+uses Ultralytics YOLO11, which is AGPL-3.0, so the whole repository uses the same licence
+(technical decision of 01.12.2026, S4PT-60).
+
+AGPL-3.0 also covers software that is only used over a network: anyone who runs a changed
+version of ATLAS as a service must offer its source code to the users. For this reason
+the dashboard and the driver app get a "Source code" link to this repository
+(S4PT-66, S4PT-65).
+
+The licences of the third-party models, datasets, data sources and libraries are listed
+in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Model weights, datasets and recorded
+footage are not part of the repository and are not covered by its licence.
 
 ## Team
 

@@ -233,8 +233,8 @@ van false alarms (classifier v5f, rejected).
 CC BY 4.0 allows use and changes with attribution; the table above and the Confluence
 note give it. Ultralytics is AGPL-3.0: software that uses it must be offered under a
 compatible licence when it is distributed or offered over a network. The repository is
-public but has no licence file yet; the team decides on the licence (or on an
-Apache-2.0 alternative such as RF-DETR) before trained weights are used in the service.
+therefore licensed under `AGPL-3.0-or-later` (S4PT-60); all third-party licences are
+listed in [`THIRD_PARTY_LICENSES.md`](../../THIRD_PARTY_LICENSES.md).
 The licences were taken from the Model & Dataset Research page (12.11.2026).
 
 ## Known limits
