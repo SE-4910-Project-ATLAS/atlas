@@ -22,3 +22,62 @@ uvicorn app.main:app --reload --port 8000
 
 The database and Redis can still run in Docker: `docker compose up db redis`.
 `requirements.in` lists the direct dependencies; `requirements.txt` is the lock file.
+
+The commands below need `DATABASE_URL` (for the database from Docker Compose:
+`postgresql://atlas:atlas@localhost:5432/atlas`, or the `DB_PORT` you set in `.env`).
+
+## Database schema
+
+The schema is created by plain SQL migrations in `app/migrations/` (`NNN_<what>.sql`),
+applied once each in name order and recorded in `schema_migrations`. The backend container
+applies them when it starts; outside Docker run `python -m app.db`. To change the schema,
+add a new file; never edit a migration that is already on `main`.
+
+## Road network, cameras and driver selection (S4PT-63)
+
+**Road network (FR-15).** Import the roads of the pilot area from OpenStreetMap through
+the Overpass API. The pilot area is Konak, İzmir, around the İZUM cameras: bounding box
+`38.395,27.070,38.425,27.145` (south,west,north,east; about 9,500 directed edges). An
+import replaces the roads stored before:
+
+```bash
+python -m app.roads                                   # the pilot area
+python -m app.roads --bbox 38.40,27.10,38.42,27.13    # another area
+```
+
+The public Overpass server is often busy; the import then waits and tries again, and
+`--overpass-url` selects another server. Every street is stored as directed edges, one
+per direction in which cars may drive (`oneway`, roundabouts and motorways respected).
+
+**Cameras.** `python -m app.cameras <file.toml>` stores the cameras with their position
+and the compass direction they look in, by the same `id` as the vision service camera
+list (format in `app/cameras.py`). This file has no stream addresses and can be committed.
+
+**Driver positions (FR-14).** `app.zone.save_position` keeps only the latest position of
+each driver in `driver_positions`; a new position overwrites the old one.
+
+**Warning zone and selection (FR-15, FR-16).** `app.zone.build_zone` walks the road
+network forward from the emergency vehicle for 1 km by default (configurable), following
+every branch it can take but never a U-turn. `app.zone.select_drivers` returns the drivers
+on that zone whose heading matches the direction of the road they are on and whose
+position is at most 30 s old (D2). Drivers behind the vehicle, in the opposite lane or with
+an older position are not selected.
+
+**Simulated drivers.** Places drivers on the roads around an example event (half against
+the road direction, 10 % with an old position), then times the zone and the selection
+(budget 0.2 s, NFR-09). Simulated drivers have ids starting with `sim-`; `--clear` removes
+them.
+
+```bash
+python -m app.simulate --lat 38.41 --lon 27.12 --heading 90 --drivers 2000
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The zone and selection tests need PostGIS through `DATABASE_URL` and are skipped without
+it; CI starts a PostGIS service for them. Each test rolls its changes back.
