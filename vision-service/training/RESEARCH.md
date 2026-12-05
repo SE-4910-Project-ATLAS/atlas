@@ -648,6 +648,49 @@ more per crop. The errors are limited by the data (look-alike vehicles and signs
 classifier has not seen as negatives), not by capacity, so the next step is hard
 negatives from new street footage.
 
+## Night and hard-negative data: classifier v5k (05.12.2026)
+
+Aim: lift the weak cases found in test4–test6 (night ambulances, overturned ambulances,
+night convoys from elevated cameras; v5g scored many such crops 0.0–0.2) and cut false
+alarms on police vans, fire engines, lit shop fronts and brake lights. New footage, all
+leakage-checked against every test and development video (`atlas_training.leakcheck
+--within`; the only matches were rejected test7 candidates that are in no label file):
+22 night videos (`labeling/trackmine_night`, `trackmine_night2`: 417 tracks looked at)
+and 3 street videos for hard negatives (`labeling/trackmine_v6`: 150 tracks, all other).
+`atlas_training.buildmined` preview sheets were checked crop by crop; 181 crops were left
+out (`v5k_preview/exclude.txt`: the track sat on the car next to the ambulance, a tree
+trunk or a caption filled the crop, a police van that may be an ambulance, a negative
+crop with an ambulance in it). v5k = v5g + 1,182 ambulance crops (plus their low-resolution
+copies) + 840 negative crops; trained with the v5g settings, two seeds. (The name v5k was
+reserved earlier for an ablation that was never trained; it is reused here.)
+
+Bench (48 ambulance / 188 other tracks, `runs/eval/bench_v5k.json`; tracks proposed by
+v5g seed 42, which favours that run):
+
+| Classifier | False-alarm tracks | Ambulance tracks raised | FP crops | Recall crops |
+| --- | --- | --- | --- | --- |
+| v5g (final) | 0.011 | 0.750 | 0.052 | 0.919 |
+| v5g seed 1 | 0.011 | 0.750 | 0.047 | 0.886 |
+| v5k | 0.011 | 0.667 | 0.037 | 0.877 |
+| v5k seed 1 | 0.016 | 0.646 | 0.035 | 0.861 |
+
+- v5k raises fewer false crops (0.036 vs 0.050 averaged over seeds), but fewer ambulance
+  tracks: −0.083 [−0.19, 0.00] and −0.104 [−0.19, −0.02] * against v5g. The new negatives
+  make it stricter, not sharper.
+- A lower track threshold does not recover it: at 0.6, v5g 0.812 vs v5k 0.708 / 0.771;
+  at 0.5, 0.833 vs 0.792 / 0.792, with the same false-alarm share for all
+  (`bench_v5k_t0.6.json`, `_t0.5.json`).
+- Development frames with a labelled ambulance (`atlas_training.diagnose`, detector crops
+  at p >= 0.5): night 20 / 24 of 27 for v5g's two seeds, 23 / 20 for v5k's; day 84 / 80 of
+  119 for v5g, 77 / 71 for v5k. No night gain; a day loss.
+
+**v5k is not adopted; v5g stays.** Third data addition in a row (v5i, v5j, v5k) without a
+measurable gain. As found for v5h, the night crops v5g misses are often 40–64 px wide and blurred by
+headlights and beacons; at that size the crop holds little a classifier can learn from,
+and adding them mainly shifts the decision boundary. The remaining errors are better
+addressed by a larger detector input for distant vehicles or more pixels per vehicle
+(camera placement) than by more classifier data.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
