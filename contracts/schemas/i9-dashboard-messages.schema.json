@@ -2,11 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SE-4910-Project-ATLAS/atlas/contracts/schemas/i9-dashboard-messages.schema.json",
   "title": "I9 Dashboard live messages",
-  "description": "Live messages from the backend to the operator dashboard on the WebSocket /ws/operator (System Architecture, I9). The field 'msg' tells which message it is. History, statistics and snapshots are loaded over REST and are not part of this schema.",
+  "description": "Live messages between the backend and the operator dashboard on the WebSocket /ws/operator (System Architecture, I9). The field 'msg' tells which message it is. The dashboard sends only 'auth'; all other messages go from the backend to the dashboard. History, statistics and snapshots are loaded over REST and are not part of this schema.",
   "oneOf": [
     { "$ref": "#/$defs/alert_card" },
+    { "$ref": "#/$defs/snapshot_ready" },
     { "$ref": "#/$defs/camera_status" },
-    { "$ref": "#/$defs/zone_update" }
+    { "$ref": "#/$defs/zone_update" },
+    { "$ref": "#/$defs/auth" }
   ],
   "$defs": {
     "alert_card": {
@@ -33,7 +35,7 @@
         },
         "lanes": { "$ref": "common.schema.json#/$defs/lanes" },
         "snapshot_id": {
-          "description": "Blurred snapshot, loaded over the authenticated REST endpoint (D6). null if no snapshot is stored.",
+          "description": "Blurred snapshot, loaded over the authenticated REST endpoint (D6). null if the snapshot is not stored yet; it is then sent with snapshot_ready, not with a second alert_card.",
           "anyOf": [{ "$ref": "common.schema.json#/$defs/uuid" }, { "type": "null" }]
         }
       },
@@ -42,6 +44,26 @@
       "if": { "properties": { "type": { "const": "emergency_vehicle" } } },
       "then": { "properties": { "vehicle_type": { "$ref": "common.schema.json#/$defs/vehicle_type" } } },
       "else": { "properties": { "vehicle_type": { "type": "null" } } }
+    },
+    "snapshot_ready": {
+      "title": "snapshot_ready (backend to dashboard)",
+      "description": "The blurred snapshot of an alert card that was sent with snapshot_id null is now stored (I2 snapshot_stored). The dashboard shows the snapshot without playing the alert sound again (FR-36, FR-37); it is loaded over the authenticated REST endpoint (D6).",
+      "type": "object",
+      "properties": {
+        "schema_version": { "$ref": "common.schema.json#/$defs/schema_version", "const": 1 },
+        "msg": { "const": "snapshot_ready" },
+        "event_id": {
+          "$ref": "common.schema.json#/$defs/uuid",
+          "description": "event_id of the alert card the snapshot belongs to."
+        },
+        "snapshot_id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "ts": {
+          "$ref": "common.schema.json#/$defs/utc_timestamp",
+          "description": "ts of the I2 snapshot_stored message."
+        }
+      },
+      "required": ["schema_version", "msg", "event_id", "snapshot_id", "ts"],
+      "additionalProperties": false
     },
     "camera_status": {
       "title": "camera_status",
@@ -74,6 +96,23 @@
         "ts": { "$ref": "common.schema.json#/$defs/utc_timestamp" }
       },
       "required": ["schema_version", "msg", "event_id", "zone", "drivers_warned", "ts"],
+      "additionalProperties": false
+    },
+    "auth": {
+      "title": "auth (dashboard to backend)",
+      "description": "First message of the dashboard on /ws/operator, with the JWT of the logged-in operator (D4, NFR-22). Without a valid token within 5 s the backend closes the socket with code 4001 Unauthorized. The token is never sent in the URL, because it would appear in logs.",
+      "type": "object",
+      "properties": {
+        "schema_version": { "$ref": "common.schema.json#/$defs/schema_version", "const": 1 },
+        "msg": { "const": "auth" },
+        "token": {
+          "description": "JWT issued by the backend at operator login: three non-empty base64url parts separated by dots, so an unsigned token is rejected. The backend still verifies the signature and the expiry.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+          "maxLength": 4096
+        }
+      },
+      "required": ["schema_version", "msg", "token"],
       "additionalProperties": false
     },
     "geojson_polygon": {

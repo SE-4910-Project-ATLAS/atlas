@@ -11,10 +11,10 @@ A change here should be reviewed by the owners of every sub-system that uses it.
 
 | Schema | Interface | From → To | Channel | Messages (`msg`) |
 | --- | --- | --- | --- | --- |
-| `i2-event.schema.json` | I2 | Vision service → Backend | Redis stream `atlas:events`; `POST /events` in deployment Option B | Emergency-vehicle, stalled-vehicle and accident event (`type`) |
+| `i2-event.schema.json` | I2 | Vision service → Backend | Redis stream `atlas:events`; `POST /events` in deployment Option B | `event` (emergency vehicle, stalled vehicle or accident, see `type`), `snapshot_stored` |
 | `i3-camera-status.schema.json` | I3 | Vision service → Backend | Redis stream `atlas:camera-status` | Camera online / offline |
 | `i7-driver-messages.schema.json` | I7 | Backend ↔ Driver app | WebSocket (Driving Mode); the same `alert` through FCM (I8) | `alert`, `ack`, `all_clear`, `route_offer` (draft) |
-| `i9-dashboard-messages.schema.json` | I9 | Backend → Dashboard | WebSocket `/ws/operator` | `alert_card`, `camera_status`, `zone_update` |
+| `i9-dashboard-messages.schema.json` | I9 | Backend ↔ Dashboard | WebSocket `/ws/operator` | `alert_card`, `snapshot_ready`, `camera_status`, `zone_update`; `auth` (dashboard → backend) |
 | `common.schema.json` | – | – | – | Shared definitions (ids, UTC time, camera id, lanes); not a message |
 
 Not written yet: I3b density (with the HLF-3 work), I6 driver location, I11 route-offer
@@ -22,11 +22,21 @@ outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 
 ## Rules for all messages
 
-- Every message has `schema_version` (an integer, now `1`).
-- I7 and I9 messages have a `msg` field that tells which message it is.
+- Every message has `schema_version` (an integer). It is `1` for all messages except the
+  I2 `event`, which is `2` since the field `msg` was added (S4PT-59).
+- Every message on a stream or socket that carries more than one message type has a
+  `msg` field that tells which message it is: I2, I7 and I9.
 - Times (`ts`) are UTC in ISO 8601 with `Z`, for example `2026-11-26T10:15:30.120Z`.
   In an I2 event, `ts` is the time of the camera frame that confirmed the event, not
   the time the message was sent (technical meeting of 21.11.2026).
+- Snapshots: `snapshot_id` in an I2 `event` and an I9 `alert_card` is `null` when the
+  snapshot is not stored yet. The vision service then sends `snapshot_stored` when it is
+  stored, and the backend sends `snapshot_ready` to the dashboard, so the alert sound is
+  not played again (FR-36). A `snapshot_stored` whose `event_id` the backend does not know
+  (for example an event trimmed from the stream) is ignored and logged.
+- Dashboard WebSocket: the first message of the dashboard is `auth` with the operator's
+  JWT within 5 s; otherwise the backend closes the socket with code `4001`. The token is
+  never put in the URL (D4).
 - Ids (`event_id`, `snapshot_id`, `offer_id`) are lower-case UUIDs. The vision service
   keeps the same `event_id` for the same tracked vehicle, so repeated messages do not
   raise new alerts.
@@ -40,7 +50,7 @@ outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 **On the wire.** A message is sent as one JSON object:
 
 - Redis Streams: one entry per message with a single field `data` that holds the JSON
-  text, for example `XADD atlas:events MAXLEN ~ 10000 * data '{"schema_version":1,...}'`.
+  text, for example `XADD atlas:events MAXLEN ~ 10000 * data '{"schema_version":2,"msg":"event",...}'`.
 - WebSocket: one text frame per message.
 - FCM: the JSON of the `alert` in the data payload, with the same `event_id`.
 

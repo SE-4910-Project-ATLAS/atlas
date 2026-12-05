@@ -18,12 +18,13 @@ This is a monorepo: each sub-system has its own folder.
 | Folder | Sub-system | Jira epic | Planned technology* |
 | --- | --- | --- | --- |
 | `vision-service/` | Camera stream processing, detection, tracking | S4PT-28 Vision Service | Python, YOLO-based models |
+| `camera-replay/` | Recorded clips served as live camera streams (tests and demo) | S4PT-32 Data & Infrastructure | Python, FastAPI, OpenCV |
 | `backend/` | Event pipeline, driver selection, alerts, routing, API | S4PT-29 Backend | Python, FastAPI, PostgreSQL/PostGIS |
 | `mobile-app/` | Driver mobile application | S4PT-30 Mobile App | Flutter |
 | `dashboard/` | Web dashboard for traffic operators | S4PT-31 Operator Dashboard | React |
 | `data-infra/` | Dataset scripts, evaluation, deployment, CI | S4PT-32 Data & Infrastructure | Docker Compose |
 | `contracts/` | Shared API and event schemas used by more than one sub-system | – | OpenAPI / JSON Schema |
-| `docs/` | Technical notes and diagrams that belong with the code | – | Markdown |
+| `docs/` | Technical notes and diagrams that belong with the code; requirements mirrored from Confluence (`docs/requirements/`) | – | Markdown |
 
 \*Technologies are the current plan and may change after a decision in a technical
 meeting (see Statement of Work > Scope of Work > Technology note).
@@ -42,7 +43,8 @@ in a local `.env` file that is never committed (copy `.env.example`).
    Jira.
 4. Open a Pull Request to `main` using the PR template. At least one approving review is
    required; nobody pushes directly to `main`.
-5. After the review the author merges the PR; the branch is kept after the merge.
+5. After the review the team leader of the current sprint merges the PR (advisor's rule);
+   the branch is kept after the merge.
 
 ## Getting started
 
@@ -69,6 +71,7 @@ backend over HTTPS. In development every service is also published on its own po
 | Backend (FastAPI) | http://localhost:8000 | http://localhost:8000/health, API docs at `/docs` |
 | Vision service | http://localhost:8001 | http://localhost:8001/health |
 | Dashboard (React) | http://localhost:8080 | http://localhost:8080/health |
+| Camera replay (optional) | http://localhost:8002 | http://localhost:8002/health, started with `--profile replay` (see below) |
 | PostgreSQL/PostGIS | `localhost:5432` | user, password and database `atlas`; this machine only |
 | Redis | `localhost:6379` | this machine only |
 
@@ -107,6 +110,11 @@ this is the demo setup; add `-f compose.override.yaml` for the development ports
 docker compose -f compose.yaml -f compose.gpu.yaml up --build
 ```
 
+**Camera replay.** To test and demo without the third-party streams, the optional
+`camera-replay` service serves recorded, blurred clips as MJPEG cameras. The clips stay
+outside Git. Start it with `docker compose --profile replay up --build camera-replay`; see
+`camera-replay/README.md` for adding clips and using the cameras in the vision service.
+
 **Mobile app.** The Flutter app is not part of Docker Compose; it runs on a phone or an
 emulator. See `mobile-app/README.md`.
 
@@ -122,10 +130,12 @@ workflow or to `ruff.toml` checks everything.
 | --- | --- | --- |
 | Backend | `backend/` | `ruff check`, `ruff format --check`, `pytest` (Python 3.15.2 image) |
 | Vision service | `vision-service/` | `ruff check`, `ruff format --check`, `pytest tests` (Python 3.15.2 image); the training tools in `vision-service/training/` are not checked, they have their own environment (see its README) |
+| Camera replay | `camera-replay/` | `ruff check`, `ruff format --check`, `pytest tests` (Python 3.15.2 image) |
 | Contracts | `contracts/` | `ruff`, schema and example tests (`pytest contracts`) |
 | Dashboard | `dashboard/` | `npm run lint` (ESLint), `npm run build` |
 | Mobile app | `mobile-app/` | `flutter analyze`, `flutter test` (Flutter 3.50.0) |
-| Docker Compose | Compose files, `.env.example`, Dockerfiles, lock files | `docker compose config` (also with `compose.gpu.yaml`), then `docker compose up --wait` and the three `/health` endpoints |
+| Docker Compose | Compose files, `.env.example`, Dockerfiles, lock files | `docker compose config` (also with `compose.gpu.yaml`), then `docker compose --profile replay up --wait` and the four `/health` endpoints |
+| Requirements | always | `ruff` and `pytest` for `scripts/`, then `python scripts/check_requirements.py` (source files, generated views, `Implements:` / `Tests:` notes; see `docs/requirements/README.md`) |
 | CI result | always | Fails if any job above failed or was cancelled; skipped jobs count as passed |
 
 **Branch protection.** Only **CI result** has to be set as a required status check for
@@ -141,9 +151,14 @@ approving review, a Pull Request with a failing lint or test cannot be merged.
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check . && python -m pytest tests -q
 
+# Camera replay: the same commands in camera-replay/ (pip install -r requirements.txt -r requirements-dev.txt)
+
 # Contracts (in the repository root)
 pip install -r contracts/requirements.txt ruff==0.17.6
 ruff check contracts && python -m pytest contracts -q
+
+# Requirements check (in the repository root, Python 3 standard library only)
+python scripts/check_requirements.py
 
 # Dashboard
 cd dashboard && npm ci && npm run lint && npm run build
@@ -162,7 +177,7 @@ lock files and Docker image tags, and changed only through a reviewed Pull Reque
 
 | Component | Version | Pinned in |
 | --- | --- | --- |
-| Python | 3.15.2 | `backend/Dockerfile`, `vision-service/Dockerfile` |
+| Python | 3.15.2 | `backend/Dockerfile`, `vision-service/Dockerfile`, `camera-replay/Dockerfile` |
 | FastAPI / Uvicorn | 0.162.5 / 0.54.0 | `requirements.in`, lock file `requirements.txt` |
 | PostgreSQL / PostGIS | 18 / 3.7 | `compose.yaml` (`postgis/postgis:18-3.7-alpine`) |
 | Redis | 8.10.3 | `compose.yaml` |
@@ -185,13 +200,29 @@ lock files and Docker image tags, and changed only through a reviewed Pull Reque
     sh -c "pip install -q -r requirements.in && pip freeze > requirements.txt"
   ```
 
-  (use `vision-service` instead of `backend` for the vision service). The test and lint
+  (use `vision-service` or `camera-replay` instead of `backend` for those services). The test and lint
   tools are in `requirements-dev.in`; regenerate `requirements-dev.txt` the same way with
   `pip install -q -r requirements.txt -r requirements-dev.in && pip freeze > requirements-dev.txt`.
 - **Dashboard:** `npm install <package>@<version>` in `dashboard/` and commit
   `package.json` together with `package-lock.json`.
 - **Base images:** change the tag in the Dockerfile or `compose.yaml` and update the table
   above in the same Pull Request.
+
+## License
+
+ATLAS is licensed under the GNU Affero General Public License, version 3 or later
+(SPDX: `AGPL-3.0-or-later`); the full text is in [LICENSE](LICENSE). The vision service
+uses Ultralytics YOLO11, which is AGPL-3.0, so the whole repository uses the same licence
+(technical decision of 01.12.2026, S4PT-60).
+
+AGPL-3.0 also covers software that is only used over a network: anyone who runs a changed
+version of ATLAS as a service must offer its source code to the users. For this reason
+the dashboard and the driver app get a "Source code" link to this repository
+(S4PT-66, S4PT-65).
+
+The licences of the third-party models, datasets, data sources and libraries are listed
+in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Model weights, datasets and recorded
+footage are not part of the repository and are not covered by its licence.
 
 ## Team
 
