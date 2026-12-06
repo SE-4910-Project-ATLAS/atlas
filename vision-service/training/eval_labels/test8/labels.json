@@ -1,0 +1,206 @@
+{
+ "_rule": "Clip-level test labels for test8, checked by eye on frames every 2 s (06.12.2026), before any model was run on these videos. Collected to check, once, the fix for false alarms chosen on dev3; same rule as test3: positive: seconds in which a physical ambulance (white with red strips, or the older 112 livery; private ambulances included) is visible; ignore: seconds where it is unclear (too far, behind trees or a crowd, a beacon only, a close-up of part of the roof), not scored. Videos are the first 10 minutes of each source and come mostly from motorbike, scooter and car cameras (day and night, rain, police checks, beacon cars, school minibuses with chevrons; four local-news clips). Excluded: videos where the ambulance cannot be told apart, and videos that share footage with a training, development or other held-out video (leakage check). Never used for training or for choosing any setting. Sampling every 2 s can miss a short appearance; any alarm outside a positive interval is checked by eye before it counts as false.",
+ "videos": {
+  "iu9fAFJFzio": {
+   "type": "motorbike behind a 112 ambulance in traffic, Istanbul, day",
+   "positive": [
+    [
+     0,
+     57
+    ]
+   ],
+   "ignore": []
+  },
+  "rOOWaczdrwk": {
+   "type": "car behind a 112 ambulance on a motorway, local news (blurred side bars)",
+   "positive": [
+    [
+     4,
+     50
+    ],
+    [
+     54,
+     59
+    ]
+   ],
+   "ignore": [
+    [
+     50,
+     54
+    ]
+   ]
+  },
+  "onZ0_f9GvFE": {
+   "type": "local news on illegal beacons: beacon cars, police checks; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "L4WwsFGU904": {
+   "type": "local news, phone footage of men blocking an ambulance, partly from inside it; police",
+   "positive": [],
+   "ignore": [
+    [
+     16,
+     18
+    ],
+    [
+     52,
+     54
+    ]
+   ]
+  },
+  "XGY6WXhu8r0": {
+   "type": "local news, traffic-police check on a motorway: police cars (one with a red 112 sticker), buses, vans; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "3--XqgVN8lM": {
+   "type": "street, day, small town: festive convoy of gendarmerie and police cars, then a 112 ambulance and a fire engine",
+   "positive": [
+    [
+     68,
+     77
+    ]
+   ],
+   "ignore": [
+    [
+     64,
+     68
+    ]
+   ]
+  },
+  "aTi-UUX-VlE": {
+   "type": "dashcam, Istanbul night to dawn, Bosphorus bridge: school minibuses with chevrons, taxis; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "qILrkzh_SjI": {
+   "type": "dashcam, Istanbul storm at night: rain, lightning, glare, a pink lit billboard; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "ylor4DZqW7k": {
+   "type": "motorbike POV, Antalya (07 plates), day: an ambulance passes close and drives ahead, then off-road cat scenes",
+   "positive": [
+    [
+     84,
+     90
+    ]
+   ],
+   "ignore": [
+    [
+     82,
+     84
+    ],
+    [
+     90,
+     92
+    ]
+   ]
+  },
+  "6yTM74R4gFg": {
+   "type": "motorbike POV, rainy night, Turkey: petrol station, wet roads, blue LED on the bike, cow-print truck; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "leWDgLJoiz0": {
+   "type": "dashcam of an ambulance crew channel, Istanbul, day: own vehicle not in view, traffic, school minibuses with chevrons, title card with the word AMBULANS; no ambulance in view",
+   "positive": [],
+   "ignore": []
+  },
+  "TUQlqcnyovE": {
+   "type": "helmet camera at a motorbike crash on a motorway, Istanbul, dusk (faces blurred by the uploader): crowd, police, an ambulance passes by briefly",
+   "positive": [
+    [
+     232,
+     235
+    ]
+   ],
+   "ignore": [
+    [
+     230,
+     232
+    ],
+    [
+     235,
+     237
+    ]
+   ]
+  },
+  "EF_vPED694g": {
+   "type": "motorbike POV, Istanbul motorway at night, heavy traffic: white vans, school minibuses with chevrons, a red van; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "fDxGL5gyrXs": {
+   "type": "scooter POV, Istanbul city at night: follows a 112 ambulance with blue beacons through traffic; later an overexposed van ahead",
+   "positive": [
+    [
+     290,
+     333
+    ]
+   ],
+   "ignore": [
+    [
+     286,
+     290
+    ],
+    [
+     333,
+     336
+    ],
+    [
+     542,
+     549
+    ]
+   ]
+  },
+  "cCq4-IueOWI": {
+   "type": "motorbike POV, city motorway, day, dense traffic: many white vans and minibuses, one with red round graphics; no ambulance",
+   "positive": [],
+   "ignore": []
+  },
+  "e0rdnRfQdco": {
+   "type": "scooter POV, vertical phone video (letterboxed), Istanbul motorway, dusk: an ambulance at an accident scene, later a 112 ambulance drives up behind and passes",
+   "positive": [
+    [
+     110,
+     113
+    ],
+    [
+     120,
+     121
+    ],
+    [
+     392,
+     412
+    ]
+   ],
+   "ignore": [
+    [
+     108,
+     110
+    ],
+    [
+     113,
+     120
+    ],
+    [
+     121,
+     124
+    ],
+    [
+     384,
+     392
+    ],
+    [
+     412,
+     414
+    ]
+   ]
+  }
+ },
+ "_excluded": {
+  "1ayCaiojuJY": "filmed from the rider's seat of a 112 motorcycle ambulance; its own livery is in view the whole time, so no clean positive or negative seconds"
+ }
+}
