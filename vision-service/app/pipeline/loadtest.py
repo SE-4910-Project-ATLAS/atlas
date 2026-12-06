@@ -46,6 +46,7 @@ class Sample:
     gpu_percent: float | None
     gpu_mb: float | None
     gpu_total_mb: float | None
+    ended: tuple[str, ...] = ()  # cameras whose thread had already finished at this time
 
 
 @dataclass(frozen=True)
@@ -148,6 +149,7 @@ def run_load_test(
                     gpu_percent=gpu[0] if gpu else None,
                     gpu_mb=gpu[1] if gpu else None,
                     gpu_total_mb=gpu[2] if gpu else None,
+                    ended=tuple(runner.ended),
                 )
             )
             print(
@@ -237,7 +239,8 @@ def main(argv: list[str] | None = None) -> int:
 
     runner = PipelineRunner(cameras, make_pipeline, MemorySink())
     samples = run_load_test(runner, args.duration, warmup=args.warmup)
-    ended_early = runner.ended
+    # Read from the last sample: after the run every thread has been stopped and has ended.
+    ended_early = list(samples[-1].ended) if samples else []
     if args.csv:
         write_csv(args.csv, samples)
     print()

@@ -1,7 +1,9 @@
+from types import SimpleNamespace
+
 import pytest
 
 from app.ingest.models import CameraConfig, SourceType
-from app.pipeline.loadtest import Sample, report, spread, summarise, write_csv
+from app.pipeline.loadtest import Sample, report, run_load_test, spread, summarise, write_csv
 
 
 def sample(t, a, b, cpu=50.0, ram=1000.0, gpu=60.0, gpu_mb=3000.0):
@@ -78,3 +80,29 @@ def test_csv(tmp_path):
     header, first = path.read_text(encoding="utf-8").splitlines()[:2]
     assert header == "t_s,cpu_percent,ram_mb,gpu_percent,gpu_mb,gpu_total_mb,cam-a,cam-b"
     assert first.startswith("5,50.0,1000.0,60.0,3000.0,8188.0,25,20")
+
+
+class FakeRunner:
+    """Like PipelineRunner: after stop() every camera has ended."""
+
+    def __init__(self):
+        self.stopped = False
+        self.stats = [SimpleNamespace(camera_id="cam-a", frames_processed=3)]
+
+    @property
+    def ended(self):
+        return ["cam-a"] if self.stopped else []
+
+    def start(self):
+        pass
+
+    def stop(self):
+        self.stopped = True
+
+    def wait(self, timeout=None):
+        return True
+
+
+def test_streams_that_ran_to_the_end_are_not_reported_as_ended_early():
+    samples = run_load_test(FakeRunner(), duration=0.05, interval=0.01)
+    assert samples and all(s.ended == () for s in samples)
