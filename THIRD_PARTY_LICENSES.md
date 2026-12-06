@@ -40,6 +40,7 @@ only weights trained on openly licensed data.
 | Turkish traffic and news videos (YouTube) | training crops, tests | Standard YouTube licence | Local use only; never committed or published; models trained on them are not published |
 | Traffic camera streams (İZUM İzmir, İBB İstanbul) | live input, recordings | Third-party streams; terms of use not verified | Not part of the repository and not redistributed. Stream addresses are never committed. |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) road network (Overpass API) | road network of the pilot area, warning zone (S4PT-63) | ODbL 1.0 | Imported into the database, not committed. Show the attribution "© OpenStreetMap contributors" wherever map data is shown (dashboard map: S4PT-66). |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) map tiles (`tile.openstreetmap.org`) | background of the dashboard camera map (S4PT-66) | Map data ODbL 1.0; tiles used under the [OSMF Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) | Loaded by the operator's browser, not stored. The map shows "© OpenStreetMap contributors". The policy allows normal interactive viewing (a valid Referer is required, so do not set a strict Referrer-Policy); heavy use can be blocked and needs another tile server. |
 | Recorded test footage (S4PT-51) | tests, camera replay (S4PT-64) | Our own blurred recordings of the camera streams | Not part of the repository and not published; stored outside Git and deleted after 30 days (`data-infra/README.md`) |
 
 ## Main libraries
@@ -55,8 +56,10 @@ only weights trained on openly licensed data.
 | jsonschema, referencing | `contracts/` tests, backend (message validation, S4PT-62) | MIT |
 | redis (redis-py) | backend (event consumer, S4PT-62) | MIT |
 | psycopg 3 (`psycopg[binary]`) | backend | LGPL-3.0-only; the binary package bundles libpq (PostgreSQL License) |
+| PyJWT | backend (dashboard login token, S4PT-66) | MIT |
 | PyTorch | `vision-service/training/` | BSD-3-Clause |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
+| Leaflet | dashboard (camera map, S4PT-66) | BSD-2-Clause |
 | Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |
 
 The full list of packages and their exact versions is in the lock files of each

@@ -43,6 +43,9 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-atlas}:${POSTGRES_PASSWORD:-atlas}@db:5432/${POSTGRES_DB:-atlas}
       REDIS_URL: redis://redis:6379/0
+      # Dashboard login (S4PT-66): empty means a random secret per start (development only).
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_TTL_S: ${JWT_TTL_S:-28800}
       ROUTING_API_KEY: ${ROUTING_API_KEY:-}
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
     depends_on:

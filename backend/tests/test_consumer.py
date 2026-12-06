@@ -16,7 +16,7 @@ import redis
 from redis.asyncio import Redis
 
 from app import consumer as consumer_module
-from app import events
+from app import events, live
 from app.consumer import GROUP, STREAMS, Consumer
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "contracts" / "examples"
@@ -100,6 +100,32 @@ def test_camera_status_message_updates_the_camera(redis_url, streams, committed_
         "SELECT status FROM camera_status WHERE camera_id = 'izum-002'"
     ).fetchone()
     assert row == ("offline",)
+
+
+# Tests: FR-35 rev 1
+def test_a_newer_camera_status_is_sent_to_the_dashboards(redis_url, streams, committed_db) -> None:
+    """S4PT-66: the consumer hands a stored status to the open /ws/operator connections."""
+    now = datetime.now(UTC)
+    status = {"schema_version": 1, "camera_id": "izum-002", "status": "offline", "ts": iso(now)}
+    add(streams, events.CAMERA_STATUS_STREAM, status)
+    older = status | {"status": "online", "ts": iso(now - timedelta(seconds=3))}
+    add(streams, events.CAMERA_STATUS_STREAM, older)
+    received = []
+
+    async def steps(consumer: Consumer) -> None:
+        subscription = live.hub.subscribe()
+        try:
+            await consumer.read_new()
+            await asyncio.sleep(0)  # let the hub's call_soon_threadsafe callbacks run
+            while not subscription.queue.empty():
+                received.append(subscription.queue.get_nowait())
+        finally:
+            live.hub.unsubscribe(subscription)
+
+    run(redis_url, steps)
+
+    # Only the stored (newer) status; the older one is ignored and not sent.
+    assert received == [live.camera_status_message("izum-002", "offline", status["ts"])]
 
 
 def test_unacknowledged_event_is_processed_after_a_restart(

@@ -19,6 +19,7 @@ psycopg-binary==3.3.9
 pydantic==2.14.3
 pydantic_core==2.50.4
 Pygments==2.21.0
+PyJWT==2.15.0
 pytest==9.2.0
 redis==8.2.0
 referencing==0.37.0

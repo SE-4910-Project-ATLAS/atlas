@@ -31,7 +31,7 @@ import psycopg
 from redis import exceptions as redis_errors
 from redis.asyncio import Redis
 
-from app import events
+from app import events, live
 from app.db import connect
 
 log = logging.getLogger("atlas.consumer")
@@ -132,6 +132,13 @@ class Consumer:
                     self._last_try = time.monotonic()  # retry retry_pending_s from now
                     self._count("error")
                     return "error"
+                if outcome == "camera status stored":
+                    # Live update for the dashboards (S4PT-66, FR-35); only a newer status.
+                    live.hub.publish(
+                        live.camera_status_message(
+                            message["camera_id"], message["status"], message["ts"]
+                        )
+                    )
         await self.redis.xack(stream, GROUP, entry_id)
         self._count(outcome)
         log.info("%s %s: %s", stream, entry_id, outcome)
