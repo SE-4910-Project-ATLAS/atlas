@@ -13,6 +13,8 @@ Model choice and licences: Confluence note "Recorded Test Footage (S4PT-51)".
 """
 
 import hashlib
+import logging
+import threading
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -124,6 +126,53 @@ def onnx_providers(device: str, available: Sequence[str] | None = None) -> list[
     return [CUDA, CPU]
 
 
+LIBRARY_LOGGER = "open_image_models"
+SWALLOWED = "error occurred during model inference"
+
+
+class InferenceError(RuntimeError):
+    """A detector failed on a frame, so the frame cannot be blurred."""
+
+
+class _SwallowedErrors(logging.Handler):
+    """Keeps the inference errors that open-image-models logs instead of raising.
+
+    On an error (for example a CUDA failure) the library logs a warning and returns no
+    boxes, which looks like a frame without people or plates: the frame would be written
+    unblurred. The recording of 06.12.2026 kept writing such frames for an hour.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self._local = threading.local()
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if SWALLOWED in record.getMessage():
+            errors = getattr(self._local, "errors", None)
+            if errors is not None:
+                errors.append(record.getMessage())
+
+    def run(self, predict: Callable[[], Any]) -> Any:
+        self._local.errors = []
+        try:
+            result = predict()
+            errors = self._local.errors
+        finally:
+            self._local.errors = None
+        if errors:
+            raise InferenceError(errors[0])
+        return result
+
+
+_SWALLOWED_ERRORS = _SwallowedErrors()
+logging.getLogger(LIBRARY_LOGGER).addHandler(_SWALLOWED_ERRORS)
+
+
+def predict_or_raise(predict: Callable[[], Any]) -> Any:
+    """Run `predict`; raise InferenceError if open-image-models logged an inference error."""
+    return _SWALLOWED_ERRORS.run(predict)
+
+
 class OnnxDetector:
     """A detector of open-image-models running a pinned local model file."""
 
@@ -156,7 +205,8 @@ class OnnxDetector:
         return self._detector.model.get_providers()[0]
 
     def detect(self, image: np.ndarray) -> list[Box]:
-        return boxes_from_results(self._detector.predict(image), self._label)
+        results = predict_or_raise(lambda: self._detector.predict(image))
+        return boxes_from_results(results, self._label)
 
 
 def person_detector(

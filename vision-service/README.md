@@ -116,6 +116,10 @@ python -m app.recording.record --config cameras.local.toml --camera ibb-002 --du
   01.12.2026), so every frame up to `--fps` is blurred and written. The sidecar names the
   provider that ran (`models.onnx_provider`); `cuda` stops at the start if the GPU cannot
   be used, instead of falling back to the CPU without notice.
+- If a detector fails on a frame (for example a CUDA error), the recording **stops**: the
+  frame is not written, the open clip is closed, and the error is in the log. The detector
+  library only logs such errors and reports "no boxes", which would write the frame
+  unblurred; on 06.12.2026 this happened for an hour on both İBB cameras before the fix.
 
 **GPU environment (optional).** A second environment with `onnxruntime-gpu`; the CUDA and
 cuDNN libraries come as pip packages (about 3 GB), no separate CUDA install is needed:

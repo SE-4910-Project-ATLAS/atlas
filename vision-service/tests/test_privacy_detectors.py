@@ -1,10 +1,18 @@
 import hashlib
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
-from app.privacy.detectors import ModelFile, boxes_from_results, ensure_model, onnx_providers
+from app.privacy.detectors import (
+    InferenceError,
+    ModelFile,
+    boxes_from_results,
+    ensure_model,
+    onnx_providers,
+    predict_or_raise,
+)
 
 URL = "https://example.invalid/m.onnx"
 
@@ -113,3 +121,36 @@ def test_cuda_device_without_cuda_fails_early() -> None:
 def test_unknown_device_is_rejected() -> None:
     with pytest.raises(ValueError, match="device"):
         onnx_providers("gpu")
+
+
+LIBRARY_MODULE = "open_image_models.detection.core.yolo_v9.inference"
+
+
+def test_a_swallowed_inference_error_is_raised() -> None:
+    def predict():
+        logging.getLogger(LIBRARY_MODULE).warning(
+            "An error occurred during model inference: %s", "CUDA failure 700"
+        )
+        return []  # what the library returns: no boxes, as if the frame had none
+
+    with pytest.raises(InferenceError, match="CUDA failure 700"):
+        predict_or_raise(predict)
+
+
+def test_a_normal_prediction_passes_and_later_calls_start_clean() -> None:
+    def failing():
+        logging.getLogger(LIBRARY_MODULE).warning("An error occurred during model inference: x")
+        return []
+
+    with pytest.raises(InferenceError):
+        predict_or_raise(failing)
+
+    assert predict_or_raise(lambda: ["box"]) == ["box"]
+
+
+def test_other_library_warnings_do_not_stop_the_recording() -> None:
+    def predict():
+        logging.getLogger(LIBRARY_MODULE).warning("Model input size differs")
+        return ["box"]
+
+    assert predict_or_raise(predict) == ["box"]
