@@ -50,6 +50,7 @@ router = APIRouter()
 AUTH_TIMEOUT_S = 5.0  # I6 `auth`, as on /ws/operator
 UNAUTHORIZED = 4001  # WebSocket close code for a missing, invalid or expired token
 POLICY_VIOLATION = 1008  # too many invalid messages
+INTERNAL_ERROR = 1011  # a position could not be stored (database down); the app reconnects
 MAX_INVALID_MESSAGES = 20
 MAX_MESSAGE_LENGTH = 8192  # an I6 message is a few hundred bytes
 MAX_POSITION_AGE = timedelta(seconds=60)
@@ -93,9 +94,16 @@ def parse(text: str | bytes | None) -> dict | None:
         return None
     try:
         data = json.loads(text, parse_constant=_refuse_constant)
-    except ValueError, UnicodeDecodeError:
+    except ValueError, RecursionError:  # also bad UTF-8; RecursionError: deep nesting
         return None
-    return data if events.validators()[I6_SCHEMA].is_valid(data) else None
+    if not events.validators()[I6_SCHEMA].is_valid(data):
+        return None
+    if "ts" in data:
+        try:  # the schema pattern also lets through dates like 2026-02-30
+            datetime.fromisoformat(data["ts"])
+        except ValueError:
+            return None
+    return data
 
 
 def _refuse_constant(name: str) -> None:
@@ -228,11 +236,7 @@ async def _serve(websocket: WebSocket, driver_id: str, expires: datetime) -> Non
                             log.info("driver %s sent too many invalid messages", driver_id)
                             await _close(websocket, POLICY_VIOLATION, "Too many invalid messages")
                             break
-                    elif message["msg"] == "position":
-                        await anyio.to_thread.run_sync(store_position, driver_id, message)
-                    else:  # driving_mode_off
-                        await anyio.to_thread.run_sync(forget_position, driver_id)
-                        await _close(websocket, 1000, "Driving Mode ended")
+                    elif not await _handle(websocket, driver_id, message):
                         break
             group.cancel_scope.cancel()
 
@@ -243,6 +247,21 @@ async def _serve(websocket: WebSocket, driver_id: str, expires: datetime) -> Non
 
         group.start_soon(receive)
         group.start_soon(expire)
+
+
+async def _handle(websocket: WebSocket, driver_id: str, message: dict) -> bool:
+    """Store or forget the position; False when the socket was closed."""
+    try:
+        if message["msg"] == "position":
+            await anyio.to_thread.run_sync(store_position, driver_id, message)
+            return True
+        await anyio.to_thread.run_sync(forget_position, driver_id)  # driving_mode_off
+    except Exception as error:  # noqa: BLE001 - only the type is logged, never the message
+        log.error("driver %s: database error %s", driver_id, type(error).__name__)
+        await _close(websocket, INTERNAL_ERROR, "Try again later")
+        return False
+    await _close(websocket, 1000, "Driving Mode ended")
+    return False
 
 
 async def _close(websocket: WebSocket, code: int, reason: str) -> None:

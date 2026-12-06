@@ -1,4 +1,6 @@
 // Tests: FR-29 rev 1, NFR-17 rev 1
+import 'dart:async';
+
 import 'package:atlas_mobile/driver/registration.dart';
 import 'package:atlas_mobile/driving/driving_mode_controller.dart';
 import 'package:fake_async/fake_async.dart';
@@ -20,6 +22,16 @@ class Harness {
     interval: const Duration(seconds: 5),
   );
 
+  /// The GPS reports a new fix every second, as on the road.
+  void driving(FakeAsync time) {
+    var n = 0;
+    location.emit(fix(38.40, 27.10));
+    Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!location.listening) return t.cancel();
+      location.emit(fix(38.40 + ++n / 10000, 27.10));
+    });
+  }
+
   List<Map<String, Object?>> get positions => [
     for (final c in connector.connections)
       ...c.sent.where((m) => m['msg'] == 'position'),
@@ -32,7 +44,7 @@ void main() {
       final h = Harness();
       h.controller.start();
       time.flushMicrotasks();
-      h.location.emit(fix(38.40, 27.10));
+      h.driving(time);
 
       time.elapse(const Duration(seconds: 25));
 
@@ -43,7 +55,7 @@ void main() {
         'token': 'a.b.token1',
       });
       expect(h.positions, hasLength(5));
-      expect(h.positions.first['lat'], 38.40);
+      expect(h.positions.first['lat'] as double, closeTo(38.40, 0.01));
       expect(h.controller.state, DrivingState.connected);
       expect(h.controller.lastSent, isNotNull);
     });
@@ -215,6 +227,56 @@ void main() {
 
       expect(h.registrar.registrations, 1);
       expect(h.store.token, 'a.b.token1');
+    });
+  });
+
+  test('a socket the server closes at once is retried with growing waits', () {
+    fakeAsync((time) {
+      final h = Harness();
+      h.connector.dropAtOnce = true;
+      h.controller.start();
+      time.flushMicrotasks();
+
+      final attemptsAt = <int>[];
+      for (var s = 1; s <= 7; s++) {
+        time.elapse(const Duration(seconds: 1));
+        attemptsAt.add(h.connector.attempts);
+      }
+
+      expect(attemptsAt, [2, 2, 3, 3, 3, 3, 4]); // 1, 3, 7 s: not every second
+    });
+  });
+
+  test('stop while a refused token is being removed stays off', () {
+    fakeAsync((time) {
+      final h = Harness();
+      h.controller.start();
+      time.flushMicrotasks();
+      final gate = h.store.clearGate = Completer<void>();
+
+      h.connector.last.drop(4001);
+      time.flushMicrotasks();
+      h.controller.stop();
+      time.flushMicrotasks();
+      gate.complete();
+      time.elapse(const Duration(seconds: 60));
+
+      expect(h.controller.state, DrivingState.off);
+      expect(h.controller.isOn, isFalse);
+      expect(h.connector.attempts, 1);
+    });
+  });
+
+  test('an old fix is not sent again and again', () {
+    fakeAsync((time) {
+      final h = Harness();
+      h.controller.start();
+      time.flushMicrotasks();
+      h.location.emit(fix(38.40, 27.10)); // then no fix (tunnel)
+
+      time.elapse(const Duration(seconds: 30));
+
+      expect(h.positions, hasLength(2)); // at 5 s and 10 s, not later
     });
   });
 }

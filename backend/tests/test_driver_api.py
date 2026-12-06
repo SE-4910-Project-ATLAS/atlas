@@ -215,6 +215,9 @@ INVALID_POSITIONS = [
     json.dumps(position()).replace(str(LON), "Infinity"),
     json.dumps(auth_message("a.b.c")),  # a second auth
     "not json",
+    json.dumps(position(ts="2026-02-30T00:00:00Z")),  # matches the pattern, not a date
+    json.dumps(position(ts="2026-11-26T25:61:00Z")),
+    "[" * 3000 + "]" * 3000,  # deeper than json.loads can go
 ]
 
 
@@ -300,7 +303,7 @@ def test_post_location_with_an_operator_token_is_401(api_db: psycopg.Connection)
     assert post_location(position(), token).status_code == 401
 
 
-@pytest.mark.parametrize("body", INVALID_POSITIONS[:3] + INVALID_POSITIONS[4:])
+@pytest.mark.parametrize("body", INVALID_POSITIONS[:3] + INVALID_POSITIONS[4:], ids=range(10))
 def test_post_location_with_an_invalid_body_is_422(api_db, body: str) -> None:
     driver = register()
 
@@ -337,3 +340,21 @@ def test_coordinates_never_appear_in_logs(api_db, caplog: pytest.LogCaptureFixtu
     for text in (caplog.text, invalid.text):
         assert str(LAT) not in text
         assert str(LON) not in text
+
+
+def test_a_database_error_closes_the_socket_cleanly(api_db, monkeypatch, caplog) -> None:
+    driver = register()
+
+    def broken(*args, **kwargs):
+        raise psycopg.OperationalError("database is down")
+
+    monkeypatch.setattr(driver_api.zone, "save_position", broken)
+
+    with caplog.at_level(logging.DEBUG):
+        with client.websocket_connect("/ws/driver") as ws:
+            ws.send_json(auth_message(driver["token"]))
+            ws.send_json(position())
+            assert_closed(ws, driver_api.INTERNAL_ERROR)
+
+    assert str(LAT) not in caplog.text
+    assert str(LON) not in caplog.text

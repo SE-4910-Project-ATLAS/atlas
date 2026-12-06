@@ -48,6 +48,9 @@ class FakeConnection implements DriverConnection {
 
 class FakeConnector implements DriverConnector {
   bool failing = false;
+
+  /// The server accepts the socket and closes it at once (e.g. its database is down).
+  bool dropAtOnce = false;
   final connections = <FakeConnection>[];
   int attempts = 0;
 
@@ -59,6 +62,7 @@ class FakeConnector implements DriverConnector {
     if (failing) throw const SocketUnavailable('no network');
     final connection = FakeConnection();
     connections.add(connection);
+    if (dropAtOnce) Future.microtask(() => connection.drop(1011));
     return connection;
   }
 }
@@ -77,6 +81,9 @@ class FakePoster implements LocationPoster {
 class MemoryTokenStore implements TokenStore {
   String? token;
 
+  /// When set, clear() waits for it (secure storage is slow).
+  Completer<void>? clearGate;
+
   @override
   Future<String?> read() async => token;
 
@@ -84,7 +91,10 @@ class MemoryTokenStore implements TokenStore {
   Future<void> write(String value) async => token = value;
 
   @override
-  Future<void> clear() async => token = null;
+  Future<void> clear() async {
+    await clearGate?.future;
+    token = null;
+  }
 }
 
 class FakeRegistrar implements Registrar {

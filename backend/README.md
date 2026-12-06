@@ -154,13 +154,15 @@ the WebSocket `/ws/driver` (I6 on the System Architecture page, schema
 | Request | What it does |
 | --- | --- |
 | `POST /drivers` (no body) | Registers an installation of the app: `201 {"driver_id", "token", "expires_at"}`. There is no account and no name, phone number or e-mail (NFR-21). |
-| WebSocket `/ws/driver` | The first message must be the I6 `auth` with the driver token within 5 s, otherwise the socket is closed with `4001`. Then the app sends a `position` every 5 s in Driving Mode; `driving_mode_off` deletes the stored position and the socket is closed with `1000`. After 20 invalid messages the socket is closed with `1008`; when the token expires, with `4001`. The backend sends nothing on this socket yet (I7 alerts come later). |
+| WebSocket `/ws/driver` | The first message must be the I6 `auth` with the driver token within 5 s, otherwise the socket is closed with `4001`. Then the app sends a `position` every 5 s in Driving Mode; `driving_mode_off` deletes the stored position and the socket is closed with `1000`. After 20 invalid messages the socket is closed with `1008`; when the token expires, with `4001`; when a position cannot be stored (database down), with `1011`. The backend sends nothing on this socket yet (I7 alerts come later). |
 | `POST /location` with `Authorization: Bearer <driver token>` | One I6 `position` while the socket is down: `204`; `401` without a valid driver token; `422 {"detail": "invalid position"}` for an invalid body. |
 
 - **Only the latest position (FR-14).** Each position overwrites the previous one in
   `driver_positions`. The time stored is the backend's receive time, not the phone's, because
   the age rule of `zone.select_drivers` (`MAX_AGE_S`) uses the backend's clock. A position
-  whose `ts` is more than 60 s old is ignored.
+  whose `ts` is more than 60 s old is ignored; this compares the phone's clock with the
+  backend's, so a phone whose clock is more than 60 s slow has its positions ignored (open
+  point). The app itself sends a fix only while it is at most 10 s old by its own clock.
 - **Coordinates are never logged (NFR-21).** They travel only in message bodies, never in a
   URL; no log line and no error answer contains a message (FastAPI's usual 422 answer would
   echo the body, so `/location` answers with a fixed text). Caddy writes no access log

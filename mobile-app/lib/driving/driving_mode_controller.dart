@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../driver/registration.dart';
@@ -14,7 +15,9 @@ enum DrivingState { off, connecting, connected, reconnecting, noPermission }
 ///
 /// While on, the latest fix is sent every [interval] on /ws/driver. When the socket drops
 /// it is opened again after 1, 2, 4 … at most 30 s, and meanwhile the position goes by
-/// POST /location. Nothing is sent and the GPS is off while Driving Mode is off.
+/// POST /location. Nothing is sent and the GPS is off while Driving Mode is off. A fix is
+/// sent only while it is at most two intervals old (by the phone's own receive time), so a
+/// position from before a tunnel is not reported as current.
 // Implements: FR-29 rev 1, NFR-17 rev 1, NFR-21 rev 1
 class DrivingModeController extends ChangeNotifier {
   DrivingModeController({
@@ -24,7 +27,7 @@ class DrivingModeController extends ChangeNotifier {
     required this._registration,
     this.interval = const Duration(seconds: 5),
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? clock.now;
 
   static const unauthorized = 4001;
   static const firstRetry = Duration(seconds: 1);
@@ -50,8 +53,11 @@ class DrivingModeController extends ChangeNotifier {
 
   StreamSubscription<Fix>? _fixes;
   Fix? _latest;
+  DateTime? _latestAt; // when the app received _latest
   Timer? _ticker;
   Timer? _retry;
+  Timer?
+  _stable; // resets the backoff once a socket stayed open for one interval
   Duration _retryWait = firstRetry;
   DriverConnection? _connection;
   String? _token;
@@ -66,7 +72,10 @@ class DrivingModeController extends ChangeNotifier {
       return;
     }
     if (run != _run) return; // stopped while asking
-    _fixes = _location.fixes().listen((fix) => _latest = fix);
+    _fixes = _location.fixes().listen((fix) {
+      _latest = fix;
+      _latestAt = _now();
+    });
     _ticker = Timer.periodic(interval, (_) => _send());
     _retryWait = firstRetry;
     await _connect(run);
@@ -81,9 +90,11 @@ class DrivingModeController extends ChangeNotifier {
     _run++;
     _ticker?.cancel();
     _retry?.cancel();
+    _stable?.cancel();
     final fixes = _fixes;
     _fixes = null;
     _latest = null;
+    _latestAt = null;
     final connection = _connection;
     _connection = null;
     _setState(DrivingState.off);
@@ -108,7 +119,8 @@ class DrivingModeController extends ChangeNotifier {
       }
       connection.send({'schema_version': 1, 'msg': 'auth', 'token': token});
       _connection = connection;
-      _retryWait = firstRetry;
+      _stable?.cancel();
+      _stable = Timer(interval, () => _retryWait = firstRetry);
       _setState(DrivingState.connected);
       unawaited(
         connection.done.then((code) => _onClosed(run, connection, code)),
@@ -125,14 +137,17 @@ class DrivingModeController extends ChangeNotifier {
   ) async {
     if (run != _run || !identical(connection, _connection)) return;
     _connection = null;
+    _stable?.cancel(); // closed too soon: keep the backoff growing
     if (code == unauthorized) {
       _token = null;
       await _registration.invalidate();
+      if (run != _run) return; // stopped meanwhile
     }
     _scheduleRetry(run);
   }
 
   void _scheduleRetry(int run) {
+    if (run != _run) return;
     _setState(DrivingState.reconnecting);
     final wait = _retryWait;
     _retryWait = Duration(
@@ -146,7 +161,10 @@ class DrivingModeController extends ChangeNotifier {
 
   Future<void> _send() async {
     final fix = _latest;
-    if (fix == null) return;
+    final at = _latestAt;
+    if (fix == null || at == null) return;
+    // No new fix for two intervals (tunnel, GPS lost): send nothing.
+    if (_now().difference(at) > interval * 2) return;
     final message = fix.toMessage();
     final connection = _connection;
     if (connection != null) {
@@ -183,6 +201,7 @@ class DrivingModeController extends ChangeNotifier {
     _run++;
     _ticker?.cancel();
     _retry?.cancel();
+    _stable?.cancel();
     _fixes?.cancel();
     _connection?.close();
     super.dispose();
