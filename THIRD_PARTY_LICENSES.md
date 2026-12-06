@@ -64,6 +64,9 @@ only weights trained on openly licensed data.
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Leaflet | dashboard (camera map, S4PT-66) | BSD-2-Clause |
 | Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |
+| geolocator | mobile app (Driving Mode positions, S4PT-65) | MIT |
+| http, web_socket_channel, flutter_secure_storage | mobile app (I6 socket, POST /location, driver token, S4PT-65) | BSD-3-Clause |
+| fake_async | mobile app tests only (S4PT-65) | Apache-2.0 |
 
 The full list of packages and their exact versions is in the lock files of each
 sub-system (`requirements.txt`, `package-lock.json`, `pubspec.lock`).
