@@ -11,6 +11,7 @@ def processed(rate: RateController, stream_fps: float, start: float, end: float)
     return times
 
 
+# Tests: NFR-02 rev 1
 def test_base_rate_is_5_fps_on_a_25_fps_stream():
     taken = processed(RateController(PipelineSettings()), 25, 0, 10)
     assert 49 <= len(taken) <= 51

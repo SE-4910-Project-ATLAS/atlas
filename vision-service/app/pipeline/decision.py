@@ -18,6 +18,7 @@ class Confirmation:
     confidence: float  # mean p(ambulance) of the track so far
 
 
+# Implements: FR-06 rev 1
 class TrackDecider:
     """One per camera. `update` is called for every processed frame.
 

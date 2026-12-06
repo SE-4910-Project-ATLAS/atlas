@@ -14,6 +14,7 @@ from app.pipeline.settings import PipelineSettings
 logger = logging.getLogger(__name__)
 
 
+# Implements: FR-06 rev 1
 class CameraPipeline:
     """Needs its own tracker, because a tracker keeps the tracks of one camera."""
 

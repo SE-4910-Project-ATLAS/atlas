@@ -32,6 +32,7 @@ def pipeline_for(script, score, camera_id="izum-001") -> CameraPipeline:
     )
 
 
+# Tests: FR-06 rev 1
 def test_an_ambulance_track_gives_one_valid_event():
     pipeline = pipeline_for(lambda n: [vehicle(7)], lambda box: 0.92)
     events = run_clip(pipeline, 10)

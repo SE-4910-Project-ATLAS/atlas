@@ -31,6 +31,8 @@ def utc_text(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
 
 
+# Implements: FR-08 rev 1 (partly: the event has no beacon check yet, `beacon_confidence`,
+# `speed`, `direction` and `snapshot_id` are `null` until the later stages)
 def emergency_vehicle_event(
     *,
     camera_id: str,

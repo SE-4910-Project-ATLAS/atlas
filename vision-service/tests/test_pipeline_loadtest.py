@@ -17,6 +17,7 @@ SAMPLES = [
 ]
 
 
+# Tests: NFR-02 rev 1
 def test_rates_are_taken_after_the_warm_up():
     summary = summarise(SAMPLES, warmup=30)
     assert summary.fps == {"cam-a": 5.0, "cam-b": 5.0}

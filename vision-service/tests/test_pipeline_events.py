@@ -24,6 +24,7 @@ def make(**changes):
     return emergency_vehicle_event(**(values | changes))
 
 
+# Tests: FR-08 rev 1
 def test_the_event_is_valid_against_the_i2_schema():
     I2_VALIDATOR.validate(make())
 

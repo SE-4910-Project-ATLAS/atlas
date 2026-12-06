@@ -122,6 +122,7 @@ def spread(cameras: list[CameraConfig], streams: int) -> list[CameraConfig]:
     return chosen
 
 
+# Implements: NFR-02 rev 1
 def run_load_test(
     runner: PipelineRunner, duration: float, interval: float = 5.0, warmup: float = 30.0
 ) -> list[Sample]:

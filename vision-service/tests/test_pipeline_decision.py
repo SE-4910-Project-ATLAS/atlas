@@ -13,6 +13,7 @@ def run(decider: TrackDecider, track_id: int, scores: list[float], start: float 
     return confirmed
 
 
+# Tests: FR-06 rev 1
 def test_needs_five_frames():
     decider = TrackDecider(PipelineSettings())
     confirmed = run(decider, 1, [0.95] * 8)

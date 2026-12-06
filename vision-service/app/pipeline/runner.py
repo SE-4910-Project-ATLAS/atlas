@@ -29,6 +29,7 @@ class CameraStats:
         return self.frames_processed / self.seconds if self.seconds > 0 else 0.0
 
 
+# Implements: NFR-02 rev 1
 class PipelineRunner:
     def __init__(
         self,

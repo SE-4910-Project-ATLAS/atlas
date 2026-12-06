@@ -7,6 +7,7 @@ from app.pipeline.settings import PipelineSettings
 _TOLERANCE = 0.9
 
 
+# Implements: NFR-02 rev 1
 class RateController:
     """Decides which frames of a stream are processed.
 

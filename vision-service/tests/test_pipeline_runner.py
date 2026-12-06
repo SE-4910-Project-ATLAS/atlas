@@ -52,6 +52,7 @@ def camera(camera_id):
     return CameraConfig(camera_id, SourceType.FILE, "unused.mp4")
 
 
+# Tests: NFR-02 rev 1
 def test_events_of_several_cameras_reach_the_sink():
     ids = ["izum-001", "ibb-002", "izum-003"]
     frames = {c: [frame_at(i / 10, c) for i in range(100)] for c in ids}
