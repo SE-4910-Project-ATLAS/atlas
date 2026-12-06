@@ -47,8 +47,9 @@ one-stage ambulance detector finds 52. The miss is recognition, not detection, s
 final system classifies tracked vehicle crops and decides per track.
 
 ## 5. Final system
-COCO YOLO11s vehicles (960 px) → ByteTrack → crop classifier v5g (YOLO11s-cls, 224 px,
-trained with track-mined crops checked by eye) → track decision: mean p(ambulance) >= 0.7
+COCO YOLO11s vehicles (960 px) → ByteTrack → crop classifier v5o (YOLO11s-cls, 224 px,
+trained with track-mined crops checked by eye; Turkish ambulances only since 06.12.2026,
+see 6.4; v5g before, and Sections 6.1–6.3 and 7 are v5g) → track decision: mean p(ambulance) >= 0.7
 over >= 5 frames, at most one alarm per place in 30 min (a parked ambulance does not alarm
 again) → one alarm per track. Frames read at 5/s, 12.5/s for 3 s while a candidate is in
 view (NFR-02).
@@ -194,6 +195,27 @@ With test8, all held-out sets test2–test8, audited, v5g: recall **131/139 (94 
 (motorbike and dashcam views in dense traffic, night), and it lowers the precision
 estimate; the NFR-04 precision target (>= 90 %) is not met.
 
+### 6.4 Real Turkish city cameras and the Turkish-only classifier v5o (06.12.2026)
+v5g gave about 38 false alarms per hour on the daytime İBB recordings (2.26 h, two
+cameras), almost all on yellow taxis; a team member's run on 5.67 h of other Turkish
+street recordings gave 2–9 % precision. Cause: 1,884 of the 5,235 ambulance training
+crops came from foreign Roboflow sets (Polish, British, American, Indian ambulances, many
+yellow). The ambulance class is now Turkish only (RESEARCH.md).
+
+Camera ibb-s258, daytime, never used for training (every alarm looked at), and the
+track benches (Turkish videos):
+
+| Classifier | İBB s258 alarms | real | false | bench day: false / ambulance tracks | bench night |
+| --- | --- | --- | --- | --- | --- |
+| v5g | 20 | 3 | 17 | 0.011 / 0.750 | 0.009 / 0.625 |
+| v5n (yellow foreign removed, taxi negatives) | 3 | 3 | 0 | 0.021 / 0.625 | 0.003 / 0.635 |
+| **v5o (all foreign removed, taxi negatives)** | 3 | 3 | 0 | 0.021 / 0.625 | 0.006 / 0.490 |
+
+The three real alarms are two passages of a white Turkish ambulance. v5o was chosen
+because the project detects Turkish ambulances only; its cost is recall, most of all at
+night, where the foreign night set was most of the night ambulance data. Turkish night
+ambulance data is the next need. v5o on the held-out sets test2–test8: pending.
+
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
 which was never used for training or for choosing the rule:
@@ -225,8 +247,11 @@ threshold and the place memory.
   audited.
 - NFR-04 precision: 356/432 (82 %, 79–86 %), below 90 % (311/362, 86 %, without test8). False alarms are white or red
   vans and trucks, gendarmerie and police vans with beacons, signs, lights at night.
-- NFR-05: 0.4 false alarms per hour on the İzmir camera (target 0.125/h); 5 h is too
-  short to show the target, and the İBB recordings (Section 7) are not yet evaluated.
+- NFR-05: 0.4 false alarms per hour on the İzmir camera with v5g (target 0.125/h); on
+  the İBB cameras v5g was far worse (yellow taxis, about 38/h daytime). v5o: 0 false
+  alarms on the daytime clips of camera ibb-s258; too short to show the target.
+- Night recall dropped with v5o (bench 0.625 -> 0.490): Turkish night ambulance data is
+  needed.
 - Small ambulances (< ~64 px wide) are rarely recognised (2 of 24 on the test frames);
   the İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement).
 - Night scenes with strong glare: the vehicle detector sometimes gives no box.

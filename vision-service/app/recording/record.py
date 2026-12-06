@@ -11,7 +11,7 @@ Clips older than 30 days are deleted at the start of every recording, or with --
 Runs in the recording environment (requirements-recording.txt, Python 3.14).
 
 To stop after the first ambulances, add `--stop-after-ambulances 2
---ambulance-classifier <crops_v5g best.pt>`; this also needs the training environment
+--ambulance-classifier <crops_v5o best.pt>`; this also needs the training environment
 of vision-service/training (PyTorch, Ultralytics) and its vehicle detector weights.
 """
 
@@ -322,7 +322,7 @@ def main() -> None:
     parser.add_argument(
         "--ambulance-classifier",
         type=Path,
-        help="classifier weights of S4PT-52 (crops_v5g best.pt); needed to count ambulances",
+        help="classifier weights of S4PT-52 (crops_v5o best.pt); needed to count ambulances",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")

@@ -761,6 +761,37 @@ Speed (06.12.2026): `atlas_training.tracks --hw-decode` decodes the video on the
 frames differ by about 1.4 grey levels on average, so runs with it are not bit-equal to
 earlier ones. `--half` runs the detector and classifier in FP16. Both are off by default.
 
+## Real Turkish city cameras: yellow taxis, and foreign ambulances in the data (06.12.2026)
+
+v5g was run on the daytime İBB recordings (two cameras, 2.26 h). Almost every alarm was
+a yellow taxi: about 86 false spans (about 38 per hour) and about 3 real ones. A team
+member's run on 5.67 h of other Turkish street recordings agreed (precision 2–9 %,
+8.5–9.2 false alarms per hour; the examples shared were city buses). The YouTube held-out
+sets (Section 6 of RESULTS.md) did not show this, because they hold few yellow taxis.
+
+Cause: the ambulance class was 36 % Roboflow crops (1,884 of 5,235), and all three
+Roboflow sets are foreign: special_vehicles_small_ds is Polish (many yellow ambulances),
+emergency_vehicles_detection is mostly British (yellow-green chequered), and
+emergency_vehicles_night is mostly American and Indian. The classifier learned
+"yellow van = ambulance". Turkish emergency ambulances are white with red strips
+(section "Turkish regulation that affects the labels"), so this data teaches the wrong
+cue for this project.
+
+Decision: the ambulance class is Turkish only. Foreign ambulance crops are removed from
+training and validation; foreign "other" crops (cars, vans on foreign roads) are kept as
+negatives. Every new model is checked on real Turkish city cameras before the YouTube sets.
+
+- v5n: v5g minus the 85 yellow-livery ambulance crops, plus 590 yellow-taxi negatives
+  mined from camera ibb-s269. Partial fix (only the yellow ones removed).
+- v5o: all 1,884 foreign ambulance crops removed from training (and 263 from validation),
+  plus the same taxi negatives: 3,351 Turkish ambulance and 15,432 other crops.
+
+Both were tested on camera ibb-s258 (daytime, never used for training) and on the
+benches: on ibb-s258 both went from 17 false alarm spans (v5g) to 0, keeping the 3 real
+ones. Bench ambulance tracks dropped by day for both (0.750 -> 0.625) and for v5o at night
+(0.625 -> 0.490). v5o was chosen (Turkish only); the night gap needs Turkish night
+ambulance data, not foreign data.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
