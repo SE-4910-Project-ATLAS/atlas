@@ -24,6 +24,14 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ATLAS, Sürüş Modu açıkken konumunuzu yakındaki acil durum araçları için uyarı almanız amacıyla kullanır. Yalnızca son konumunuz saklanır.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Ekran kilitliyken de uyarı alabilmeniz için ATLAS, Sürüş Modu açıkken konumunuzu arka planda gönderir. Sürüş Modu kapanınca gönderim durur.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
