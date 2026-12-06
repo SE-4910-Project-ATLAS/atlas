@@ -14,6 +14,7 @@ datasets/
 recordings/
 /models/
 /vision-config/
+replay-clips/
 
 # Python caches created by running the tests and lint
 __pycache__/

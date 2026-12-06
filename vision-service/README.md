@@ -190,6 +190,12 @@ The types are `mjpeg` (İZUM streams), `hls` (İBB streams) and `file`. For `fil
 the path of a video file. The file is replayed at real-time speed like a live stream, and
 the reader stops when the file ends.
 
+### Replayed clips
+
+A recorded clip can be served as a live camera by the `camera-replay` service (S4PT-64):
+add it as a `type = "mjpeg"` camera (the entry is shown in `camera-replay/README.md`).
+The service has no special code for it.
+
 ### Frame timestamps
 
 The timestamp of a frame is the UTC time at which the service read it, not the time at

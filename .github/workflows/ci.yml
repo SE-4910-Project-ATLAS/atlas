@@ -1,6 +1,7 @@
 # Checks every Pull Request to main (S4PT-53): lint, tests and build of each sub-system,
 # and the Docker Compose setup. Only the sub-systems whose files changed are checked;
-# a change to this file or to ruff.toml checks everything.
+# a change to this file or to ruff.toml checks everything. The requirements check
+# (S4PT-70) always runs, because any file can contain an Implements: or Tests: note.
 # "CI result" is the single check that branch protection requires (see README).
 # Versions are pinned (SR-16): actions by release tag, tools by the lock files and images.
 
@@ -29,6 +30,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       vision: ${{ steps.filter.outputs.vision }}
+      replay: ${{ steps.filter.outputs.replay }}
       contracts: ${{ steps.filter.outputs.contracts }}
       dashboard: ${{ steps.filter.outputs.dashboard }}
       mobile: ${{ steps.filter.outputs.mobile }}
@@ -47,10 +49,14 @@ jobs:
             backend:
               - *python
               - backend/**
+              - contracts/**  # the backend validates messages against contracts/schemas
             vision:
               - *python
               - vision-service/**
               - contracts/**
+            replay:
+              - *python
+              - camera-replay/**
             contracts:
               - *python
               - contracts/**
@@ -75,6 +81,26 @@ jobs:
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     container: python:3.15.2-slim
+    services:
+      # The driver selection tests run against PostGIS (S4PT-63); same image as compose.yaml.
+      db:
+        image: postgis/postgis:18-3.7-alpine
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas
+          POSTGRES_DB: atlas
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      # The event consumer tests read the Redis streams (S4PT-62); same image as compose.yaml.
+      redis:
+        image: redis:8.10.3-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://atlas:atlas@db:5432/atlas
+      REDIS_URL: redis://redis:6379/0
     defaults:
       run:
         working-directory: backend
@@ -99,6 +125,22 @@ jobs:
       - run: pip install --no-cache-dir --root-user-action=ignore -r requirements.txt -r requirements-dev.txt
       # training/ is excluded in ruff.toml and has its own tests and environment
       # (PyTorch, Ultralytics; see vision-service/training/README.md).
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m pytest tests -q
+
+  camera-replay:
+    name: Camera replay (ruff, pytest)
+    needs: changes
+    if: needs.changes.outputs.replay == 'true'
+    runs-on: ubuntu-24.04
+    container: python:3.15.2-slim
+    defaults:
+      run:
+        working-directory: camera-replay
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: pip install --no-cache-dir --root-user-action=ignore -r requirements.txt -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m pytest tests -q
@@ -165,23 +207,51 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose -f compose.yaml -f compose.gpu.yaml config --quiet
+          docker compose --profile replay config --quiet
       - name: Start all services and wait for their health checks
-        run: docker compose up --build --detach --wait --wait-timeout 300
+        # --profile replay also starts the camera-replay service (S4PT-64); it needs no clips.
+        run: docker compose --profile replay up --build --detach --wait --wait-timeout 300
       - name: Call the health endpoints
         run: |
           curl --fail --silent --show-error http://localhost:8000/health
           curl --fail --silent --show-error http://localhost:8001/health
           curl --fail --silent --show-error http://localhost:8080/health
+          curl --fail --silent --show-error http://localhost:8002/health
       - name: Show service logs
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose --profile replay logs --no-color
       - name: Stop all services
         if: always()
-        run: docker compose down --volumes
+        run: docker compose --profile replay down --volumes
+
+  requirements:
+    name: Requirements (traceability check)
+    runs-on: ubuntu-24.04
+    container: python:3.15.2-slim
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: pip install --no-cache-dir --root-user-action=ignore ruff==0.17.6 pytest==9.2.0
+      - run: ruff check scripts
+      - run: ruff format --check scripts
+      - run: python -m pytest scripts -q
+      # Source files, service views and notes in the code (docs/requirements/README.md).
+      # Problems are shown as annotations in "Files changed" and in the job summary.
+      - run: python scripts/check_requirements.py
 
   result:
     name: CI result
-    needs: [changes, backend, vision-service, contracts, dashboard, mobile-app, compose]
+    needs:
+      [
+        changes,
+        backend,
+        vision-service,
+        camera-replay,
+        contracts,
+        dashboard,
+        mobile-app,
+        compose,
+        requirements,
+      ]
     if: always()
     runs-on: ubuntu-24.04
     steps:

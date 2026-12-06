@@ -4,6 +4,7 @@
 # The mobile app is not part of Compose; it runs on a phone or an emulator.
 # Values come from .env (copy .env.example); the defaults below work without it.
 # For the vision service on an NVIDIA GPU, add compose.gpu.yaml (see README).
+# Recorded clips served as live cameras (tests and demo): add --profile replay (see README).
 
 services:
   db:
@@ -22,6 +23,11 @@ services:
 
   redis:
     image: redis:8.10.3-alpine
+    # Append-only file: events that the backend has not acknowledged yet survive a restart
+    # of Redis (D1, S4PT-62). At most the last second of writes can be lost.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -29,7 +35,11 @@ services:
       retries: 12
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      # The backend validates the messages of the vision service against contracts/schemas.
+      additional_contexts:
+        contracts: ./contracts
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-atlas}:${POSTGRES_PASSWORD:-atlas}@db:5432/${POSTGRES_DB:-atlas}
       REDIS_URL: redis://redis:6379/0
@@ -73,6 +83,23 @@ services:
       timeout: 5s
       retries: 6
 
+  # Serves recorded, blurred clips as MJPEG cameras (S4PT-64). Started only with
+  # `--profile replay`. The clips stay outside Git: REPLAY_CLIPS_PATH is mounted read-only.
+  camera-replay:
+    profiles: ["replay"]
+    build: ./camera-replay
+    environment:
+      REPLAY_CLIPS_DIR: /clips
+      REPLAY_LOG_DIR: /logs
+    volumes:
+      - ${REPLAY_CLIPS_PATH:-./replay-clips}:/clips:ro
+      - replay-logs:/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   dashboard:
     build: ./dashboard
     depends_on:
@@ -109,5 +136,7 @@ services:
 
 volumes:
   db-data:
+  redis-data:
+  replay-logs:  # sending time of every frame the camera-replay service sent
   caddy-data:   # certificates and the local CA; keep it so browsers trust the same CA
   caddy-config:
