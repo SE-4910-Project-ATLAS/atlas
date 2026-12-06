@@ -7,3 +7,6 @@
 #     --python-platform x86_64-unknown-linux-gnu --no-header --no-annotate -o requirements-models.txt
 # Ultralytics asks for opencv-python; the image replaces it with opencv-python-headless.
 ultralytics==8.4.215
+# ByteTrack needs `lap`, which Ultralytics does not list as a dependency (it would try to
+# install it itself when the tracker starts, which fails in the image).
+lap==0.5.14
