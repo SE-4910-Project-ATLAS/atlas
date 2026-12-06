@@ -627,6 +627,171 @@ Not adopted; it would also double the classifier's cost.
   labelled as ambulance and are not expected to raise an alarm. Stated as a limit in the
   results note.
 
+## A larger classifier (S4PT-69, 04.12.2026)
+
+After the extended held-out set (RESULTS.md 6.1), the first idea was capacity: the same
+v5g crops trained with yolo11m-cls (10.4 M parameters, about twice yolo11s-cls), same
+settings and seed (`runs/cls/crops_v5g_m`). Validation top-1 is the same (0.974 vs
+0.976). Bench (48 ambulance / 188 other tracks, `runs/eval/bench_s69_m.json`):
+
+| Classifier | False-alarm tracks | Ambulance tracks raised | FP crops | Recall crops |
+| --- | --- | --- | --- | --- |
+| v5g (final) | 0.011 | 0.750 | 0.052 | 0.919 |
+| v5g seed 1 | 0.011 | 0.750 | 0.047 | 0.886 |
+| v5g, yolo11m-cls | 0.021 | 0.708 | 0.067 | 0.870 |
+
+The larger model is worse than both v5g runs on every measure (differences inside the
+intervals: false-alarm tracks +0.011 [-0.016, +0.037], ambulance tracks -0.042
+[-0.125, +0.042]). Not adopted, and no second seed was trained: one seed cannot show a
+gain, but there is no gain in either direction to confirm, and the model would cost
+more per crop. The errors are limited by the data (look-alike vehicles and signs the
+classifier has not seen as negatives), not by capacity, so the next step is hard
+negatives from new street footage.
+
+## Night and hard-negative data: classifier v5k (05.12.2026)
+
+Aim: lift the weak cases found in test4–test6 (night ambulances, overturned ambulances,
+night convoys from elevated cameras; v5g scored many such crops 0.0–0.2) and cut false
+alarms on police vans, fire engines, lit shop fronts and brake lights. New footage, all
+leakage-checked against every test and development video (`atlas_training.leakcheck
+--within`; the only matches were rejected test7 candidates that are in no label file):
+22 night videos (`labeling/trackmine_night`, `trackmine_night2`: 417 tracks looked at)
+and 3 street videos for hard negatives (`labeling/trackmine_v6`: 150 tracks, all other).
+`atlas_training.buildmined` preview sheets were checked crop by crop; 181 crops were left
+out (`v5k_preview/exclude.txt`: the track sat on the car next to the ambulance, a tree
+trunk or a caption filled the crop, a police van that may be an ambulance, a negative
+crop with an ambulance in it). v5k = v5g + 1,182 ambulance crops (plus their low-resolution
+copies) + 840 negative crops; trained with the v5g settings, two seeds. (The name v5k was
+reserved earlier for an ablation that was never trained; it is reused here.)
+
+Bench (48 ambulance / 188 other tracks, `runs/eval/bench_v5k.json`; tracks proposed by
+v5g seed 42, which favours that run):
+
+| Classifier | False-alarm tracks | Ambulance tracks raised | FP crops | Recall crops |
+| --- | --- | --- | --- | --- |
+| v5g (final) | 0.011 | 0.750 | 0.052 | 0.919 |
+| v5g seed 1 | 0.011 | 0.750 | 0.047 | 0.886 |
+| v5k | 0.011 | 0.667 | 0.037 | 0.877 |
+| v5k seed 1 | 0.016 | 0.646 | 0.035 | 0.861 |
+
+- v5k raises fewer false crops (0.036 vs 0.050 averaged over seeds), but fewer ambulance
+  tracks: −0.083 [−0.19, 0.00] and −0.104 [−0.19, −0.02] * against v5g. The new negatives
+  make it stricter, not sharper.
+- A lower track threshold does not recover it: at 0.6, v5g 0.812 vs v5k 0.708 / 0.771;
+  at 0.5, 0.833 vs 0.792 / 0.792, with the same false-alarm share for all
+  (`bench_v5k_t0.6.json`, `_t0.5.json`).
+- Development frames with a labelled ambulance (`atlas_training.diagnose`, detector crops
+  at p >= 0.5): night 20 / 24 of 27 for v5g's two seeds, 23 / 20 for v5k's; day 84 / 80 of
+  119 for v5g, 77 / 71 for v5k. No night gain; a day loss.
+
+**v5k is not adopted; v5g stays.** Third data addition in a row (v5i, v5j, v5k) without a
+measurable gain. As found for v5h, the night crops v5g misses are often 40–64 px wide and blurred by
+headlights and beacons; at that size the crop holds little a classifier can learn from,
+and adding them mainly shifts the decision boundary. The remaining errors are better
+addressed by a larger detector input for distant vehicles or more pixels per vehicle
+(camera placement) than by more classifier data.
+
+## Can the track rule buy precision? (05.12.2026, after test7)
+
+Over test2–test7 precision is 86 % (target 90 %). The used test sets may not be used to
+choose a rule, so the question was put to data v5g never saw in training: the 25 night
+and street videos mined for v5k (`labeling/trackmine_night`, `_night2`, `_v6`: 104
+ambulance and 350 other tracks, checked by eye; these videos are not in any test set and
+v5g was not trained on them). `atlas_training.bench`, two v5g seeds:
+
+| Rule | False-alarm tracks (of 350) | Ambulance tracks raised (of 104) |
+| --- | --- | --- |
+| mean >= 0.7, >= 5 frames (chosen) | 0.009 / 0.011 | 0.625 / 0.663 |
+| mean >= 0.7, >= 8 frames | 0.006 / 0.009 | 0.587 / 0.615 |
+| mean >= 0.8, >= 5 frames | 0.003 / 0.003 | 0.596 / 0.587 |
+| mean >= 0.8, >= 8 frames | 0.003 / 0.003 | 0.558 / 0.558 |
+
+On these videos the chosen rule raises 3–4 of 350 look-alike tracks against 65–69
+ambulance tracks, so its track-level precision here is about 95 %. A stricter rule
+removes 1–3 false tracks and costs 3–8 ambulance tracks: no clear gain, and on the
+development videos (`g5g_dev.json`) mean >= 0.8 also loses a passage (13/16 instead of
+14/16). The development videos cannot measure precision (most of their "false" spans are
+real ambulances), and the bench `other` tracks are too few for the 1–2 % effects at stake.
+Not changed: the rule stays as fixed on 23.11.2026.
+
+What this says about the 86 %: the false alarms of test4–test7 come from situations
+this data hardly has (signs and shop fronts the detector boxes as vehicles, gendarmerie
+and police vans with beacons, white vans filmed from a motorbike in dense traffic, glare
+at night). Raising precision to 90 % with evidence needs (1) a precision development set
+of such scenes, labelled by alarm review, to choose a fix on, and (2) a fresh held-out
+set to confirm it; every test set collected so far is now used.
+
+## A precision development set; work stopped (06.12.2026)
+
+Following the plan above: new local-news, motorbike and dashcam videos were screened
+(studio, animated, parking-lot and camera-wall videos went to training only), then split
+by seed 20261206, stratified by day, night and news, into dev3 (14), a training part
+(14) and test8. The leakage check dropped one test8 video (same phone footage aired by
+another channel as a training video); one more was excluded (filmed from the seat of a
+motorcycle ambulance). test8: 15 videos, 7 with an ambulance, labelled every 2 s before
+any model run.
+
+v5g on dev3: 151 spans checked by eye, about 25 false (about 83 % real; about 55 %
+without the one video that follows an ambulance). The false ones are new kinds: rears of
+white minibuses at night, trucks with red and white print, far white cars and tail
+lights, a yellow bin with red print. Mining the training part for hard negatives was
+started and stopped when the task was closed; no classifier was trained on it.
+
+Classifier v5l (later the same day): the training part was mined with v5g (221 tracks,
+each looked at: 174 other, 12 ambulance, 35 skipped as mixed or unclear; 2 crops left out
+after the preview), giving 1,285 negative and 155 ambulance crops on top of v5g; trained
+with the v5g settings, one seed. Results:
+
+- bench (48 ambulance / 188 other tracks): false-alarm tracks 0.021 vs 0.011, ambulance
+  tracks 0.729 vs 0.750; night tracks (104 / 350): 0.006 vs 0.009 and 0.577 vs 0.625;
+  false crops halved at night (0.024 vs 0.045). Again stricter, not sharper (as v5k).
+- dev3: false spans about 23 -> 10 (the red and white truck, far cars, the bin and the
+  night tail lights went; the night minibus stayed), no ambulance event lost.
+- test8, scored once after the choice: 39/64 real alarms vs 45/70 for v5g; 7/8
+  ambulance videos for both (RESULTS.md 6.3). Not adopted.
+
+Fourth data addition in a row (v5i, v5j, v5k, v5l) without a held-out gain. A 14-video
+development set is too small to choose on: its false alarms are a few scenes, and fixing
+them does not generalise. Next step, if any: a larger detector input or a second-stage
+check on the alarm itself (beacon light, red cross / crescent, "AMBULANS" lettering)
+rather than more classifier crops.
+
+Speed (06.12.2026): `atlas_training.tracks --hw-decode` decodes the video on the GPU
+(FFmpeg D3D11VA through OpenCV 4.x, no rebuild): 3,532 vs 902 frames/s on a 720p clip;
+frames differ by about 1.4 grey levels on average, so runs with it are not bit-equal to
+earlier ones. `--half` runs the detector and classifier in FP16. Both are off by default.
+
+## Real Turkish city cameras: yellow taxis, and foreign ambulances in the data (06.12.2026)
+
+v5g was run on the daytime İBB recordings (two cameras, 2.26 h). Almost every alarm was
+a yellow taxi: about 86 false spans (about 38 per hour) and about 3 real ones. A team
+member's run on 5.67 h of other Turkish street recordings agreed (precision 2–9 %,
+8.5–9.2 false alarms per hour; the examples shared were city buses). The YouTube held-out
+sets (Section 6 of RESULTS.md) did not show this, because they hold few yellow taxis.
+
+Cause: the ambulance class was 36 % Roboflow crops (1,884 of 5,235), and all three
+Roboflow sets are foreign: special_vehicles_small_ds is Polish (many yellow ambulances),
+emergency_vehicles_detection is mostly British (yellow-green chequered), and
+emergency_vehicles_night is mostly American and Indian. The classifier learned
+"yellow van = ambulance". Turkish emergency ambulances are white with red strips
+(section "Turkish regulation that affects the labels"), so this data teaches the wrong
+cue for this project.
+
+Decision: the ambulance class is Turkish only. Foreign ambulance crops are removed from
+training and validation; foreign "other" crops (cars, vans on foreign roads) are kept as
+negatives. Every new model is checked on real Turkish city cameras before the YouTube sets.
+
+- v5n: v5g minus the 85 yellow-livery ambulance crops, plus 590 yellow-taxi negatives
+  mined from camera ibb-s269. Partial fix (only the yellow ones removed).
+- v5o: all 1,884 foreign ambulance crops removed from training (and 263 from validation),
+  plus the same taxi negatives: 3,351 Turkish ambulance and 15,432 other crops.
+
+Both were tested on camera ibb-s258 (daytime, never used for training) and on the
+benches: on ibb-s258 both went from 17 false alarm spans (v5g) to 0, keeping the 3 real
+ones. Bench ambulance tracks dropped by day for both (0.750 -> 0.625) and for v5o at night
+(0.625 -> 0.490). v5o was chosen (Turkish only); the night gap needs Turkish night
+ambulance data, not foreign data.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·

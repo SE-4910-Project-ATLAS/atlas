@@ -11,7 +11,7 @@ Clips older than 30 days are deleted at the start of every recording, or with --
 Runs in the recording environment (requirements-recording.txt, Python 3.14).
 
 To stop after the first ambulances, add `--stop-after-ambulances 2
---ambulance-classifier <crops_v5g best.pt>`; this also needs the training environment
+--ambulance-classifier <crops_v5o best.pt>`; this also needs the training environment
 of vision-service/training (PyTorch, Ultralytics) and its vehicle detector weights.
 """
 
@@ -19,6 +19,7 @@ import argparse
 import json
 import logging
 import math
+import signal
 import threading
 import time
 from collections.abc import Callable, Iterable
@@ -263,11 +264,41 @@ def delete_expired(
     return deleted
 
 
+STOP_SIGNALS = ("SIGTERM", "SIGBREAK")
+
+
+def _stop_recording(signum, frame) -> None:
+    raise KeyboardInterrupt
+
+
+def install_stop_signals() -> list[int]:
+    """Treat a stop from outside like Ctrl+C, so the open clip is closed and stays readable.
+
+    SIGTERM is a normal stop request; on Windows, closing the console window, logging off
+    and shutting down arrive as SIGBREAK. Without this, the MP4 of the open clip is never
+    finished and cannot be read. A hard kill (Task Manager "End task") cannot be caught;
+    `--segment` bounds what is lost then."""
+    installed = []
+    for name in STOP_SIGNALS:
+        number = getattr(signal, name, None)
+        if number is not None:
+            signal.signal(number, _stop_recording)
+            installed.append(number)
+    return installed
+
+
 def main() -> None:
     from app.ingest.config import load_cameras
     from app.ingest.reader import CameraReader
     from app.privacy.anonymizer import Anonymizer
-    from app.privacy.detectors import PERSON_MODEL, PLATE_MODEL, person_detector, plate_detector
+    from app.privacy.detectors import (
+        DEVICES,
+        PERSON_MODEL,
+        PLATE_MODEL,
+        onnx_providers,
+        person_detector,
+        plate_detector,
+    )
 
     parser = argparse.ArgumentParser(description="Record a camera as blurred video clips.")
     parser.add_argument("--out", type=Path, required=True, help="folder for the clips")
@@ -278,6 +309,12 @@ def main() -> None:
     parser.add_argument("--fps", type=float, default=10, help="frame rate of the clips")
     parser.add_argument("--detect-every", type=int, default=3, help="run detectors every n frames")
     parser.add_argument("--models-dir", type=Path, default=Path("models"))
+    parser.add_argument(
+        "--device",
+        choices=DEVICES,
+        default="auto",
+        help="where the detectors run; cuda needs onnxruntime-gpu (README)",
+    )
     parser.add_argument("--purge", action="store_true", help="only delete clips older than 30 days")
     parser.add_argument(
         "--stop-after-ambulances", type=int, help="stop after this many different ambulances"
@@ -285,7 +322,7 @@ def main() -> None:
     parser.add_argument(
         "--ambulance-classifier",
         type=Path,
-        help="classifier weights of S4PT-52 (crops_v5g best.pt); needed to count ambulances",
+        help="classifier weights of S4PT-52 (crops_v5o best.pt); needed to count ambulances",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -300,9 +337,12 @@ def main() -> None:
     camera = next((c for c in load_cameras(args.config) if c.camera_id == args.camera), None)
     if camera is None:
         parser.error(f"camera '{args.camera}' is not in the camera file")
+    providers = onnx_providers(args.device)
+    people = person_detector(args.models_dir, providers=providers)
+    plates = plate_detector(args.models_dir, providers=providers)
     anonymizer = Anonymizer(
-        people=person_detector(args.models_dir),
-        plates=plate_detector(args.models_dir),
+        people=people,
+        plates=plates,
         hold_frames=max(5, args.detect_every - 1),
         detect_every=args.detect_every,
     )
@@ -313,6 +353,7 @@ def main() -> None:
         from app.recording.ambulance import AtlasTrainingCounter
 
         counter = AtlasTrainingCounter(args.ambulance_classifier)
+    install_stop_signals()
     reader = CameraReader(camera)
     clips = record(
         reader.frames(),
@@ -321,7 +362,11 @@ def main() -> None:
         duration_s=args.duration,
         segment_s=args.segment,
         fps=args.fps,
-        models={"person": PERSON_MODEL.name, "plate": PLATE_MODEL.name},
+        models={
+            "person": PERSON_MODEL.name,
+            "plate": PLATE_MODEL.name,
+            "onnx_provider": people.provider,
+        },
         counter=counter,
         stop_after=args.stop_after_ambulances,
         on_deadline=reader.stop,

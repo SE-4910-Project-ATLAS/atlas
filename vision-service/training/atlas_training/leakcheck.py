@@ -47,7 +47,16 @@ class Embedder:
         capture = cv2.VideoCapture(str(path))
         fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
         n = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
-        images = []
+        images, out = [], []
+
+        def flush() -> None:
+            # Embedded in batches as they are read, so memory stays bounded on long videos
+            # (a 12 h live camera at one frame per 2 s would otherwise need about 13 GB).
+            with self.torch.inference_mode():
+                e = self.model(self.torch.stack(images).to(self.device)).float()
+                out.append(self.torch.nn.functional.normalize(e, dim=1).cpu().numpy())
+            images.clear()
+
         for frame in range(0, n, max(1, round(fps * every))):
             capture.set(cv2.CAP_PROP_POS_FRAMES, frame)
             ok, image = capture.read()
@@ -56,15 +65,33 @@ class Embedder:
             if image.std() < 8:          # black or flat frames match everything
                 continue
             images.append(self.transform(Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))))
+            if len(images) == 64:
+                flush()
         capture.release()
-        if not images:
+        if images:
+            flush()
+        if not out:
             return np.zeros((0, 384), np.float32)
-        out = []
-        with self.torch.inference_mode():
-            for i in range(0, len(images), 64):
-                e = self.model(self.torch.stack(images[i:i + 64]).to(self.device)).float()
-                out.append(self.torch.nn.functional.normalize(e, dim=1).cpu().numpy())
         return np.concatenate(out)
+
+
+def cached(embed, path: Path, every: float, cache: Path | None) -> np.ndarray:
+    """Embeddings of one video, kept in `cache` so a stopped check does not redo them.
+
+    The file name carries the model, the frame step and the video's size and modification
+    time, so a changed video or another setting is embedded again."""
+    if cache is None:
+        return embed.video(path, every)
+    stat = path.stat()
+    file = cache / f"{path.stem}_{MODEL}_{every:g}s_{stat.st_size}_{int(stat.st_mtime)}.npy"
+    if file.exists():
+        return np.load(file)
+    e = embed.video(path, every)
+    cache.mkdir(parents=True, exist_ok=True)
+    tmp = file.with_suffix(".tmp.npy")
+    np.save(tmp, e)
+    tmp.replace(file)            # written whole or not at all
+    return e
 
 
 def boilerplate(videos: dict[str, np.ndarray], similarity: float, min_videos: int = 3) -> dict[str, np.ndarray]:
@@ -95,6 +122,18 @@ def matching_frames(a: np.ndarray, b: np.ndarray, similarity: float) -> int:
     return int(((a @ b.T).max(axis=1) >= similarity).sum())
 
 
+def shared_pairs(videos: dict[str, np.ndarray], similarity: float, min_frames: int) -> list[tuple[str, str, int]]:
+    """Pairs of videos of one set that share footage: (a, b, frames), in either direction."""
+    names = list(videos)
+    pairs = []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            k = max(matching_frames(videos[a], videos[b], similarity), matching_frames(videos[b], videos[a], similarity))
+            if k >= min_frames:
+                pairs.append((a, b, k))
+    return pairs
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("videos", nargs="+", type=Path)
@@ -103,11 +142,13 @@ def main() -> None:
     parser.add_argument("--similarity", type=float, default=0.85)
     parser.add_argument("--min-frames", type=int, default=3)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument("--within", action="store_true", help="also compare the new videos with each other")
+    parser.add_argument("--cache", type=Path, help="folder that keeps the embeddings, so a rerun skips finished videos")
     args = parser.parse_args()
 
     embed = Embedder(args.device)
-    ref = {v.stem: embed.video(v, args.every) for v in args.against if v.stem not in {x.stem for x in args.videos}}
-    new = {v.stem: embed.video(v, args.every) for v in args.videos}
+    ref = {v.stem: cached(embed, v, args.every, args.cache) for v in args.against if v.stem not in {x.stem for x in args.videos}}
+    new = {v.stem: cached(embed, v, args.every, args.cache) for v in args.videos}
     graphics = boilerplate({**ref, **new}, args.similarity)
     clean_ref = {n: e[~graphics[n]] for n, e in ref.items()}
     dropped = sum(int(m.sum()) for m in graphics.values())
@@ -127,6 +168,13 @@ def main() -> None:
         if weak:
             print(f"{video.stem} (graphics only, check by eye): {', '.join(f'{n} ({k})' for n, k in weak)}", flush=True)
     print(f"{flagged} of {len(args.videos)} videos share footage with the reference videos")
+    if args.within:
+        # Re-uploads inside the new set would count one event twice in the test numbers.
+        clean = {v.stem: new[v.stem][~graphics[v.stem]] for v in args.videos}
+        pairs = shared_pairs(clean, args.similarity, args.min_frames)
+        for a, b, k in pairs:
+            print(f"within: {a} ~ {b} ({k} frames)", flush=True)
+        print(f"{len(pairs)} pairs of new videos share footage")
 
 
 if __name__ == "__main__":

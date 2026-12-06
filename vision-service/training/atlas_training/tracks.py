@@ -52,7 +52,13 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
     """Per read frame: time and {track id: p(ambulance)} for the vehicles tracked in it."""
     import cv2
 
-    capture = cv2.VideoCapture(str(video))
+    if args.hw_decode:
+        # Decoding on the GPU (Direct3D 11 / NVDEC through FFmpeg) is about 4x faster than on
+        # the CPU, which limits these runs. Colours differ by about 1 grey level on average.
+        capture = cv2.VideoCapture(str(video), cv2.CAP_FFMPEG,
+                                   [cv2.CAP_PROP_HW_ACCELERATION, cv2.VIDEO_ACCELERATION_ANY])
+    else:
+        capture = cv2.VideoCapture(str(video))
     fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
     # A fixed processing rate whatever the video's frame rate, so that --min-frames means
     # the same time on every clip (NFR-02: >= 5 FPS per stream).
@@ -75,7 +81,8 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
             if not ok:
                 break
             r = detector.track(image, persist=True, tracker=str(args.tracker), conf=args.det_conf,
-                               imgsz=args.imgsz, classes=VEHICLE_CLASSES, agnostic_nms=True, verbose=False)[0]
+                               imgsz=args.imgsz, classes=VEHICLE_CLASSES, agnostic_nms=True, half=args.half,
+                               verbose=False)[0]
             probs: dict[int, float] = {}
             raw: dict[int, float] = {}
             geo: dict[int, list[float]] = {}
@@ -84,7 +91,7 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
                 boxes = r.boxes.xyxy.cpu().numpy()
                 ids = r.boxes.id.int().cpu().tolist()
                 crops = [cv2.resize(square_crop(image, b, args.pad), (args.size, args.size)) for b in boxes]
-                ps = [c.probs.data[amb].item() for c in classifier.predict(crops, imgsz=args.size, verbose=False)]
+                ps = [c.probs.data[amb].item() for c in classifier.predict(crops, imgsz=args.size, half=args.half, verbose=False)]
                 raw = dict(zip(ids, ps, strict=True))
                 # Box centre and width (pixels), for motion rules applied after the run.
                 geo = {i: [round(float((b[0] + b[2]) / 2), 1), round(float((b[1] + b[3]) / 2), 1),
@@ -285,6 +292,8 @@ def main() -> None:
     parser.add_argument("--size", type=int, default=224)
     parser.add_argument("--stride", type=int, default=2, help="read every n-th frame (ignored with --target-fps)")
     parser.add_argument("--target-fps", type=float, help="read about this many frames per second, e.g. 5 (NFR-02)")
+    parser.add_argument("--hw-decode", action="store_true", help="decode the video on the GPU: faster; colours differ slightly")
+    parser.add_argument("--half", action="store_true", help="FP16 on the GPU: faster; scores differ slightly from FP32 runs")
     parser.add_argument("--tta", action="store_true", help="average the classifier score with the mirrored crop")
     parser.add_argument("--candidate-fps", type=float, help="rate while a candidate is seen, e.g. 12.5")
     parser.add_argument("--candidate-p", type=float, default=0.3, help="track score that makes a candidate")
