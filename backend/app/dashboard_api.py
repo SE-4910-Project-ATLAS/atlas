@@ -14,13 +14,13 @@ with the newest `ts`. When the token expires the socket is closed with 4001 as w
 dashboard asks the operator to log in again.
 """
 
-import asyncio
 import contextlib
 import json
 import logging
 from datetime import UTC, datetime
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -146,7 +146,7 @@ async def operator_socket(websocket: WebSocket) -> None:
     subscription = live.hub.subscribe()
     log.info("operator %s connected to /ws/operator", username)
     try:
-        for message in await asyncio.to_thread(_current_camera_statuses):
+        for message in await anyio.to_thread.run_sync(_current_camera_statuses):
             await websocket.send_json(message)
         await _serve(websocket, subscription, expires)
     except WebSocketDisconnect:
@@ -158,9 +158,10 @@ async def operator_socket(websocket: WebSocket) -> None:
 
 async def _authenticate(websocket: WebSocket) -> tuple[str, datetime] | None:
     """The operator and token expiry from a valid first `auth` message, else None."""
-    try:
-        message = await asyncio.wait_for(websocket.receive(), AUTH_TIMEOUT_S)
-    except TimeoutError:
+    message = None
+    with anyio.move_on_after(AUTH_TIMEOUT_S):
+        message = await websocket.receive()
+    if message is None:  # nothing within the time limit
         return None
     if message["type"] == "websocket.disconnect":
         raise WebSocketDisconnect(message.get("code", 1000))
@@ -179,7 +180,7 @@ async def _authenticate(websocket: WebSocket) -> tuple[str, datetime] | None:
         with connect() as conn:
             return operators.exists(conn, username)
 
-    if not await asyncio.to_thread(account_exists):
+    if not await anyio.to_thread.run_sync(account_exists):
         return None
     return username, expires
 
@@ -194,36 +195,40 @@ def _current_camera_statuses() -> list[dict]:
 
 
 async def _serve(websocket: WebSocket, subscription: live.Subscription, expires: datetime) -> None:
-    """Forward the hub's messages until the client leaves or the token expires."""
+    """Forward the hub's messages until the client leaves or the token expires.
 
-    async def send() -> None:
-        while True:
-            message = await subscription.get()
-            if message is live.OVERFLOW:
-                await _close(websocket, TRY_AGAIN_LATER, "Too many messages; reconnect")
-                return
-            await websocket.send_json(message)
-
-    async def receive() -> None:
-        # The dashboard sends nothing after `auth`; reading notices when it leaves.
-        while (await websocket.receive())["type"] != "websocket.disconnect":
-            pass
-
-    sender = asyncio.create_task(send())
-    receiver = asyncio.create_task(receive())
+    Three tasks in one anyio task group (as Starlette itself does): whichever ends first
+    cancels the others, and a cancellation from outside (server shutdown) ends all three.
+    """
     remaining_s = max(0.0, (expires - datetime.now(UTC)).total_seconds())
-    try:
-        done, _ = await asyncio.wait(
-            {sender, receiver}, timeout=remaining_s, return_when=asyncio.FIRST_COMPLETED
-        )
-        if not done:
+
+    async with anyio.create_task_group() as group:
+
+        async def send() -> None:
+            with contextlib.suppress(RuntimeError, WebSocketDisconnect):  # the client left
+                while True:
+                    message = await subscription.get()
+                    if message is live.OVERFLOW:
+                        await _close(websocket, TRY_AGAIN_LATER, "Too many messages; reconnect")
+                        break
+                    await websocket.send_json(message)
+            group.cancel_scope.cancel()
+
+        async def receive() -> None:
+            # The dashboard sends nothing after `auth`; reading notices when it leaves.
+            with contextlib.suppress(RuntimeError, WebSocketDisconnect):
+                while (await websocket.receive())["type"] != "websocket.disconnect":
+                    pass
+            group.cancel_scope.cancel()
+
+        async def expire() -> None:
+            await anyio.sleep(remaining_s)
             await _close(websocket, UNAUTHORIZED, "Token expired")
-    finally:
-        for task in (sender, receiver):
-            task.cancel()
-        # Collect the results, so a failed send to a closed socket is not reported as an
-        # unhandled task error.
-        await asyncio.gather(sender, receiver, return_exceptions=True)
+            group.cancel_scope.cancel()
+
+        group.start_soon(send)
+        group.start_soon(receive)
+        group.start_soon(expire)
 
 
 async def _close(websocket: WebSocket, code: int, reason: str) -> None:
