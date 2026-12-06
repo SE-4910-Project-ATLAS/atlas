@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SE-4910-Project-ATLAS/atlas/contracts/schemas/i6-driver-location.schema.json",
+  "title": "I6 Driver location messages",
+  "description": "Messages from the driver app to the backend while Driving Mode is on (System Architecture, I6; FR-14, FR-29). They are sent on the WebSocket /ws/driver; 'position' can also be sent as the body of HTTPS POST /location when the socket is down. The field 'msg' tells which message it is. Coordinates are personal data (NFR-21): they are sent only in the message body, never in a URL, and the backend does not log them. The backend stores only the latest position of each driver and uses its own receive time as the position time.",
+  "oneOf": [
+    { "$ref": "#/$defs/auth" },
+    { "$ref": "#/$defs/position" },
+    { "$ref": "#/$defs/driving_mode_off" }
+  ],
+  "$defs": {
+    "auth": {
+      "title": "auth",
+      "description": "First message on /ws/driver. The backend closes the socket with code 4001 if it does not arrive within 5 s or the token is not a valid driver token.",
+      "type": "object",
+      "properties": {
+        "schema_version": { "$ref": "common.schema.json#/$defs/schema_version", "const": 1 },
+        "msg": { "const": "auth" },
+        "token": {
+          "description": "Driver token issued by POST /drivers when the app is installed: three non-empty base64url parts separated by dots. The backend still verifies the signature, the expiry and the role.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+          "maxLength": 4096
+        }
+      },
+      "required": ["schema_version", "msg", "token"],
+      "additionalProperties": false
+    },
+    "position": {
+      "title": "position",
+      "description": "Current position of the driver, sent every 5 s in Driving Mode (FR-29). It replaces the previous position of the driver (FR-14).",
+      "type": "object",
+      "properties": {
+        "schema_version": { "$ref": "common.schema.json#/$defs/schema_version", "const": 1 },
+        "msg": { "const": "position" },
+        "lat": { "description": "Latitude in WGS 84 (EPSG:4326).", "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "description": "Longitude in WGS 84 (EPSG:4326).", "type": "number", "minimum": -180, "maximum": 180 },
+        "heading": {
+          "description": "Direction of travel in degrees clockwise from north.",
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "speed_kmh": {
+          "description": "Speed in km/h; null if the device does not know it.",
+          "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        },
+        "accuracy_m": {
+          "description": "Horizontal accuracy of the fix in metres; null if the device does not report it.",
+          "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        },
+        "ts": {
+          "$ref": "common.schema.json#/$defs/utc_timestamp",
+          "description": "Time of the fix on the device. The backend ignores a position whose ts is more than 60 s old."
+        }
+      },
+      "required": ["schema_version", "msg", "lat", "lon", "heading", "speed_kmh", "accuracy_m", "ts"],
+      "additionalProperties": false
+    },
+    "driving_mode_off": {
+      "title": "driving_mode_off",
+      "description": "The driver ended Driving Mode. The backend deletes the stored position of the driver and closes the socket with code 1000.",
+      "type": "object",
+      "properties": {
+        "schema_version": { "$ref": "common.schema.json#/$defs/schema_version", "const": 1 },
+        "msg": { "const": "driving_mode_off" },
+        "ts": { "$ref": "common.schema.json#/$defs/utc_timestamp" }
+      },
+      "required": ["schema_version", "msg", "ts"],
+      "additionalProperties": false
+    }
+  }
+}

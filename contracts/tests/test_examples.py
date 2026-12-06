@@ -101,6 +101,17 @@ INVALID = [
     ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": "not-a-jwt"}),
     ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"token": "aaa.bbb."}),
     ("i9-dashboard-messages", "i9-dashboard-messages.auth.json", {"type": "auth"}),
+    ("i6-driver-location", "i6-driver-location.auth.json", {"token": "not-a-jwt"}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"heading": 360}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"heading": -1}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"lat": 91}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"lon": -180.5}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"speed_kmh": -1}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"accuracy_m": -0.1}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"lat": "38.4"}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"ts": "2026-11-26T13:15:29+03:00"}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"driver_id": "abc"}),
+    ("i6-driver-location", "i6-driver-location.driving_mode_off.json", {"lat": 38.4}),
 ]
 
 
@@ -121,6 +132,9 @@ VALID = [
     ("i2-event", "i2-event.emergency_vehicle.json", {"snapshot_id": None}),
     ("i2-event", "i2-event.stalled_vehicle.json", {"confidence": 0.75}),
     ("i9-dashboard-messages", "i9-dashboard-messages.alert_card.json", {"snapshot_id": None}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"speed_kmh": None}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"accuracy_m": None}),
+    ("i6-driver-location", "i6-driver-location.position.json", {"heading": 0}),
 ]
 
 
@@ -158,3 +172,9 @@ def test_zone_outside_wgs84_range_is_rejected() -> None:
     message = example("i9-dashboard-messages.zone_update.json")
     message["zone"]["coordinates"][0][0] = [200.0, 38.4]
     assert errors("i9-dashboard-messages", message) != []
+
+
+def test_position_without_coordinates_is_rejected() -> None:
+    message = example("i6-driver-location.position.json")
+    del message["lat"]
+    assert errors("i6-driver-location", message) != []
