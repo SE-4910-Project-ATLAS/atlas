@@ -131,3 +131,34 @@ test7,ob7gZxLXh9Q,70.8,77.9,ambulance,parked ambulance at a hospital entrance
 test7,ob7gZxLXh9Q,88.1,88.5,ambulance,ambulances at the emergency entrance
 test7,s6iVUOe3A4o,362.7,362.7,false,van lit blue at night in an ambulance-free video; unclear
 test7,sUF2VephKUY,130.3,130.3,ambulance,patient-transport ambulance between two labelled intervals
+test8,onZ0_f9GvFE,9.3,17.6,false,black car with beacons (police)
+test8,XGY6WXhu8r0,39.1,40.8,false,"far white vehicle, unclear"
+test8,qILrkzh_SjI,104.3,104.3,false,truck or far car at night
+test8,qILrkzh_SjI,104.4,104.5,false,truck or far car at night
+test8,qILrkzh_SjI,104.9,105.5,false,truck or far car at night
+test8,qILrkzh_SjI,113.3,113.3,false,truck or far car at night
+test8,qILrkzh_SjI,113.5,113.5,false,truck or far car at night
+test8,ylor4DZqW7k,92.1,92.6,ambulance,ambulance passing the motorbike
+test8,ylor4DZqW7k,93.1,94.6,ambulance,ambulance passing the motorbike
+test8,leWDgLJoiz0,13.1,13.1,false,rear of a white car
+test8,leWDgLJoiz0,92.8,94.3,ambulance,two parked ambulances in a video labelled without one
+test8,TUQlqcnyovE,497.9,500.6,false,"white van at dusk near an accident, unclear"
+test8,TUQlqcnyovE,516.1,516.4,false,"white van at dusk near an accident, unclear"
+test8,TUQlqcnyovE,540.9,541.8,false,"white van at dusk near an accident, unclear"
+test8,EF_vPED694g,14.9,14.9,false,car or van at night
+test8,EF_vPED694g,15.3,15.4,false,car or van at night
+test8,EF_vPED694g,17.7,17.7,false,car or van at night
+test8,EF_vPED694g,297.5,297.7,false,"white minibus rear at night, unclear"
+test8,EF_vPED694g,443.4,443.5,false,car or van at night
+test8,EF_vPED694g,443.7,443.7,false,car or van at night
+test8,EF_vPED694g,532.7,532.9,false,school minibus (OKUL TASITI)
+test8,fDxGL5gyrXs,235.9,236.0,false,car rear at night
+test8,cCq4-IueOWI,85.9,88.1,false,white van or truck
+test8,cCq4-IueOWI,222.4,222.4,false,white van or truck
+test8,cCq4-IueOWI,222.6,222.9,false,white van or truck
+test8,cCq4-IueOWI,224.3,224.3,false,white van or truck
+test8,cCq4-IueOWI,225.1,225.1,false,white van or truck
+test8,e0rdnRfQdco,187.8,187.9,false,yellow truck with print
+test8,e0rdnRfQdco,380.9,380.9,ambulance,ambulance beside the motorbike
+test8,e0rdnRfQdco,383.3,383.9,ambulance,ambulance ahead
+test8,e0rdnRfQdco,473.5,473.5,ambulance,"ambulance ahead, far"

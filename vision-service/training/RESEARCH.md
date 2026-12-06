@@ -737,8 +737,29 @@ white minibuses at night, trucks with red and white print, far white cars and ta
 lights, a yellow bin with red print. Mining the training part for hard negatives was
 started and stopped when the task was closed; no classifier was trained on it.
 
-State left for the next step: dev3 to choose a fix on, the training part to mine, test8
-untouched for one score. Precision stays 86 % (RESULTS.md 6.2).
+Classifier v5l (later the same day): the training part was mined with v5g (221 tracks,
+each looked at: 174 other, 12 ambulance, 35 skipped as mixed or unclear; 2 crops left out
+after the preview), giving 1,285 negative and 155 ambulance crops on top of v5g; trained
+with the v5g settings, one seed. Results:
+
+- bench (48 ambulance / 188 other tracks): false-alarm tracks 0.021 vs 0.011, ambulance
+  tracks 0.729 vs 0.750; night tracks (104 / 350): 0.006 vs 0.009 and 0.577 vs 0.625;
+  false crops halved at night (0.024 vs 0.045). Again stricter, not sharper (as v5k).
+- dev3: false spans about 23 -> 10 (the red and white truck, far cars, the bin and the
+  night tail lights went; the night minibus stayed), no ambulance event lost.
+- test8, scored once after the choice: 39/64 real alarms vs 45/70 for v5g; 7/8
+  ambulance videos for both (RESULTS.md 6.3). Not adopted.
+
+Fourth data addition in a row (v5i, v5j, v5k, v5l) without a held-out gain. A 14-video
+development set is too small to choose on: its false alarms are a few scenes, and fixing
+them does not generalise. Next step, if any: a larger detector input or a second-stage
+check on the alarm itself (beacon light, red cross / crescent, "AMBULANS" lettering)
+rather than more classifier crops.
+
+Speed (06.12.2026): `atlas_training.tracks --hw-decode` decodes the video on the GPU
+(FFmpeg D3D11VA through OpenCV 4.x, no rebuild): 3,532 vs 902 frames/s on a 720p clip;
+frames differ by about 1.4 grey levels on average, so runs with it are not bit-equal to
+earlier ones. `--half` runs the detector and classifier in FP16. Both are off by default.
 
 ## Sources
 

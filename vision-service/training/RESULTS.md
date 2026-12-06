@@ -157,7 +157,7 @@ had marked as too unclear); they count as ambulance videos in the audited labels
   truth lies between the two columns, closer to the audited one.
 - test7 is now used as well. Any later change must be measured on new held-out data.
 
-### 6.3 Precision work after test7 (S4PT-69, 06.12.2026; stopped, no change)
+### 6.3 Precision work after test7 and test8 (S4PT-69, 06.12.2026; v5l tried, not adopted)
 To try a precision fix, new videos were split by seed (20261206, stratified by day,
 night and local news) into a development set dev3 (14 videos), a training part (14) and
 a held-out set test8. test8 (15 videos, 7 with an ambulance, 8 without; 2 excluded, one
@@ -170,9 +170,29 @@ ambulance for minutes (LwblEpS_vms, most of the real spans), about 55 % are real
 false alarms are rears of white minibuses at night, trucks with red and white graphics,
 far white cars and tail lights, a yellow bin with red print.
 
-No fix model was trained before the work stopped, so **test8 has not been scored**; it
-stays unused and is kept for one score of a future fix chosen on dev3. The final
-numbers remain those of 6.2.
+A fix was then tried: v5l = v5g + 1,285 hard-negative crops (gendarmerie traffic cars,
+night bus rears, a billboard) and 155 ambulance crops mined from the training part with
+v5g and checked track by track. On dev3 it looked better (false spans about 23 -> 10, no
+ambulance event lost), but on the bench it raised fewer ambulance tracks (0.729 vs
+0.750; night tracks 0.577 vs 0.625). Chosen on dev3, it was scored once on test8, with
+v5g on the same videos as the reference (`runs/eval/tracks/run_s69_test8.sh`); every
+alarm outside the labels was looked at (`eval_labels/s69_alarm_review.csv`, set test8,
+for v5g). One video labelled without an ambulance has two parked ambulances (leWDgLJoiz0),
+so test8 has 8 ambulance videos after the audit.
+
+| test8, audited | v5g (final) | v5l |
+| --- | --- | --- |
+| Videos with an ambulance found | 7/8 | 7/8 |
+| Alarms that are real | 45/70 (64 %, 53–74 %) | 39/64 (61 %, 49–72 %) |
+
+**v5l is not adopted; v5g stays.** The dev3 gain did not carry to new videos. Missed:
+3--XqgVN8lM (a convoy). False alarms on test8: trucks and cars at night, white vans in
+traffic, a school minibus, a black car with beacons.
+
+With test8, all held-out sets test2–test8, audited, v5g: recall **131/139 (94 %,
+89–97 %)**, precision **356/432 (82 %, 79–86 %)**. test8 was harder than the earlier sets
+(motorbike and dashcam views in dense traffic, night), and it lowers the precision
+estimate; the NFR-04 precision target (>= 90 %) is not met.
 
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
@@ -201,9 +221,9 @@ rule (v5e, mean >= 0.5: 10 alarms in the 2.5 h of daytime alone) comes from the 
 threshold and the place memory.
 
 ## 8. Gap to the targets and limits
-- NFR-04 recall: met, 124/131 held-out ambulance videos (95 %, 89–97 %), test2–test7
+- NFR-04 recall: met, 131/139 held-out ambulance videos (94 %, 89–97 %), test2–test8
   audited.
-- NFR-04 precision: 311/362 (86 %, 82–89 %), below 90 %. False alarms are white or red
+- NFR-04 precision: 356/432 (82 %, 79–86 %), below 90 % (311/362, 86 %, without test8). False alarms are white or red
   vans and trucks, gendarmerie and police vans with beacons, signs, lights at night.
 - NFR-05: 0.4 false alarms per hour on the İzmir camera (target 0.125/h); 5 h is too
   short to show the target, and the İBB recordings (Section 7) are not yet evaluated.
