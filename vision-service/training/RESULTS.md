@@ -157,6 +157,23 @@ had marked as too unclear); they count as ambulance videos in the audited labels
   truth lies between the two columns, closer to the audited one.
 - test7 is now used as well. Any later change must be measured on new held-out data.
 
+### 6.3 Precision work after test7 (S4PT-69, 06.12.2026; stopped, no change)
+To try a precision fix, new videos were split by seed (20261206, stratified by day,
+night and local news) into a development set dev3 (14 videos), a training part (14) and
+a held-out set test8. test8 (15 videos, 7 with an ambulance, 8 without; 2 excluded, one
+of them for sharing footage with a training video) was labelled every 2 s and the labels
+were committed before any model ran on it (`eval_labels/test8/labels.json`).
+
+v5g on dev3 (not a held-out score; dev3 is for choosing): 151 alarm spans, every one
+looked at; about 25 false, so about 83 % real. Without one video that follows an
+ambulance for minutes (LwblEpS_vms, most of the real spans), about 55 % are real. The
+false alarms are rears of white minibuses at night, trucks with red and white graphics,
+far white cars and tail lights, a yellow bin with red print.
+
+No fix model was trained before the work stopped, so **test8 has not been scored**; it
+stays unused and is kept for one score of a future fix chosen on dev3. The final
+numbers remain those of 6.2.
+
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
 which was never used for training or for choosing the rule:
@@ -173,17 +190,23 @@ the daytime part (around minutes 119–127), so some alarms are correct detectio
 Target: <= 1 per camera per 8 h (0.125/h). v5g is about 3 times above it (0.2/h if the
 two spans of the same light count as one event); 5 h is too short to show that the
 target is met, which would need about 24 h with no false alarm (rule of three). v5g also
-found the ambulance at minute 119.5 that v5e missed. Most of the drop from the earlier
+found the ambulance at minute 119.5 that v5e missed.
+
+Longer recordings (S4PT-69): two İBB cameras (ibb-s269, ibb-s258) were recorded
+blurred from 05.12.2026, about 14.8 h of clips by 06.12.2026 15:00 and still running;
+with the 5 h above that is about 19.8 h of camera video. These İBB recordings have
+**not** yet been run through v5g or checked by eye, so the false-alarm rate above is
+still from the 5 h only. Two cameras added together are not 24 h of one camera running. Most of the drop from the earlier
 rule (v5e, mean >= 0.5: 10 alarms in the 2.5 h of daytime alone) comes from the higher
 threshold and the place memory.
 
 ## 8. Gap to the targets and limits
-- NFR-04 recall: met as a point estimate (94 % of ambulance videos), but the 95 % lower
-  bound is 81 %; about 100 held-out ambulance videos would be needed to show >= 90 %.
-- NFR-04 precision: 84 % (72–91 %), below 90 %. False alarms are white or red vans and
-  trucks, a fire engine, a monument, lights at night.
+- NFR-04 recall: met, 124/131 held-out ambulance videos (95 %, 89–97 %), test2–test7
+  audited.
+- NFR-04 precision: 311/362 (86 %, 82–89 %), below 90 %. False alarms are white or red
+  vans and trucks, gendarmerie and police vans with beacons, signs, lights at night.
 - NFR-05: 0.4 false alarms per hour on the İzmir camera (target 0.125/h); 5 h is too
-  short to show the target.
+  short to show the target, and the İBB recordings (Section 7) are not yet evaluated.
 - Small ambulances (< ~64 px wide) are rarely recognised (2 of 24 on the test frames);
   the İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement).
 - Night scenes with strong glare: the vehicle detector sometimes gives no box.

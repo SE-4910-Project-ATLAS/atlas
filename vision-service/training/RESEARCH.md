@@ -721,6 +721,25 @@ at night). Raising precision to 90 % with evidence needs (1) a precision develop
 of such scenes, labelled by alarm review, to choose a fix on, and (2) a fresh held-out
 set to confirm it; every test set collected so far is now used.
 
+## A precision development set; work stopped (06.12.2026)
+
+Following the plan above: new local-news, motorbike and dashcam videos were screened
+(studio, animated, parking-lot and camera-wall videos went to training only), then split
+by seed 20261206, stratified by day, night and news, into dev3 (14), a training part
+(14) and test8. The leakage check dropped one test8 video (same phone footage aired by
+another channel as a training video); one more was excluded (filmed from the seat of a
+motorcycle ambulance). test8: 15 videos, 7 with an ambulance, labelled every 2 s before
+any model run.
+
+v5g on dev3: 151 spans checked by eye, about 25 false (about 83 % real; about 55 %
+without the one video that follows an ambulance). The false ones are new kinds: rears of
+white minibuses at night, trucks with red and white print, far white cars and tail
+lights, a yellow bin with red print. Mining the training part for hard negatives was
+started and stopped when the task was closed; no classifier was trained on it.
+
+State left for the next step: dev3 to choose a fix on, the training part to mine, test8
+untouched for one score. Precision stays 86 % (RESULTS.md 6.2).
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
