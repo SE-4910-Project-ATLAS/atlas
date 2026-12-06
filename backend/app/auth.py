@@ -1,4 +1,5 @@
-"""Password hashing and the JWT of the dashboard login (S4PT-66; FR-34, NFR-22, D4).
+"""Password hashing, the JWT of the dashboard login (S4PT-66; FR-34, NFR-22, D4) and the
+token of the driver app (S4PT-65; I6).
 
 This module has no database code, so it can be tested on its own; the operator accounts
 are in app/operators.py.
@@ -7,12 +8,17 @@ Passwords are stored as a salted scrypt hash (Python standard library). The toke
 signed with HS256 and JWT_SECRET; it holds the operator's username (`sub`), the time it was
 issued (`iat`) and the time it expires (`exp`).
 
+A driver token is a JWT of the same kind for one installation of the driver app: `sub` is
+the random driver_id and `role` is "driver". An operator token has no `role`, so neither
+kind of token is accepted where the other is expected.
+
 Settings (environment):
     JWT_SECRET  at least 32 characters, shared privately in the team (never committed).
                 When it is empty, the backend makes a random secret at start and logs a
                 warning: logins then end when the backend restarts, which is fine for
                 development but not for the demo.
     JWT_TTL_S   how long a token is valid, in seconds (default 28800 = 8 hours, one shift)
+    DRIVER_TOKEN_TTL_DAYS  how long a driver token is valid, in days (default 365)
 """
 
 import base64
@@ -32,8 +38,11 @@ log = logging.getLogger("atlas.auth")
 ALGORITHM = "HS256"
 MIN_SECRET_LENGTH = 32
 DEFAULT_TTL_S = 8 * 60 * 60
+DEFAULT_DRIVER_TTL_DAYS = 365
+DRIVER_ROLE = "driver"
 
 USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]{3,64}$")  # same rule as the operators table
+DRIVER_ID_PATTERN = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 MIN_PASSWORD_LENGTH = 10
 MAX_PASSWORD_LENGTH = 128
 
@@ -141,7 +150,43 @@ def verify_token(token: str) -> tuple[str, datetime]:
         )
     except jwt.PyJWTError as error:
         raise InvalidToken(str(error)) from None
+    if "role" in claims:  # a driver token
+        raise InvalidToken("not an operator token")
     username = claims["sub"]
     if not isinstance(username, str) or not USERNAME_PATTERN.match(username):
         raise InvalidToken("invalid subject")
     return username, datetime.fromtimestamp(claims["exp"], UTC)
+
+
+def driver_token_ttl() -> timedelta:
+    return timedelta(days=int(os.environ.get("DRIVER_TOKEN_TTL_DAYS", DEFAULT_DRIVER_TTL_DAYS)))
+
+
+def issue_driver_token(driver_id: str, now: datetime | None = None) -> tuple[str, datetime]:
+    """A signed token for one installation of the driver app and the time it expires."""
+    issued = (now or datetime.now(UTC)).replace(microsecond=0)
+    expires = issued + driver_token_ttl()
+    claims = {"sub": driver_id, "role": DRIVER_ROLE, "iat": issued, "exp": expires}
+    return jwt.encode(claims, secret(), algorithm=ALGORITHM), expires
+
+
+def verify_driver_token(token: str) -> tuple[str, datetime]:
+    """The driver_id and the expiry time of a valid driver token; InvalidToken otherwise.
+
+    An operator token (no `role`) is refused.
+    """
+    try:
+        claims = jwt.decode(
+            token,
+            secret(),
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "role", "iat", "exp"]},
+        )
+    except jwt.PyJWTError as error:
+        raise InvalidToken(str(error)) from None
+    if claims["role"] != DRIVER_ROLE:
+        raise InvalidToken("not a driver token")
+    driver_id = claims["sub"]
+    if not isinstance(driver_id, str) or not DRIVER_ID_PATTERN.match(driver_id):
+        raise InvalidToken("invalid subject")
+    return driver_id, datetime.fromtimestamp(claims["exp"], UTC)

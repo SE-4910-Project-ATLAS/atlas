@@ -145,6 +145,33 @@ code is in `app/dashboard_api.py`; passwords and tokens in `app/auth.py`.
   dashboard sockets (`app/live.py`). This works within one backend process; with several
   processes the updates would have to go through Redis.
 
+## Driver app API: registration and positions (S4PT-65)
+
+The driver app talks to the backend through Caddy like the dashboard: REST under `/api` and
+the WebSocket `/ws/driver` (I6 on the System Architecture page, schema
+`contracts/schemas/i6-driver-location.schema.json`). The code is in `app/driver_api.py`.
+
+| Request | What it does |
+| --- | --- |
+| `POST /drivers` (no body) | Registers an installation of the app: `201 {"driver_id", "token", "expires_at"}`. There is no account and no name, phone number or e-mail (NFR-21). |
+| WebSocket `/ws/driver` | The first message must be the I6 `auth` with the driver token within 5 s, otherwise the socket is closed with `4001`. Then the app sends a `position` every 5 s in Driving Mode; `driving_mode_off` deletes the stored position and the socket is closed with `1000`. After 20 invalid messages the socket is closed with `1008`; when the token expires, with `4001`; when a position cannot be stored (database down), with `1011`. The backend sends nothing on this socket yet (I7 alerts come later). |
+| `POST /location` with `Authorization: Bearer <driver token>` | One I6 `position` while the socket is down: `204`; `401` without a valid driver token; `422 {"detail": "invalid position"}` for an invalid body. |
+
+- **Only the latest position (FR-14).** Each position overwrites the previous one in
+  `driver_positions`. The time stored is the backend's receive time, not the phone's, because
+  the age rule of `zone.select_drivers` (`MAX_AGE_S`) uses the backend's clock. A position
+  whose `ts` is more than 60 s old is ignored; this compares the phone's clock with the
+  backend's, so a phone whose clock is more than 60 s slow has its positions ignored (open
+  point). The app itself sends a fix only while it is at most 10 s old by its own clock.
+- **Coordinates are never logged (NFR-21).** They travel only in message bodies, never in a
+  URL; no log line and no error answer contains a message (FastAPI's usual 422 answer would
+  echo the body, so `/location` answers with a fixed text). Caddy writes no access log
+  (`caddy/Caddyfile`, checked by `tests/test_privacy_config.py`).
+- **Driver token.** A JWT like the operator token, with `role: "driver"` and the driver_id
+  as `sub`, valid `DRIVER_TOKEN_TTL_DAYS` days (default 365). Operator tokens are refused on
+  the driver endpoints and driver tokens on the dashboard endpoints. Deleting a row of the
+  `drivers` table (migration 004) makes the token of that installation invalid.
+
 ## Tests
 
 ```bash
@@ -156,5 +183,6 @@ The zone and selection tests need PostGIS through `DATABASE_URL`, and the event 
 tests also need Redis through `REDIS_URL` (for Docker Compose: `redis://localhost:6379/0`);
 they are skipped without them, and CI starts both services. Most tests roll their changes
 back; the consumer tests empty `incidents`, `camera_status` and the two streams of the test
-Redis before and after each test, and the dashboard API tests empty `operators`, `cameras`
-and `camera_status`, so do not point them at data you want to keep.
+Redis before and after each test, the dashboard API tests empty `operators`, `cameras`
+and `camera_status`, and the driver API tests empty `drivers` and `driver_positions`, so do
+not point them at data you want to keep.

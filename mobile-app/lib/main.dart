@@ -1,40 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'config.dart';
+import 'driver/registration.dart';
+import 'driving/driving_mode_controller.dart';
+import 'driving/driving_mode_screen.dart';
+import 'location/location_source.dart';
+import 'net/driver_socket.dart';
+import 'net/location_http.dart';
+
 void main() {
-  runApp(const AtlasApp());
+  final controller = DrivingModeController(
+    location: GeolocatorLocationSource(),
+    connector: WebSocketDriverConnector(Uri.parse(driverSocketUrl)),
+    poster: HttpLocationPoster(backendUrl),
+    registration: Registration(SecureTokenStore(), HttpRegistrar(backendUrl)),
+    interval: positionInterval,
+  );
+  runApp(AtlasApp(controller: controller));
 }
 
 class AtlasApp extends StatelessWidget {
-  const AtlasApp({super.key});
+  const AtlasApp({super.key, required this.controller});
+
+  final DrivingModeController controller;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ATLAS',
       theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      home: const StartScreen(),
-    );
-  }
-}
-
-/// Placeholder start screen. Onboarding, permissions and Driving Mode are added
-/// in Sprint 5 (HLF-7).
-class StartScreen extends StatelessWidget {
-  const StartScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('ATLAS')),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'ATLAS driver app\nStart page',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
+      // Onboarding and route selection come with their own stories (HLF-7).
+      home: DrivingModeScreen(controller: controller),
     );
   }
 }

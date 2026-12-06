@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Response
 
-from app import auth, consumer, dashboard_api
+from app import auth, consumer, dashboard_api, driver_api
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -24,6 +24,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="ATLAS Backend", lifespan=lifespan)
 app.include_router(dashboard_api.router)  # login, cameras, /ws/operator (S4PT-66)
+app.include_router(driver_api.router)  # registration, /ws/driver, POST /location (S4PT-65)
 
 
 @app.get("/health")

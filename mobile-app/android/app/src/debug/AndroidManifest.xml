@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug builds talk to the backend on the development machine without TLS
+         (ws://10.0.2.2:8000 from the emulator, S4PT-65). Release builds use https/wss. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

@@ -63,7 +63,12 @@ only weights trained on openly licensed data.
 | NVIDIA CUDA libraries (cuDNN, cuBLAS and others) that come with the PyTorch wheels | vision service in the GPU image (`INSTALL_MODELS=true`, S4PT-61), `vision-service/training/` | NVIDIA software licence (not open source). Installed when the image is built, only with `INSTALL_MODELS=true`; not redistributed by us. |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Leaflet | dashboard (camera map, S4PT-66) | BSD-2-Clause |
-| Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |
+| Flutter, material_ui, cupertino_icons | mobile app | BSD-3-Clause, BSD-3-Clause, MIT |
+| geolocator | mobile app (Driving Mode positions, S4PT-65) | MIT |
+| Google Play services location (`com.google.android.gms:play-services-location` 21.2.0, pulled in by `geolocator_android` 5.2.1) | mobile app on Android (Driving Mode positions, S4PT-65) | Android Software Development Kit License (Google's own terms, not open source). Downloaded from Google's Maven repository when the APK is built and bundled into the APK; not committed. |
+| http, web_socket_channel, flutter_secure_storage | mobile app (I6 socket, POST /location, driver token, S4PT-65) | BSD-3-Clause |
+| clock | mobile app (time source of the Driving Mode controller, S4PT-65) | Apache-2.0 |
+| fake_async | mobile app tests only (S4PT-65) | Apache-2.0 |
 
 The full list of packages and their exact versions is in the lock files of each
 sub-system (`requirements.txt`, `package-lock.json`, `pubspec.lock`).

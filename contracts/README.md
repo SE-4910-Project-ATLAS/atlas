@@ -13,11 +13,12 @@ A change here should be reviewed by the owners of every sub-system that uses it.
 | --- | --- | --- | --- | --- |
 | `i2-event.schema.json` | I2 | Vision service → Backend | Redis stream `atlas:events`; `POST /events` in deployment Option B | `event` (emergency vehicle, stalled vehicle or accident, see `type`), `snapshot_stored` |
 | `i3-camera-status.schema.json` | I3 | Vision service → Backend | Redis stream `atlas:camera-status` | Camera online / offline |
+| `i6-driver-location.schema.json` | I6 | Driver app → Backend | WebSocket `/ws/driver` (Driving Mode); `position` also as the body of HTTPS `POST /location` when the socket is down | `auth`, `position`, `driving_mode_off` |
 | `i7-driver-messages.schema.json` | I7 | Backend ↔ Driver app | WebSocket (Driving Mode); the same `alert` through FCM (I8) | `alert`, `ack`, `all_clear`, `route_offer` (draft) |
 | `i9-dashboard-messages.schema.json` | I9 | Backend ↔ Dashboard | WebSocket `/ws/operator` | `alert_card`, `snapshot_ready`, `camera_status`, `zone_update`; `auth` (dashboard → backend) |
 | `common.schema.json` | – | – | – | Shared definitions (ids, UTC time, camera id, lanes); not a message |
 
-Not written yet: I3b density (with the HLF-3 work), I6 driver location, I11 route-offer
+Not written yet: I3b density (with the HLF-3 work), I11 route-offer
 outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 
 ## Rules for all messages
@@ -25,7 +26,7 @@ outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 - Every message has `schema_version` (an integer). It is `1` for all messages except the
   I2 `event`, which is `2` since the field `msg` was added (S4PT-59).
 - Every message on a stream or socket that carries more than one message type has a
-  `msg` field that tells which message it is: I2, I7 and I9.
+  `msg` field that tells which message it is: I2, I6, I7 and I9.
 - Times (`ts`) are UTC in ISO 8601 with `Z`, for example `2026-11-26T10:15:30.120Z`.
   In an I2 event, `ts` is the time of the camera frame that confirmed the event, not
   the time the message was sent (technical meeting of 21.11.2026).
@@ -37,6 +38,12 @@ outcome and I13 routes (with the HLF-6 work), and the REST API of the dashboard.
 - Dashboard WebSocket: the first message of the dashboard is `auth` with the operator's
   JWT within 5 s; otherwise the backend closes the socket with code `4001`. The token is
   never put in the URL (D4).
+- Driver WebSocket (I6): the first message of the driver app is `auth` with the driver
+  token from `POST /drivers` within 5 s; otherwise the backend closes the socket with
+  code `4001`. Coordinates are sent only in message bodies, never in a URL, and the
+  backend does not log them (NFR-21). The backend stores only the latest position
+  (FR-14), with its own receive time, and ignores a `position` whose `ts` is more than
+  60 s old; `driving_mode_off` deletes the stored position.
 - Ids (`event_id`, `snapshot_id`, `offer_id`) are lower-case UUIDs. The vision service
   keeps the same `event_id` for the same tracked vehicle, so repeated messages do not
   raise new alerts.

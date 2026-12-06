@@ -136,3 +136,57 @@ def test_without_a_secret_a_random_one_is_used(
     assert len(first) >= auth.MIN_SECRET_LENGTH
     assert auth.secret() == first  # the same for the whole run
     assert "JWT_SECRET is not set" in caplog.text
+
+
+# Driver tokens (S4PT-65, I6): an installation of the driver app gets its own token.
+
+DRIVER_ID = "3f2b8c1e-6a4d-4f0e-9b7a-1c2d3e4f5a6b"
+
+
+def test_a_driver_token_gives_back_the_driver() -> None:
+    now = datetime.now(UTC).replace(microsecond=0)
+
+    token, expires = auth.issue_driver_token(DRIVER_ID, now=now)
+
+    assert expires == now + timedelta(days=365)
+    assert auth.verify_driver_token(token) == (DRIVER_ID, expires)
+
+
+def test_the_driver_token_lifetime_can_be_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DRIVER_TOKEN_TTL_DAYS", "30")
+    now = datetime.now(UTC).replace(microsecond=0)
+
+    _, expires = auth.issue_driver_token(DRIVER_ID, now=now)
+
+    assert expires == now + timedelta(days=30)
+
+
+def test_driver_token_is_refused_on_operator_check() -> None:
+    token, _ = auth.issue_driver_token(DRIVER_ID)
+
+    with pytest.raises(auth.InvalidToken):
+        auth.verify_token(token)
+
+
+def test_operator_token_is_refused_on_driver_check() -> None:
+    token, _ = auth.issue_token("operator1")
+
+    with pytest.raises(auth.InvalidToken):
+        auth.verify_driver_token(token)
+
+
+def test_an_expired_driver_token_is_refused() -> None:
+    token, _ = auth.issue_driver_token(DRIVER_ID, now=datetime.now(UTC) - timedelta(days=366))
+
+    with pytest.raises(auth.InvalidToken):
+        auth.verify_driver_token(token)
+
+
+@pytest.mark.parametrize("subject", ["operator1", "3F2B8C1E-6A4D-4F0E-9B7A-1C2D3E4F5A6B", ""])
+def test_a_driver_token_whose_subject_is_not_a_uuid_is_refused(subject: str) -> None:
+    now = datetime.now(UTC)
+    claims = {"sub": subject, "role": "driver", "iat": now, "exp": now + timedelta(days=1)}
+    token = jwt.encode(claims, SECRET, algorithm="HS256")
+
+    with pytest.raises(auth.InvalidToken):
+        auth.verify_driver_token(token)
