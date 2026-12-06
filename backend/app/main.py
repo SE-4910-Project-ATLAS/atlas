@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Response
 
-from app import consumer
+from app import auth, consumer, dashboard_api
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -13,6 +13,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Run the event consumer (S4PT-62) in the background while the API runs."""
+    auth.secret()  # S4PT-66: stop at start if JWT_SECRET is too short; warn if it is empty
     task = asyncio.create_task(consumer.run_from_environment()) if consumer.enabled() else None
     yield
     if task is not None:
@@ -22,6 +23,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="ATLAS Backend", lifespan=lifespan)
+app.include_router(dashboard_api.router)  # login, cameras, /ws/operator (S4PT-66)
 
 
 @app.get("/health")
