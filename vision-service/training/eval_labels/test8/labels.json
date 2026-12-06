@@ -35,20 +35,6 @@
    "positive": [],
    "ignore": []
   },
-  "L4WwsFGU904": {
-   "type": "local news, phone footage of men blocking an ambulance, partly from inside it; police",
-   "positive": [],
-   "ignore": [
-    [
-     16,
-     18
-    ],
-    [
-     52,
-     54
-    ]
-   ]
-  },
   "XGY6WXhu8r0": {
    "type": "local news, traffic-police check on a motorway: police cars (one with a red 112 sticker), buses, vans; no ambulance",
    "positive": [],
@@ -201,6 +187,7 @@
   }
  },
  "_excluded": {
-  "1ayCaiojuJY": "filmed from the rider's seat of a 112 motorcycle ambulance; its own livery is in view the whole time, so no clean positive or negative seconds"
+  "1ayCaiojuJY": "filmed from the rider's seat of a 112 motorcycle ambulance; its own livery is in view the whole time, so no clean positive or negative seconds",
+  "L4WwsFGU904": "leakage check: the same phone footage is in training video aImxCNzTHYA (tr4), aired by another channel"
  }
 }
