@@ -1,7 +1,8 @@
 # Direct dependencies. requirements.txt is the lock file generated from this list
 # (see the "Updating dependencies" section of the root README).
-# The detection model libraries (for example Ultralytics) are added when the detection stage is implemented (the models were chosen in S4PT-52).
+# The model libraries (PyTorch, Ultralytics) are in requirements-models.in: they are large and only needed to run the pipeline with the real models.
 fastapi==0.162.5
 uvicorn==0.54.0
 numpy==2.5.5
 opencv-python-headless==5.0.0.93
+redis==8.2.0

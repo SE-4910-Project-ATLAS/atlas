@@ -54,11 +54,13 @@ only weights trained on openly licensed data.
 | ONNX Runtime, open-image-models | recording tool | MIT |
 | protobuf | recording tool | BSD-3-Clause |
 | jsonschema, referencing | `contracts/` tests, backend (message validation, S4PT-62) | MIT |
-| redis (redis-py) | backend (event consumer, S4PT-62) | MIT |
+| redis (redis-py) | backend (event consumer, S4PT-62), vision service (event publisher, S4PT-61) | MIT |
 | psycopg 3 (`psycopg[binary]`) | backend | LGPL-3.0-only; the binary package bundles libpq (PostgreSQL License) |
 | PyJWT | backend (dashboard login token, S4PT-66) | MIT |
 | wsproto | backend (WebSocket support of uvicorn, S4PT-66) | MIT |
-| PyTorch | `vision-service/training/` | BSD-3-Clause |
+| PyTorch | `vision-service/training/`, vision service in the GPU image (`INSTALL_MODELS=true`, S4PT-61) | BSD-3-Clause |
+| [lap](https://github.com/gatagat/lap) | ByteTrack association in the vision service (`requirements-models.txt`, S4PT-61) and in `vision-service/training/` | BSD-2-Clause |
+| NVIDIA CUDA libraries (cuDNN, cuBLAS and others) that come with the PyTorch wheels | vision service in the GPU image (`INSTALL_MODELS=true`, S4PT-61), `vision-service/training/` | NVIDIA software licence (not open source). Installed when the image is built, only with `INSTALL_MODELS=true`; not redistributed by us. |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Leaflet | dashboard (camera map, S4PT-66) | BSD-2-Clause |
 | Flutter, cupertino_icons | mobile app | BSD-3-Clause, MIT |

@@ -53,6 +53,7 @@ jobs:
             vision:
               - *python
               - vision-service/**
+              - contracts/**
             replay:
               - *python
               - camera-replay/**

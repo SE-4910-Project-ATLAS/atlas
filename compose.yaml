@@ -60,11 +60,25 @@ services:
       retries: 6
 
   vision-service:
-    build: ./vision-service
+    build:
+      context: ./vision-service
+      args:
+        INSTALL_MODELS: ${VISION_INSTALL_MODELS:-false}
     environment:
       BACKEND_URL: http://backend:8000
+      REDIS_URL: redis://redis:6379/0
+      # Without a camera file the service only answers /health (no detection).
+      ATLAS_CAMERAS_FILE: ${ATLAS_CAMERAS_FILE:-}
+      ATLAS_MODELS_DIR: /models
+      ATLAS_DEVICE: ${ATLAS_DEVICE:-}
+    volumes:
+      # Model weights and the camera file stay outside Git (see vision-service/README.md).
+      - ${ATLAS_MODELS_PATH:-./models}:/models:ro
+      - ${ATLAS_CONFIG_PATH:-./vision-config}:/config:ro
     depends_on:
       backend:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]

@@ -115,6 +115,11 @@ docker compose -f compose.yaml -f compose.gpu.yaml up --build
 outside Git. Start it with `docker compose --profile replay up --build camera-replay`; see
 `camera-replay/README.md` for adding clips and using the cameras in the vision service.
 
+**Detection pipeline.** The vision service starts its cameras only when `ATLAS_CAMERAS_FILE`
+is set in `.env`; the model weights and the camera file stay outside Git. How to run it with
+and without a GPU, on a recorded clip and as a load test is in `vision-service/README.md`
+("Running the detection pipeline").
+
 **Mobile app.** The Flutter app is not part of Docker Compose; it runs on a phone or an
 emulator. See `mobile-app/README.md`.
 
@@ -129,7 +134,7 @@ workflow or to `ruff.toml` checks everything.
 | Job | Runs when these change | Checks |
 | --- | --- | --- |
 | Backend | `backend/` | `ruff check`, `ruff format --check`, `pytest` (Python 3.15.2 image) |
-| Vision service | `vision-service/` | `ruff check`, `ruff format --check`, `pytest tests` (Python 3.15.2 image); the training tools in `vision-service/training/` are not checked, they have their own environment (see its README) |
+| Vision service | `vision-service/` | `ruff check`, `ruff format --check`, `pytest tests` (Python 3.15.2 image; also runs when `contracts/` changes, because the tests validate events against its schemas); the training tools in `vision-service/training/` are not checked, they have their own environment (see its README) |
 | Camera replay | `camera-replay/` | `ruff check`, `ruff format --check`, `pytest tests` (Python 3.15.2 image) |
 | Contracts | `contracts/` | `ruff`, schema and example tests (`pytest contracts`) |
 | Dashboard | `dashboard/` | `npm run lint` (ESLint), `npm run build` |
