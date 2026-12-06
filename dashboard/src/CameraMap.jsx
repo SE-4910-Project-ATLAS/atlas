@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { STATUS_LABELS, statusOf } from './cameras.js';
+import { STATUS_LABELS, parseTs, statusOf } from './cameras.js';
 
 // Pilot area: Konak, İzmir, around the İZUM cameras (backend/README.md, S4PT-63).
 const PILOT_CENTER = [38.41, 27.1075];
@@ -25,7 +25,9 @@ function popupContent(camera) {
   const title = document.createElement('strong');
   title.textContent = camera.name;
   const details = document.createElement('div');
-  const since = camera.status_ts ? ` since ${new Date(camera.status_ts).toLocaleString()}` : '';
+  const since = camera.status_ts
+    ? ` since ${new Date(parseTs(camera.status_ts)).toLocaleString()}`
+    : '';
   details.textContent = `${camera.id} · ${STATUS_LABELS[statusOf(camera)]}${since}`;
   const view = document.createElement('div');
   view.textContent = `Looks toward ${Math.round(camera.view_bearing)}°`;

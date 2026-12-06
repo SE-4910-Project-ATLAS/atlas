@@ -73,8 +73,13 @@ hub = Hub()
 
 
 def utc_iso(moment: datetime) -> str:
-    """A timestamp in the format of the contracts (UTC, 'Z' suffix)."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    """A timestamp in the format of the contracts (UTC, 'Z' suffix), in milliseconds.
+
+    Three fractional digits are the ISO format that JavaScript's Date.parse is guaranteed
+    to read in every browser.
+    """
+    utc = moment.astimezone(UTC)
+    return f"{utc:%Y-%m-%dT%H:%M:%S}.{utc.microsecond // 1000:03d}Z"
 
 
 # Implements: FR-35 rev 1

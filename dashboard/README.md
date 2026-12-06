@@ -31,6 +31,8 @@ npm run dev        # http://localhost:5173
 (`vite.config.js`), so start the backend too (`docker compose up backend` or
 `uvicorn` as in `backend/README.md`).
 
+`npm test` runs the unit tests (`src/*.test.js`, Node's built-in test runner; also in CI).
+
 `package-lock.json` is the lock file; always commit it together with `package.json`.
 
 ## Login and camera map (S4PT-66)

@@ -7,7 +7,7 @@ after each test, because the API opens its own database connections.
 import json
 import threading
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
@@ -88,6 +88,16 @@ def token() -> str:
 
 def auth_message(value: str) -> dict:
     return {"schema_version": 1, "msg": "auth", "token": value}
+
+
+def test_timestamps_are_written_in_milliseconds() -> None:
+    """Three fractional digits: the format JavaScript's Date.parse reads in every browser."""
+    moment = datetime(2026, 12, 6, 13, 0, 5, 123456, tzinfo=timezone(timedelta(hours=3)))
+
+    assert live.utc_iso(moment) == "2026-12-06T10:00:05.123Z"
+    assert i9_validator().is_valid(
+        live.camera_status_message("izum-001", "online", live.utc_iso(moment))
+    )
 
 
 # Login
@@ -171,7 +181,7 @@ def test_cameras_come_with_position_and_latest_status(api_db) -> None:
             "lon": pytest.approx(27.105),
             "view_bearing": 270.0,
             "status": "offline",
-            "status_ts": "2026-12-06T10:00:00.000000Z",
+            "status_ts": "2026-12-06T10:00:00.000Z",
         },
     ]
 
@@ -232,7 +242,7 @@ def test_socket_sends_the_current_status_and_then_live_changes(api_db) -> None:
 
         current = ws.receive_json()
         assert current == live.camera_status_message(
-            "izum-001", "online", "2026-12-06T10:00:00.000000Z"
+            "izum-001", "online", "2026-12-06T10:00:00.000Z"
         )
         assert validator.is_valid(current)
 

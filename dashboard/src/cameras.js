@@ -12,10 +12,20 @@ export function statusOf(camera) {
   return camera.status ?? 'unknown';
 }
 
+// A contract timestamp (UTC, 'Z', 0-6 fractional digits) in milliseconds since 1970.
+// Date.parse is only guaranteed for exactly three fractional digits, and the vision
+// service may send up to six, so the fraction is cut or padded to milliseconds first.
+export function parseTs(ts) {
+  const normalized = ts.replace(/(?:\.(\d+))?Z$/, (_, fraction = '') =>
+    `.${fraction.padEnd(3, '0').slice(0, 3)}Z`,
+  );
+  return Date.parse(normalized);
+}
+
 function isNewer(ts, than) {
   if (!ts) return false;
   if (!than) return true;
-  return Date.parse(ts) > Date.parse(than);
+  return parseTs(ts) > parseTs(than);
 }
 
 // The cameras from GET /api/cameras, keeping a status received over the WebSocket that is
