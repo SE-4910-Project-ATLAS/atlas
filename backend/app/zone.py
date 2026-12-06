@@ -247,3 +247,9 @@ def save_position(
         """,
         (driver_id, lon, lat, heading % 360, speed_kmh, at),
     )
+
+
+# Implements: NFR-21 rev 1
+def delete_position(conn: psycopg.Connection, driver_id: str) -> None:
+    """Forget a driver's position when Driving Mode ends (S4PT-65)."""
+    conn.execute("DELETE FROM driver_positions WHERE driver_id = %s", (driver_id,))
