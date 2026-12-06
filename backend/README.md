@@ -114,6 +114,37 @@ at the backend log (`docker compose logs backend`) and the `incidents` table:
 docker compose exec redis redis-cli XADD atlas:events MAXLEN '~' 10000 '*' data '<I2 JSON>'
 ```
 
+## Dashboard API: login, cameras and live updates (S4PT-66)
+
+The operator dashboard talks to the backend through Caddy: REST under `/api` (Caddy removes
+the prefix) and the WebSocket `/ws/operator` (I9, D4 on the System Architecture page). The
+code is in `app/dashboard_api.py`; passwords and tokens in `app/auth.py`.
+
+| Request | What it does |
+| --- | --- |
+| `POST /login` `{"username", "password"}` | `{"token", "expires_at"}`; 401 for a wrong username or password (the answer does not say which) |
+| `GET /cameras` with `Authorization: Bearer <token>` | Every camera with `lat`, `lon`, `view_bearing` and its latest `status` (`online`, `offline`, or `null` until the vision service reported it) and `status_ts` |
+| WebSocket `/ws/operator` | The first message must be `{"schema_version": 1, "msg": "auth", "token": "<JWT>"}` within 5 s, otherwise the socket is closed with code `4001`. Then the backend sends the current status of every camera as `camera_status` messages, followed by every newer status the event consumer stores. When the token expires the socket is closed with `4001`. |
+
+- **Operator accounts (FR-34).** There is no sign-up page; the team creates the accounts:
+
+  ```bash
+  docker compose exec backend python -m app.operators add operator1   # asks for the password
+  docker compose exec backend python -m app.operators list            # also: password, remove
+  ```
+
+  Usernames are 3-64 characters of a-z, 0-9, `.`, `_` and `-` (not case-sensitive at login);
+  passwords need at least 10 characters. Only a salted scrypt hash is stored (`operators`
+  table, migration 003). A removed account loses access at its next request.
+- **Token (NFR-22).** A JWT signed with HS256 and `JWT_SECRET`, valid for `JWT_TTL_S`
+  seconds (default 8 hours). The token is never put in a URL, because URLs end up in logs.
+  Set `JWT_SECRET` (at least 32 characters) in `.env` for the demo; when it is empty the
+  backend makes a random secret at every start and logs a warning, so logins end when the
+  backend restarts. A shorter secret stops the backend at start.
+- **Live updates.** The event consumer publishes each newer camera status to the open
+  dashboard sockets (`app/live.py`). This works within one backend process; with several
+  processes the updates would have to go through Redis.
+
 ## Tests
 
 ```bash
@@ -125,4 +156,5 @@ The zone and selection tests need PostGIS through `DATABASE_URL`, and the event 
 tests also need Redis through `REDIS_URL` (for Docker Compose: `redis://localhost:6379/0`);
 they are skipped without them, and CI starts both services. Most tests roll their changes
 back; the consumer tests empty `incidents`, `camera_status` and the two streams of the test
-Redis before and after each test, so do not point them at data you want to keep.
+Redis before and after each test, and the dashboard API tests empty `operators`, `cameras`
+and `camera_status`, so do not point them at data you want to keep.
