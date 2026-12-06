@@ -57,6 +57,7 @@ only weights trained on openly licensed data.
 | redis (redis-py) | backend (event consumer, S4PT-62) | MIT |
 | psycopg 3 (`psycopg[binary]`) | backend | LGPL-3.0-only; the binary package bundles libpq (PostgreSQL License) |
 | PyJWT | backend (dashboard login token, S4PT-66) | MIT |
+| wsproto | backend (WebSocket support of uvicorn, S4PT-66) | MIT |
 | PyTorch | `vision-service/training/` | BSD-3-Clause |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |
 | Leaflet | dashboard (camera map, S4PT-66) | BSD-2-Clause |
