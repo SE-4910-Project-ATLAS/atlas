@@ -27,7 +27,9 @@ import numpy as np
 from . import config as cfg
 from .crops import VEHICLE_CLASSES, square_crop
 from .lights import lit_fractions
+from .livery import YELLOW_GATE, not_turkish
 from .events import Event, events_from_labels, labelled_times, score_video, shot_cuts, split_at_cuts
+from .ensemble import load_classifier
 from .evaluate import class_index
 from .metrics import box_iou
 
@@ -114,6 +116,8 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
                             j = int(overlap[k].argmax())
                             if overlap[k, j] >= 0.5:
                                 ps[k] = max(ps[k], float(os_[j]))
+                if args.livery_gate is not None:
+                    ps = [0.0 if not_turkish(c, args.livery_gate) else p for p, c in zip(ps, crops, strict=True)]
                 probs = dict(zip(ids, ps, strict=True))
                 if args.candidate_fps and max(ps, default=0.0) >= args.candidate_p:
                     fast_until = index / fps + args.candidate_hold
@@ -282,7 +286,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("videos", nargs="+", type=Path)
     parser.add_argument("--labels", type=Path, help="labelled frames; clips without labels count as ambulance-free")
-    parser.add_argument("--classifier", type=Path, required=True)
+    parser.add_argument("--classifier", required=True, help="weights.pt, or a.pt+b.pt+... (probabilities averaged)")
     parser.add_argument("--detector", type=Path, default=cfg.WEIGHTS_DIR / "yolo11s.pt")
     parser.add_argument("--one-stage", metavar="WEIGHTS@IMGSZ", help="also use this detector's boxes, e.g. v3")
     parser.add_argument("--tracker", type=Path, default=cfg.TRAINING_DIR / "configs" / "tracker_ambulance.yaml")
@@ -295,6 +299,8 @@ def main() -> None:
     parser.add_argument("--hw-decode", action="store_true", help="decode the video on the GPU: faster; colours differ slightly")
     parser.add_argument("--half", action="store_true", help="FP16 on the GPU: faster; scores differ slightly from FP32 runs")
     parser.add_argument("--tta", action="store_true", help="average the classifier score with the mirrored crop")
+    parser.add_argument("--livery-gate", type=float, nargs="?", const=YELLOW_GATE, default=None,
+                        help="set p to 0 when the crop centre is more yellow than this (not a Turkish ambulance; livery.py)")
     parser.add_argument("--candidate-fps", type=float, help="rate while a candidate is seen, e.g. 12.5")
     parser.add_argument("--candidate-p", type=float, default=0.3, help="track score that makes a candidate")
     parser.add_argument("--candidate-hold", type=float, default=3.0, help="seconds the faster rate is kept")
@@ -315,7 +321,7 @@ def main() -> None:
     import cv2
     from ultralytics import YOLO
 
-    classifier = YOLO(str(args.classifier))
+    classifier = load_classifier(args.classifier)
     amb = class_index(classifier.names, "ambulance")
     one_stage = None
     if args.one_stage:

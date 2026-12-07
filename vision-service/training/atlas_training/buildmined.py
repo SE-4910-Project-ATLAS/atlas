@@ -56,7 +56,9 @@ def select(args, rng) -> list[tuple[str, float, Path, str]]:
             lo = float(v["from_s"]) if v["from_s"] else -1.0
             hi = float(v["until_s"]) if v["until_s"] else 1e9
             items = crops_of(root, v["video"], v["track"], lo, hi)
-            prefix = f"mined__{v['video']}__{v['track']}"
+            # A track split into several checked ranges (it jumped between vehicles) has one
+            # verdict line per range; the range start keeps their crop names apart.
+            prefix = f"mined__{v['video']}__{v['track']}" + (f"_{v['from_s']}" if v["from_s"] else "")
             if v["verdict"] == "ambulance":
                 # Half the lowest-scoring crops (views the classifier misses), half spread
                 # evenly over the rest of the track (consecutive frames are near copies).

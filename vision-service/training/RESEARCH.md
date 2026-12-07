@@ -792,6 +792,41 @@ ones. Bench ambulance tracks dropped by day for both (0.750 -> 0.625) and for v5
 (0.625 -> 0.490). v5o was chosen (Turkish only); the night gap needs Turkish night
 ambulance data, not foreign data.
 
+## Turkish night data and a livery gate (07.12.2026)
+
+The 22 Turkish night videos mined for v5k (`trackmine_night`, `_night2`, checked by eye)
+were split by video: 8 for training (55 ambulance tracks, plus 2 videos with negatives
+only; `labeling/nightsplit_tr`) and 6 for measuring (49 ambulance tracks;
+`labeling/nightsplit_ev`, with the street negatives of `trackmine_v6`). The crops of the
+training half had all been checked crop by crop for v5k; its 6 exclusions were carried
+over. Night numbers below are on the measuring half only.
+
+| Classifier | İBB s258 false / real spans | bench day: false / ambulance tracks | night half: false / ambulance tracks |
+| --- | --- | --- | --- |
+| v5g (foreign data) | 17 / 3 | 0.011 / 0.750 | 0.014 / 0.592 |
+| v5o (Turkish only) | 0 / 3 | 0.021 / 0.625 | 0.010 / 0.490 |
+| **v5p** = v5o + Turkish night half | 1 / 3 | 0.021 / 0.729 | 0.019 / 0.531 |
+| v5q = v5p + tr4/tr5 tracks, up to 30 negatives per track | 1 / 3 | 0.000 / 0.396 | 0.010 / 0.510 |
+| v5r = as v5q, up to 5 negatives per track | 0 / 3 | 0.005 / 0.542 | 0.005 / 0.531 |
+
+- v5p brings day recall back to v5g's level without foreign data and gains at night over
+  v5o. Its one İBB false alarm is a small, far white vehicle.
+- The tr4/tr5 tracks (311 never-checked crops looked at by eye: a dark grey van that may
+  be a patient-transport ambulance and caption-filled frames left out) made the
+  classifier stricter again: many near-copies of one city bus at night, one lit kiosk and
+  one sign. As with v5j and v5l, these additions do not help; v5q and v5r are not adopted.
+
+Livery gate (`atlas_training.livery`, `tracks --livery-gate`, bench spec `@gate`): Turkish
+emergency ambulances are white with red strips, so a crop whose centre is strongly
+yellow is not one. Colour shares of the centre 60 % of every crop with p >= 0.5, on the
+development tracks (351 ambulance, 442 other; bench, mined and İBB s269 taxi tracks):
+yellow is almost absent on ambulances (90th percentile 0.6 %) and common on the false
+ones (90th percentile 44 %). A 10 % yellow gate removed every taxi track (104/104) and
+119 of 442 other tracks, but 3 ambulance tracks, all night scenes where sodium street
+lights make the white body yellow. Gating only daylight crops (under 10 % dark pixels)
+kept all 351 ambulance tracks and still removed every taxi track. On the benches it
+changes nothing (no yellow vehicles there); the İBB cameras are where it counts.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·

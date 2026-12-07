@@ -132,7 +132,17 @@ def score(tracks: list[dict], weights: Path, batch: int = 128, flip: bool = Fals
 
 def score_spec(tracks: list[dict], spec: str, cache: dict) -> dict[str, np.ndarray]:
     """Scores for a classifier spec: `a.pt`, `a.pt+b.pt` (mean of the members' p) and an
-    optional `@flip` suffix (mirror-image test-time augmentation for every member)."""
+    optional `@flip` suffix (mirror-image test-time augmentation for every member). A final
+    `@gate` suffix also applies the Turkish livery check (livery.py) to every crop."""
+    if spec.endswith("@gate"):
+        import cv2
+
+        from .livery import not_turkish
+
+        scores = score_spec(tracks, spec.removesuffix("@gate"), cache)
+        if "gate" not in cache:
+            cache["gate"] = {t["id"]: np.array([not_turkish(cv2.imread(str(f))) for f in t["files"]]) for t in tracks}
+        return {t: np.where(cache["gate"][t], 0.0, p) for t, p in scores.items()}
     flip = spec.endswith("@flip")
     members = spec.removesuffix("@flip").split("+")
     runs = []
