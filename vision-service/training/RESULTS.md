@@ -12,6 +12,8 @@ with the remaining gap.
 ## 2. Data
 - Public datasets (Roboflow Universe, CC BY 4.0): emergency_vehicles_detection,
   special_vehicles_small_ds, emergency_vehicles_night (licences checked 12.11 and 19.11).
+  Used up to v5g only: their ambulances are foreign (Polish, British, American, Indian),
+  so since v5o (06.12.2026) the ambulance class holds Turkish ambulances only (6.4).
 - Own labels (Label Studio, local): Turkish traffic and news videos, standard YouTube
   licence, local testing only, never published. Labelling rule: only the physical
   vehicle, also partly hidden or cut off; captions and graphics are never labels.
@@ -47,9 +49,10 @@ one-stage ambulance detector finds 52. The miss is recognition, not detection, s
 final system classifies tracked vehicle crops and decides per track.
 
 ## 5. Final system
-COCO YOLO11s vehicles (960 px) → ByteTrack → crop classifier v5o (YOLO11s-cls, 224 px,
-trained with track-mined crops checked by eye; Turkish ambulances only since 06.12.2026,
-see 6.4; v5g before, and Sections 6.1–6.3 and 7 are v5g) → track decision: mean p(ambulance) >= 0.7
+COCO YOLO11s vehicles (960 px) → ByteTrack → crop classifier v5u (YOLO11s-cls, 224 px,
+mean of three seeds, trained with track-mined crops checked by eye; Turkish ambulances
+only since 06.12.2026, see 6.4–6.5; v5g before, and Sections 6.1–6.3 and 7 are v5g) →
+livery gate (yellow taxi crops are never an ambulance) → track decision: mean p(ambulance) >= 0.7
 over >= 5 frames, at most one alarm per place in 30 min (a parked ambulance does not alarm
 again) → one alarm per track. Frames read at 5/s, 12.5/s for 3 s while a candidate is in
 view (NFR-02).
@@ -215,6 +218,36 @@ The three real alarms are two passages of a white Turkish ambulance. v5o was cho
 because the project detects Turkish ambulances only; its cost is recall, most of all at
 night, where the foreign night set was most of the night ambulance data. Turkish night
 ambulance data is the next need. v5o on the held-out sets test2–test8: pending.
+
+### 6.5 Turkish night data, livery gate and seed ensembles: v5u (07.12.2026)
+- **Livery gate** (`atlas_training/livery.py`, `tracks --livery-gate`): a crop with more
+  than 10 % yellow and less than 10 % dark pixels is not a Turkish ambulance (taxi). On
+  the development crops it removed 104 of 104 taxis and no ambulance.
+- **v5p** = v5o + Turkish night ambulances (half of `nightsplit`; the other half is the
+  night bench). **v5u** = v5p + Turkish night crops mined from five more YouTube night
+  videos. Before training, a frame-embedding leak check against the held-out sets
+  (DINOv2, similarity >= 0.85) found two leaks (one video was a held-out test7 video,
+  one 40 s piece was in test5); both were removed.
+- **Rejected:** v5q, v5r (too many negatives, lower day recall); v5s and v5t (İBB ibb-s269
+  rear and top views of ambulances: 6 and 47 false alarms on ibb-s258, white panel vans
+  taken for ambulances). ibb-s269 data is not used.
+- **Seed noise:** the same data trained with another seed moved night recall by up to
+  35 points, so one run cannot decide between two datasets. Candidates are now judged
+  as the mean probability of three seeds (`atlas_training/ensemble.py`;
+  `--classifier a.pt+b.pt+c.pt` in `tracks` and `bench`).
+
+Track bench (Turkish videos), threshold 0.7, false / ambulance tracks raised:
+
+| Classifier (3 seeds) | day | night | ibb-s258 day, gated: alarms / real / false |
+| --- | --- | --- | --- |
+| v5p | 0.011 / 0.667 | 0.014 / 0.551 | 3 / 3 / 0 |
+| **v5u (chosen)** | **0.000 / 0.646** | **0.005 / 0.510** | 3 / 3 / 0 |
+
+v5u lowers false alarms on both benches; its recall is 2–4 points lower, which is
+within the noise (night difference −0.041, 95 % interval [−0.102, 0]). v5u was chosen
+because precision and NFR-05 are the targets not yet met. The three ibb-s258 alarms
+are the two passages of a white Turkish ambulance (one passage split in two spans).
+Held-out test2–test8 with v5u + gate: run started after this choice; test2 done, test3–test8 pending (stopped 08.12 night).
 
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
