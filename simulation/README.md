@@ -18,7 +18,18 @@ python simulation/run_all.py
 This runs 3 settings × 10 seeds with headless `sumo` (about 1 minute) and writes
 `results.csv` and `results.md`. Running it again gives the same files byte for byte.
 One run on its own: `python simulation/atlas_alert.py 0.2 7` (share, seed).
-To watch the scenario, open `goztepe/goztepe_emergency.sumocfg` in `sumo-gui`.
+
+To watch one run with the ATLAS alerts in `sumo-gui`:
+
+```powershell
+python simulation/atlas_alert.py 0.5 1 --gui
+```
+
+The view follows the ambulance (about 40 s, the ambulance departs at t = 300 s). Normal
+cars are yellow, ATLAS users blue, warned ATLAS cars orange, and warned cars forming the
+rescue lane red. The colours change only the view; the numbers are the same as without
+`--gui`. They are printed in the terminal when the run is over; if the script still waits
+then, close the window.
 
 ## Contents
 

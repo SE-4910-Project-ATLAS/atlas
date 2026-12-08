@@ -7,7 +7,9 @@ FR-16) are warned. A warned car forms the rescue lane like SUMO's bluelight devi
 but from 300 m instead of 25 m. All other cars keep the default SUMO behaviour. The
 assumptions are listed in README.md.
 
-Usage: python simulation/atlas_alert.py <share 0..1> <seed>   (run_all.py runs all settings)
+Usage: python simulation/atlas_alert.py <share 0..1> <seed> [--gui]   (run_all.py runs all)
+With --gui the run is shown in sumo-gui: normal cars yellow, ATLAS users blue, warned
+ATLAS cars orange, warned cars forming the rescue lane red.
 """
 
 import sys
@@ -30,12 +32,14 @@ REACTION_DIST = 300.0  # m, warned drivers; SUMO's default for everyone else is 
 # Strategic (follow the route) and sublane changes only, so a warned car does not move into
 # the rescue lane but can still reach its next edge.
 RESCUE_LANE_CHANGE_MODE = 0b011000000001
+WARNED_COLOR = (255, 140, 0)  # orange; colours only change the sumo-gui view
+RESCUE_COLOR = (255, 0, 0)  # red
 
 TYPES = """<additional>
     <!-- Replaces the default type, so every normal car is drawn from it with sumo's seed. -->
     <vTypeDistribution id="DEFAULT_VEHTYPE">
         <vType id="normal_car" vClass="passenger" probability="{normal}"/>
-        <vType id="{atlas}" vClass="passenger" probability="{share}"/>
+        <vType id="{atlas}" vClass="passenger" probability="{share}" color="0,120,255"/>
     </vTypeDistribution>
 </additional>
 """
@@ -87,6 +91,7 @@ def warn(warned: dict, offsets: dict[str, float], amb_pos: float, camera: float)
         pos = route_pos(veh, offsets)
         if pos is not None and amb_pos < pos <= camera + ZONE_LENGTH:
             warned[veh] = None
+            traci.vehicle.setColor(veh, WARNED_COLOR)
 
 
 def react(warned: dict, offsets: dict[str, float], amb_pos: float) -> None:
@@ -112,16 +117,18 @@ def react(warned: dict, offsets: dict[str, float], amb_pos: float) -> None:
                 leftmost = lanes > 1 and traci.vehicle.getLaneIndex(veh) == lanes - 1
                 traci.vehicle.setLateralAlignment(veh, "left" if leftmost else "right")
                 traci.vehicle.setLaneChangeMode(veh, RESCUE_LANE_CHANGE_MODE)
+                traci.vehicle.setColor(veh, RESCUE_COLOR)
             elif gap is None or gap <= 0:  # left the route or already passed: alert ends
                 del warned[veh]
         elif (gap is None or gap <= 0) and not traci.vehicle.getParameter(veh, "rescueLane"):
             # Restore only after the device released the car, so it does not restore ours.
             traci.vehicle.setLateralAlignment(veh, saved[0])
             traci.vehicle.setLaneChangeMode(veh, saved[1])
+            traci.vehicle.setColor(veh, WARNED_COLOR)
             del warned[veh]
 
 
-def alert_loop() -> int:
+def alert_loop(gui: bool = False) -> int:
     """Step the simulation until the ambulance arrives; return the number of warned cars."""
     offsets: dict[str, float] = {}
     cameras: list[float] = []
@@ -137,6 +144,9 @@ def alert_loop() -> int:
             if AMBULANCE not in traci.simulation.getDepartedIDList():
                 continue
             offsets, cameras = route_offsets()
+            if gui:
+                traci.gui.trackVehicle("View #0", AMBULANCE)
+                traci.gui.setZoom("View #0", 1500)
         now = traci.simulation.getTime()
         pos = route_pos(AMBULANCE, offsets)
         amb_pos = amb_pos if pos is None else pos  # keep the last value inside junctions
@@ -150,13 +160,16 @@ def alert_loop() -> int:
     raise RuntimeError(f"{AMBULANCE} did not arrive")
 
 
-def run(share: float, seed: int) -> dict:
-    """One headless sumo run; returns the ambulance's tripinfo values."""
+def run(share: float, seed: int, gui: bool = False) -> dict:
+    """One sumo run (headless unless gui); returns the ambulance's tripinfo values."""
     types, routes = write_inputs(share)
     tripinfo = OUTPUT / f"tripinfo_{share * 100:.0f}_{seed}.xml"
+    # 100 ms per step, so the ~400 s until the ambulance arrives take about 40 s to watch.
+    view = ["--start", "--delay", "100"] if gui else []
     traci.start(
         [
-            sumolib.checkBinary("sumo"),
+            sumolib.checkBinary("sumo-gui" if gui else "sumo"),
+            *view,
             "-c",
             str(SCENARIO / "goztepe_emergency.sumocfg"),
             "--route-files",
@@ -174,7 +187,7 @@ def run(share: float, seed: int) -> dict:
         ]
     )
     try:
-        warned = alert_loop()
+        warned = alert_loop(gui)
     finally:
         traci.close()
     trip = ElementTree.parse(tripinfo).find(f"tripinfo[@id='{AMBULANCE}']")
@@ -189,4 +202,4 @@ def run(share: float, seed: int) -> dict:
 
 
 if __name__ == "__main__":
-    print(run(float(sys.argv[1]), int(sys.argv[2])))
+    print(run(float(sys.argv[1]), int(sys.argv[2]), "--gui" in sys.argv))
