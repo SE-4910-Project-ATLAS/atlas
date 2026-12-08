@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ATLAS S4PT-55: Goztepe scenario with normal traffic, boulevard traffic and one ambulance -->
+<configuration>
+    <input>
+        <net-file value="goztepe.net.xml"/>
+        <route-files value="goztepe.rou.xml,goztepe.emergency.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="900"/>
+    </time>
+    <processing>
+        <lateral-resolution value="0.8"/>
+        <time-to-teleport value="300"/>
+    </processing>
+    <gui_only>
+        <gui-settings-file value="goztepe.view.xml"/>
+    </gui_only>
+    <report>
+        <duration-log.statistics value="true"/>
+    </report>
+</configuration>
