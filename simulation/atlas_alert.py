@@ -146,7 +146,7 @@ def alert_loop(gui: bool = False) -> int:
             offsets, cameras = route_offsets()
             if gui:
                 traci.gui.trackVehicle("View #0", AMBULANCE)
-                traci.gui.setZoom("View #0", 1500)
+                traci.gui.setZoom("View #0", 2500)  # as in the S4PT-55 screenshots
         now = traci.simulation.getTime()
         pos = route_pos(AMBULANCE, offsets)
         amb_pos = amb_pos if pos is None else pos  # keep the last value inside junctions
