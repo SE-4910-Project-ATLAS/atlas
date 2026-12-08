@@ -12,6 +12,7 @@ from app.pipeline.events import run_id_now
 from app.pipeline.runner import PipelineRunner
 from app.pipeline.settings import PipelineSettings
 from app.pipeline.sink import EventSink, RedisStreamSink, RetryingSink
+from app.pipeline.status import StatusPublisher
 
 logger = logging.getLogger(__name__)
 
@@ -31,12 +32,14 @@ def start_pipeline(
     *,
     make_models: Callable[[Path, PipelineSettings, str | None], Any] = _real_models,
     sink: EventSink | None = None,
+    status: StatusPublisher | None = None,
 ) -> PipelineRunner | None:
     """Start the cameras of the camera file, or return None if no camera file is set.
 
     A configured pipeline that cannot start (no Redis address, weights missing, camera id
     not allowed) raises, so that the container stops with the reason instead of running
-    without detection.
+    without detection. With Redis, the events go to `atlas:events` (I2) and the camera
+    status changes to `atlas:camera-status` (I3); tests pass `sink` (and `status`) instead.
     """
     env = os.environ if env is None else env
     if not env.get(CAMERAS_FILE_ENV):
@@ -49,6 +52,7 @@ def start_pipeline(
         if not redis_url:
             raise ValueError(f"{REDIS_URL_ENV} is not set: events cannot be published")
         sink = RetryingSink(RedisStreamSink.from_url(redis_url))
+        status = StatusPublisher.from_url(redis_url)
 
     settings = PipelineSettings()
     models = make_models(
@@ -61,7 +65,7 @@ def start_pipeline(
             camera_id, models.tracker(), models.classifier(), settings, run_id=run_id
         )
 
-    runner = PipelineRunner(cameras, make_pipeline, sink)
+    runner = PipelineRunner(cameras, make_pipeline, sink, status=status)
     runner.start()
     logger.info("Pipeline started for %d camera(s)", len(cameras))
     return runner
