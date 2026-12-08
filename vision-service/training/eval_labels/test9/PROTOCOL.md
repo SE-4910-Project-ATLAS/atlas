@@ -51,3 +51,10 @@ looking at it:
   before looking).
 - Every vehicle track in these clips is checked by eye on sheets that show the crops
   and the time only (no classifier score).
+
+## Amendment 2 (08.12.2026, 22:32, still before any model ran on ibb-s552)
+The night recording is ended at 23:30 local instead of 07:30 (project time, decided by the
+team, not by looking at the footage). The second window becomes 08.12.2026 21:00 – 23:30,
+so test9 is about 3 h + 2.5 h of night (plus the later daylight hours as above). A clip that
+cannot be opened or decoded (a recording cut off mid-clip has no index) is left out and
+listed in the run log; this is decided by the file, not by its content.
