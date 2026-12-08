@@ -58,3 +58,8 @@ team, not by looking at the footage). The second window becomes 08.12.2026 21:00
 so test9 is about 3 h + 2.5 h of night (plus the later daylight hours as above). A clip that
 cannot be opened or decoded (a recording cut off mid-clip has no index) is left out and
 listed in the run log; this is decided by the file, not by its content.
+
+## Amendment 3 (08.12.2026, 22:34, still before any model ran on ibb-s552)
+Amendment 2 is withdrawn before it took effect: the recording was not stopped at 23:30. The
+second window is again 08.12.2026 21:00 – 09.12.2026 05:00 local (amendment 1), cut short
+only if the recording itself ends earlier. The rule on clips that cannot be decoded stays.
