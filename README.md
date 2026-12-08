@@ -23,6 +23,7 @@ This is a monorepo: each sub-system has its own folder.
 | `mobile-app/` | Driver mobile application | S4PT-30 Mobile App | Flutter |
 | `dashboard/` | Web dashboard for traffic operators | S4PT-31 Operator Dashboard | React |
 | `data-infra/` | Dataset scripts, evaluation, deployment, CI | S4PT-32 Data & Infrastructure | Docker Compose |
+| `simulation/` | SUMO simulation of the effect of ATLAS on ambulance travel time (NFR-23) | S4PT-32 Data & Infrastructure | SUMO, TraCI (Python) |
 | `contracts/` | Shared API and event schemas used by more than one sub-system | – | OpenAPI / JSON Schema |
 | `docs/` | Technical notes and diagrams that belong with the code; requirements mirrored from Confluence (`docs/requirements/`) | – | Markdown |
 
