@@ -838,6 +838,55 @@ track: raised ambulance tracks have a median of 4.6 % (day) and 4.4 % (night), b
 ambulances show too few red pixels for the strip to be a reliable cue at CCTV
 resolution; the strip helps only as part of what the classifier already learns.
 
+## After the held-out score: second opinions, evidence rule, regularisation (08.12.2026)
+
+Held-out test2–test8 (RESULTS 6.6): v5u + gate recall 88.5 %, precision 93.0 %. The
+missed ambulance videos were sorted by cause: 9 of 16 had a
+long, large, clear ambulance track whose mean p stayed at 0.33–0.61 (clear front views,
+overturned ambulances after crashes, night with beacons, a private ambulance with blue
+strips), 5 had tracks shorter than 5 crops, 2 had no track at all. The livery gate
+zeroed none of their crops. So the main loss is a classifier that is unsure on clear
+Turkish ambulances, not the gate or the detector. Everything below was measured on the
+development track benches only (day: bench_v1, bench_v1_sariyer, bench_v2, 48 ambulance /
+188 other tracks; night: nightsplit_ev, trackmine_v6, 49 / 209), never on held-out data.
+
+- **DINOv2 linear probe as a second opinion** (`atlas_training/probe.py`, frozen
+  ViT-S/14 + logistic regression on the v5u crops). Alone it raises night recall
+  (0.65 vs 0.51) at six times the false-alarm tracks (0.033 vs 0.005). As a veto
+  (per-crop minimum with v5u) it costs 12 points of day recall and 40 on the İBB s269
+  tracks; as a raiser (maximum) it lifts recall 17–25 points but false-alarm tracks to
+  0.037 day and 0.086 night. Not adopted.
+- **Sequential evidence rule (SPRT, `atlas_training/evidence.py`)**, calibrated per
+  day/night on one half of the videos and tested on the other (crop sizes are not
+  kept in the bench, so one size cell). For v5u it raised more day false alarms than
+  the mean rule at similar recall (alpha 0.01: 0.037 / 0.71 vs mean >= 0.6:
+  0.005 / 0.73); for v5g it matched the mean rule. The per-crop likelihood tables are
+  too coarse with ~50 ambulance tracks per light; not adopted. It may be worth a new
+  try once the hospital-camera data gives several hundred ambulance tracks.
+- **Combinations of v5g and v5u** (mean of the four nets, per-crop maximum, minimum):
+  every one sits on about the same recall/false-alarm curve as v5u with a lower
+  threshold; OR at 0.7 gives 0.016 / 0.81 day, 0.014 / 0.63 night against v5g's
+  0.011 / 0.75 and 0.014 / 0.59, within the bootstrap noise.
+- **v5w** (v5u data, 15 epochs, dropout 0.2, cosine learning rate, against the rising
+  validation loss): one seed, day 0.016 / 0.60 vs v5u 0.000 / 0.69, night
+  0.005 / 0.55 vs 0.010 / 0.53. Validation loss still rose. Not adopted.
+
+- **Threshold of v5u, development videos** (`runs/eval/tracks/run_v5uEg_dev.sh`:
+  dev 9 labelled videos, dev3 14 videos, Sarıyer 0.88 h ambulance-free). Threshold
+  0.7 / 0.6 / 0.5: dev ambulance videos 5/7, 6/7, 6/7 (1 false span each); dev3 alarm
+  spans 112, 114, 116 (not labelled; v5g: 151 at 0.7); Sarıyer 0 at all three (v5g: 0
+  at 0.7, 8 at 0.5). With the bench (0.6: day 0.005 / 0.73 vs 0.000 / 0.65 at 0.7, night
+  equal), **0.6 is the candidate operating point for v5u**, chosen on development data
+  only. It is not scored on test2–test8 (already used); it waits for the new held-out
+  set from the hospital cameras (test9).
+
+Conclusion: with the present data the models trade recall for precision along one
+curve; neither a second network, a different decision rule nor regularisation moves
+the curve. What moves it is more varied Turkish ambulance data (night, hospital
+entrances, crashes), which the hospital-camera recordings are for. The operating point
+(threshold) is chosen on the development videos and confirmed once on a new held-out
+set.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
