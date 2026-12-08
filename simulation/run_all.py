@@ -53,7 +53,7 @@ def main() -> None:
                 f"| {share:.0%} | {name} | {statistics.mean(values):.2f} "
                 f"| {statistics.stdev(values):.2f} | {min(values):.2f} | {max(values):.2f} |"
             )
-    (HERE / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (HERE / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
 
 
