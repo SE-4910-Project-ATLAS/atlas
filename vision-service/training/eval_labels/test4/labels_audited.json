@@ -141,6 +141,10 @@
    "type": "drone over a congested junction, Torbali; ambulance (marked by an arrow) small among white vans",
    "positive": [
     [
+     -0.7,
+     2.8
+    ],
+    [
      4,
      7
     ],
@@ -535,6 +539,10 @@
     [
      160,
      167
+    ],
+    [
+     174.4,
+     177.0
     ],
     [
      188,
