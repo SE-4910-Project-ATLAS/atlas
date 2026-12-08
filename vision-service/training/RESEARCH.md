@@ -827,6 +827,17 @@ lights make the white body yellow. Gating only daylight crops (under 10 % dark p
 kept all 351 ambulance tracks and still removed every taxi track. On the benches it
 changes nothing (no yellow vehicles there); the İBB cameras are where it counts.
 
+Red-strip veto (08.12.2026, rejected): the idea was to drop an alarm whose crops show no
+red, since the remaining false alarms are mostly white vans. Measured on the development
+benches with v5u (3 seeds + gate), red share = strongly red pixels (hue <= 8 or >= 170,
+saturation >= 90, value >= 70) in the centre 70 % of each crop, 90th percentile per
+track: raised ambulance tracks have a median of 4.6 % (day) and 4.4 % (night), but the
+"other" tracks the ensemble scores high have more red, not less (median 8.0 % day,
+6.7 % night: red cars, lorries, advertising). A veto at 1 % would cost 1 of 31 day and
+2 of 25 night ambulance tracks and remove none of the hard other tracks. Far and night
+ambulances show too few red pixels for the strip to be a reliable cue at CCTV
+resolution; the strip helps only as part of what the classifier already learns.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·

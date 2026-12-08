@@ -130,10 +130,33 @@ def score(tracks: list[dict], weights: Path, batch: int = 128, flip: bool = Fals
     return out
 
 
+def score_probe(tracks: list[dict], path: Path) -> dict[str, np.ndarray]:
+    """p(ambulance) of the DINOv2 linear probe (probe.py) for every crop."""
+    from .probe import Probe
+
+    probe = Probe(path)
+    p = probe.p_ambulance([f for t in tracks for f in t["files"]])
+    out, k = {}, 0
+    for t in tracks:
+        out[t["id"]] = p[k:k + len(t["files"])]
+        k += len(t["files"])
+    return out
+
+
 def score_spec(tracks: list[dict], spec: str, cache: dict) -> dict[str, np.ndarray]:
     """Scores for a classifier spec: `a.pt`, `a.pt+b.pt` (mean of the members' p) and an
     optional `@flip` suffix (mirror-image test-time augmentation for every member). A final
-    `@gate` suffix also applies the Turkish livery check (livery.py) to every crop."""
+    `@gate` suffix also applies the Turkish livery check (livery.py) to every crop. Specs
+    joined by `&` (per-crop minimum) or `|` (per-crop maximum) combine two opinions."""
+    for op, join in (("&", np.minimum), ("|", np.maximum)):
+        if op in spec:
+            # both must agree (&: per-crop minimum, a second opinion that can veto) or
+            # either may raise (|: per-crop maximum)
+            parts = [score_spec(tracks, part, cache) for part in spec.split(op)]
+            out = parts[0]
+            for other in parts[1:]:
+                out = {t: join(out[t], other[t]) for t in out}
+            return out
     if spec.endswith("@gate"):
         import cv2
 
@@ -149,7 +172,7 @@ def score_spec(tracks: list[dict], spec: str, cache: dict) -> dict[str, np.ndarr
     for w in members:
         key = (w, flip)
         if key not in cache:
-            cache[key] = score(tracks, Path(w), flip=flip)
+            cache[key] = score_probe(tracks, Path(w)) if w.endswith(".npz") else score(tracks, Path(w), flip=flip)
         runs.append(cache[key])
     return {t: np.mean([r[t] for r in runs], axis=0) for t in runs[0]}
 

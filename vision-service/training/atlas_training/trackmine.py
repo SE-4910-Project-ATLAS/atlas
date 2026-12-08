@@ -30,6 +30,7 @@ import numpy as np
 
 from . import config as cfg
 from .crops import VEHICLE_CLASSES, square_crop
+from .ensemble import load_classifier
 from .evaluate import class_index
 
 
@@ -95,7 +96,7 @@ def contact_sheet(tracks: dict[int, list], path: Path, per_track: int = 10) -> N
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("videos", nargs="+", type=Path)
-    parser.add_argument("--classifier", type=Path, required=True)
+    parser.add_argument("--classifier", required=True, help="weights.pt, or a.pt+b.pt+... (probabilities averaged)")
     parser.add_argument("--detector", type=Path, default=cfg.WEIGHTS_DIR / "yolo11s.pt")
     parser.add_argument("--tracker", type=Path, default=cfg.TRAINING_DIR / "configs" / "tracker_ambulance.yaml")
     parser.add_argument("--det-conf", type=float, default=0.1)
@@ -112,7 +113,7 @@ def main() -> None:
     import cv2
     from ultralytics import YOLO
 
-    classifier = YOLO(str(args.classifier))
+    classifier = load_classifier(args.classifier)
     amb = class_index(classifier.names, "ambulance")
     summary = []
     args.out.mkdir(parents=True, exist_ok=True)  # also when no video has a candidate track
