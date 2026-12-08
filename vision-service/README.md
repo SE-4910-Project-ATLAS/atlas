@@ -131,6 +131,39 @@ processed, the processed frames per second, the events and the errors.
 If Redis does not answer, the events wait in memory (the newest 1000) and are sent in
 order when it is back; a frame that fails is counted as an error and the camera goes on.
 
+### Camera status (S4PT-74)
+
+When the stream of a camera stops or comes back, the service writes an I3 message
+(`contracts/schemas/i3-camera-status.schema.json`) to the Redis stream
+`atlas:camera-status`; the backend keeps the latest status of each camera and the
+dashboard map shows it (FR-02). `ts` is the time of the change.
+
+- **Online** when the first frame arrives, also after a reconnect. **Offline** when a
+  stream cannot be opened, when it ends (the server closes it), or when it gives no frame
+  for 10 s (the read timeout of the reader). When the service stops, every stream camera
+  is reported offline and the messages are sent before the service ends; if the service
+  is killed instead, nothing is sent and the dashboard keeps the last status. A recorded
+  `file` camera is not reported offline at the end of the clip.
+- The reader tries to reconnect after 1, 2, 4, 8 and then every 15 s, and gives up opening
+  after 10 s, so a camera is online again at most about 25 s after its stream is back
+  (NFR-03 allows 30 s).
+- The messages are sent by their own thread, so a slow Redis does not hold up a camera.
+  If Redis does not answer, the latest status of each camera waits and is sent when Redis
+  is back (older unsent changes of the same camera are dropped; the backend keeps only the
+  latest anyway). The error is logged once per outage, without the Redis address.
+- With `python -m app.pipeline`, the status is published only with `--redis-url`.
+
+NFR-03 asks that a stopped stream is shown offline on the dashboard within 15 s: a stream
+whose server closes it is reported at once, a stream that only stops sending after the
+10 s read timeout. The camera id must also be in the backend's `cameras` table
+(`python -m app.cameras`, see `backend/README.md`), or the map does not show it. To check
+it, stop a stream of the `camera-replay` service and watch the dashboard map, and read the
+stream back with:
+
+```bash
+docker compose exec redis redis-cli XRANGE atlas:camera-status - +
+```
+
 ### Load test (NFR-02, SR-02)
 
 `app.pipeline.loadtest` runs many streams at once and reports the processed frames per
@@ -154,7 +187,8 @@ the Standards & Special Requirements page. CPU and RAM are those of the service 
 
 The tests of the pipeline use stand-ins for the models, so they run without PyTorch or
 weights. They check every published event against `contracts/schemas/i2-event.schema.json`
-(this is why `contracts/**` is in the path filter of the vision job in CI). A test with a
+and every camera status against `i3-camera-status.schema.json` (this is why `contracts/**`
+is in the path filter of the vision job in CI). A test with a
 real Redis runs if a `redis-server` program is installed and is skipped otherwise.
 
 ## Measuring the real frame rate of a camera (S4PT-50)
