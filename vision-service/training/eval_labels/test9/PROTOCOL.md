@@ -37,3 +37,17 @@ city-camera footage, day and night.
    (precision), false alarms per hour, each with 95 % intervals; day and night apart.
    After scoring, every alarm outside the labels is looked at, as for test2–test8, and
    the audited numbers are reported next to the numbers as made.
+
+## Amendment (08.12.2026, 21:10, still before any model ran on ibb-s552)
+A classifier-free pre-filter (share of white pixels in the crop centre) was measured on
+the eye-checked development bench tracks to reduce the number of tracks to check. It
+dropped 1–2 of 48 day and 5–6 of 49 night ambulance tracks at thresholds 0.05–0.10 and
+kept 85–99 % of the hard other tracks, so it is **not used**: losing ambulances before
+labelling would inflate recall. Instead the amount of footage is fixed by time, without
+looking at it:
+- test9 = all `ibb-s552` clips recorded 07.12.2026 21:00 – 08.12.2026 01:00 and
+  08.12.2026 21:00 – 09.12.2026 05:00 (local time), about 3 h + 8 h of night, plus, if
+  recorded later, 4 h of daylight chosen the same way (fixed clock hours, written down
+  before looking).
+- Every vehicle track in these clips is checked by eye on sheets that show the crops
+  and the time only (no classifier score).
