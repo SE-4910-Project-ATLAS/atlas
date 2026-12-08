@@ -38,7 +38,7 @@ city-camera footage, day and night.
    After scoring, every alarm outside the labels is looked at, as for test2–test8, and
    the audited numbers are reported next to the numbers as made.
 
-## Amendment (08.12.2026, 21:10, still before any model ran on ibb-s552)
+## Amendment (08.12.2026, 20:50, still before any model ran on ibb-s552)
 A classifier-free pre-filter (share of white pixels in the crop centre) was measured on
 the eye-checked development bench tracks to reduce the number of tracks to check. It
 dropped 1–2 of 48 day and 5–6 of 49 night ambulance tracks at thresholds 0.05–0.10 and
