@@ -63,3 +63,9 @@ listed in the run log; this is decided by the file, not by its content.
 Amendment 2 is withdrawn before it took effect: the recording was not stopped at 23:30. The
 second window is again 08.12.2026 21:00 – 09.12.2026 05:00 local (amendment 1), cut short
 only if the recording itself ends earlier. The rule on clips that cannot be decoded stays.
+
+## Amendment 4 (08.12.2026, 23:56, still before any model ran on ibb-s552)
+The recording is ended at 09.12.2026 00:00 local (project time). The second window becomes
+08.12.2026 21:00 – 09.12.2026 00:00, so test9 is about 3 h + 3 h of night. Later ibb-s552
+recordings are not part of test9; if used for testing they form a new set under their own
+protocol written before any model runs on them.
