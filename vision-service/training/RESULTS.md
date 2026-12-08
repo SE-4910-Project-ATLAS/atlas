@@ -312,21 +312,32 @@ rule (v5e, mean >= 0.5: 10 alarms in the 2.5 h of daytime alone) comes from the 
 threshold and the place memory.
 
 ## 8. Gap to the targets and limits
-- NFR-04 recall: met, 131/139 held-out ambulance videos (94 %, 89–97 %), test2–test8
-  audited.
-- NFR-04 precision: 356/432 (82 %, 79–86 %), below 90 % (311/362, 86 %, without test8). False alarms are white or red
-  vans and trucks, gendarmerie and police vans with beacons, signs, lights at night.
+Held-out test2–test8, audited (139 ambulance videos, 51 without; Section 6.6):
+
+| | v5u + gate (chosen since 07.12) | v5g (before) | Target |
+| --- | --- | --- | --- |
+| NFR-04 recall | 123/139 = 88.5 % [82, 93] | 131/139 = 94.2 % [89, 97] | >= 90 % |
+| NFR-04 precision | 307/330 = 93.0 % [90, 95] | 328/403 = 81.4 % [77, 85] | >= 90 % |
+
+- Neither system meets both NFR-04 targets on the held-out sets: v5u + gate misses
+  recall by 1.5 points, v5g misses precision by 9 points. The interval of v5u's recall
+  includes 90 %. A lower threshold for v5u (0.6) was chosen on development data only
+  (RESEARCH.md) and waits for a new held-out set (test9, hospital camera ibb-s552).
+- Missed ambulance videos of v5u (16): 9 clear but low-scored tracks (frontal views,
+  overturned ambulances, night with beacons, a private ambulance with blue strips),
+  5 tracks shorter than 5 crops, 2 without a detector box.
 - NFR-05: 0.4 false alarms per hour on the İzmir camera with v5g (target 0.125/h); on
-  the İBB cameras v5g was far worse (yellow taxis, about 38/h daytime). v5o: 0 false
-  alarms on the daytime clips of camera ibb-s258; too short to show the target.
-- Night recall dropped with v5o (bench 0.625 -> 0.490): Turkish night ambulance data is
-  needed.
+  the İBB cameras v5g was far worse (yellow taxis, about 38/h daytime). v5u + gate: 0
+  false alarms on the daytime ibb-s258 clips and on 0.88 h of Sarıyer; a longer
+  measurement on ibb-s258 (134 clips) and İzmir is pending.
+- Night recall stays the weakest point (bench 0.51–0.59 for every model and
+  combination tried): Turkish night ambulance data is being recorded at two İBB
+  hospital cameras (ibb-s713 for training, ibb-s552 kept for test9).
 - Small ambulances (< ~64 px wide) are rarely recognised (2 of 24 on the test frames);
   the İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement).
 - Night scenes with strong glare: the vehicle detector sometimes gives no box.
-- Overturned or crashed ambulances: reported separately.
 - Test labels were checked only where a model alarmed (Section 6), so missed passages
-  outside the labels stay unknown; intervals are wide with 49 videos.
+  outside the labels stay unknown.
 - FR-07 (beacon state) not covered; method notes in RESEARCH.md.
 
 ## 9. Experiments after the choice (none adopted)
