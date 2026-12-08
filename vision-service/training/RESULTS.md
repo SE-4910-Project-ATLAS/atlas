@@ -247,7 +247,43 @@ v5u lowers false alarms on both benches; its recall is 2–4 points lower, which
 within the noise (night difference −0.041, 95 % interval [−0.102, 0]). v5u was chosen
 because precision and NFR-05 are the targets not yet met. The three ibb-s258 alarms
 are the two passages of a white Turkish ambulance (one passage split in two spans).
-Held-out test2–test8 with v5u + gate: run started after this choice; test2 done, test3–test8 pending (stopped 08.12 night).
+Held-out test2–test8 with v5u + gate: scored once, see 6.6.
+
+### 6.6 Held-out test2–test8 with v5u + gate (08.12.2026)
+The chosen system (v5u, mean of three seeds, livery gate, rule unchanged: `place`, mean
+p >= 0.7 over >= 5 frames) was run once on all held-out sets
+(`runs/eval/tracks/run_heldout_v5uEg_*.sh`). Every alarm outside the labels was looked at
+(`eval_labels/s69_alarm_review.csv`, 08.12 rows); 13 of them were real ambulances the
+labels had missed and were added to the audited labels (`test*/labels_audited.json`;
+test8 now has one too, built from the 06.12 and 08.12 checks). v5g was scored again on
+the same audited labels, so both rows below use the same labels.
+
+| Held-out test2–test8, audited (139 ambulance videos, 51 without) | v5u + gate | v5g | Target |
+| --- | --- | --- | --- |
+| Ambulance videos found (recall) | 123/139 = **88.5 %** [82, 93] | 131/139 = **94.2 %** [89, 97] | >= 90 % |
+| Alarms on an ambulance (precision) | 307/330 = **93.0 %** [90, 95] | 328/403 = **81.4 %** [77, 85] | >= 90 % |
+| Ambulance-free videos with an alarm | 3/51 | 15/51 | |
+
+- v5u + gate meets the precision target and misses recall by 1.5 points; v5g is the
+  other way round. Neither system meets both targets on the held-out sets.
+- Of the 8 videos v5g found and v5u missed in test2–test7, v5u saw the ambulance in most
+  of them but its track mean stayed below 0.7 (0.33–0.59): the three-seed mean gives
+  lower probabilities than v5g, and 0.7 was chosen for v5g. The gate was not the cause
+  (it only sets p to 0 on yellow crops).
+- On the hard test8 (motorbike and car cameras, police checks, beacon cars) v5u found
+  8/8 ambulance videos with 3 false spans, v5g 7/8 with 25.
+- The threshold is **not** changed on these results (that would tune on the test sets).
+  On the development track bench, lowering v5u's threshold to 0.5 gives back v5g's
+  trade-off (day false / ambulance tracks 0.011 / 0.75, same as v5g at 0.7), and simple
+  combinations (mean, AND, OR of v5g and v5u) moved recall by a few points within the
+  noise; OR at 0.7 raised day and night recall by 6 and 4 points at v5g's false-alarm
+  level and is a candidate. A threshold or combination is chosen on development data
+  only and must then be scored once on a new held-out set (test9, hospital camera).
+- v5w (v5u data, 15 epochs, dropout 0.2, cosine learning rate, against the rising
+  validation loss) was not better on the bench (day 0.016 / 0.60 vs 0.000 / 0.69, night
+  0.005 / 0.55 vs 0.010 / 0.53, one seed each) and is not adopted. The validation loss
+  still rose in the last epochs; more varied Turkish data, not training settings, is the
+  next step.
 
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
