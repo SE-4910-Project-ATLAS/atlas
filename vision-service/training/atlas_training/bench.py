@@ -143,6 +143,18 @@ def score_probe(tracks: list[dict], path: Path) -> dict[str, np.ndarray]:
     return out
 
 
+def score_finetuned(tracks: list[dict], path: Path, flip: bool = False) -> dict[str, np.ndarray]:
+    """p(ambulance) of a DINOv2 classifier fine-tuned with finetune.py, for every crop."""
+    from .finetune import Classifier
+
+    p = Classifier(path).p_ambulance([f for t in tracks for f in t["files"]], flip=flip)
+    out, k = {}, 0
+    for t in tracks:
+        out[t["id"]] = p[k:k + len(t["files"])]
+        k += len(t["files"])
+    return out
+
+
 def score_spec(tracks: list[dict], spec: str, cache: dict) -> dict[str, np.ndarray]:
     """Scores for a classifier spec: `a.pt`, `a.pt+b.pt` (mean of the members' p) and an
     optional `@flip` suffix (mirror-image test-time augmentation for every member). A final
@@ -172,7 +184,12 @@ def score_spec(tracks: list[dict], spec: str, cache: dict) -> dict[str, np.ndarr
     for w in members:
         key = (w, flip)
         if key not in cache:
-            cache[key] = score_probe(tracks, Path(w)) if w.endswith(".npz") else score(tracks, Path(w), flip=flip)
+            if w.endswith(".npz"):
+                cache[key] = score_probe(tracks, Path(w))
+            elif w.endswith(".pth"):
+                cache[key] = score_finetuned(tracks, Path(w), flip)
+            else:
+                cache[key] = score(tracks, Path(w), flip=flip)
         runs.append(cache[key])
     return {t: np.mean([r[t] for r in runs], axis=0) for t in runs[0]}
 

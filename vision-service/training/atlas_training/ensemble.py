@@ -30,7 +30,7 @@ class Ensemble:
         outputs = [m.predict(crops, **kwargs) for m in self.members]
         mean = []
         for per_crop in zip(*outputs, strict=True):
-            data = sum(r.probs.data for r in per_crop) / len(per_crop)
+            data = sum(r.probs.data.cpu() for r in per_crop) / len(per_crop)
             mean.append(SimpleNamespace(probs=SimpleNamespace(data=data)))
         return mean
 
@@ -39,7 +39,14 @@ def load_classifier(spec: str):
     """One weights path, or several joined by '+' (averaged)."""
     from ultralytics import YOLO
 
+    def one(path: str):
+        if path.endswith(".pth"):  # DINOv2 fine-tuned with finetune.py
+            from .finetune import YoloLike
+
+            return YoloLike(path)
+        return YOLO(path)
+
     paths = [p for p in str(spec).split("+") if p]
     if len(paths) == 1:
-        return YOLO(paths[0])
-    return Ensemble([YOLO(p) for p in paths])
+        return one(paths[0])
+    return Ensemble([one(p) for p in paths])
