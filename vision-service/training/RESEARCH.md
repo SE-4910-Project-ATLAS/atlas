@@ -901,6 +901,54 @@ set.
   ambulance from a police car, and must be developed on development footage (ibb-s713,
   the night half of the mined videos), then checked on a new held-out recording.
 
+## DINOv2 fine-tuned classifier and a beacon rule (09.12.2026)
+
+`atlas_training/finetune.py`: DINOv2 ViT-S/14 (timm `vit_small_patch14_dinov2.lvd142m`),
+the whole network fine-tuned on the v5x crops (same 224 px crops and classes as
+YOLO11s-cls), AdamW, learning rate 2e-5 for the backbone and 4e-4 for the head, 8 epochs,
+cosine schedule, label smoothing 0.1, mild augmentation (crop scale 0.7-1, flip, colour
+jitter without hue, so the red strips keep their colour). The last epoch is kept; no
+choice on validation numbers. About 85 s per epoch on the laptop GPU.
+
+Development benches, three seeds averaged, with the livery gate (false-alarm tracks /
+ambulance tracks raised; paired bootstrap against v5uE + gate, * = interval excludes 0):
+
+| | day 0.7 | night 0.7 | day 0.6 | night 0.6 |
+| --- | --- | --- | --- | --- |
+| v5uE + gate | 0.000 / 0.646 | 0.005 / 0.510 | 0.005 / 0.729 | 0.005 / 0.531 |
+| DINOv2 (3) + gate | 0.005 / 0.729 * | 0.014 / 0.612 * | 0.011 / 0.792 | 0.019 / 0.612 |
+
+Recall differences at 0.7: day +0.083 [+0.021, +0.167], night +0.102 [+0.020, +0.184].
+The first change in this project that moves night recall beyond the noise, at the cost
+of about 2 more of 209 hard "other" night tracks.
+
+Development videos (dev, 9 videos, 16 passages, mean rule n = 5):
+- DINOv2 at 0.7: 13/16 passages, 12 false spans; v5uE at 0.7: 9/16, 5 false spans.
+- v5uE needs threshold 0.5 for 13/16 and then has 17 false spans. At equal recall DINOv2
+  has fewer false alarms; at equal threshold it has more.
+
+Not finished: dev3, Sarıyer (false alarms with no ambulance) and the İBB s258 day clips.
+The run on dev3 stopped with a CUDA "illegal memory access" and the laptop's display
+driver reset (nvlddmkm event 153), the second driver crash in two days, this time with
+one GPU job only (GPU at 88 °C). These runs need a cooler or another machine.
+
+Compute (`torch.utils.flop_counter`, one 224 px crop): DINOv2 ViT-S/14 12.3 GFLOPs,
+YOLO11s-cls 1.5 GFLOPs, about 8 times more per crop and per seed. A three-seed ensemble
+needs its speed measured against NFR-02. Not adopted yet; if adopted it must be scored once
+on a new held-out set, since test2-test9 have been used.
+
+Beacon rule (`atlas_training/beacon.py`): on test9 the night passages showed only a
+flashing blue/red light, the body and strips were not visible (RESULTS 6.7). A track
+counts as an ambulance track also when its lit red or blue share changed (flashed) in at
+least k frames over at least s seconds, the box moved at least m box widths (a parked van
+under a blue shop light, the main ibb-s258 false alarm, does not count) and the box is
+wide enough; the place rule then alarms on it once. `tracks.py --candidate-lit` reads
+frames faster while a box is lit, so a beacon is sampled at 12.5 fps. A first look on the
+day development videos (not its purpose): 6/7 passages instead of 5/7, false spans 1 to 4.
+It is a tool only: a beacon is not proof of an ambulance (Turkish police and fire vehicles
+also flash blue and red), the night development runs (nightsplit, ibb-s713) did not run
+because of the driver crash, and no rule is chosen.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
