@@ -285,6 +285,34 @@ the same audited labels, so both rows below use the same labels.
   still rose in the last epochs; more varied Turkish data, not training settings, is the
   next step.
 
+### 6.7 Held-out test9: İBB hospital-road camera at night (09.12.2026)
+test9 (`eval_labels/test9/PROTOCOL.md`) is 93 night clips (2.61 h) of İBB camera ibb-s552,
+labelled by eye before any model ran (5 ambulance passages, all with a flashing roof
+beacon). v5x (v5u + 16 ambulance and 252 negative crops mined at ibb-s713, three seeds)
+was not better than v5u on the development benches (day ambulance tracks 0.60 vs 0.65,
+night 0.51 vs 0.51, night false-alarm tracks 0.010 vs 0.005; `runs/eval/bench_v5x*.json`),
+so only v5u + gate was scored, once, at the pre-registered thresholds
+(`runs/eval/tracks/run_test9.sh`, `runs/eval/report_test9_v5uEg.json`):
+
+| test9, v5u + gate | Threshold 0.7 (chosen rule) | Threshold 0.6 (dev candidate) |
+| --- | --- | --- |
+| Ambulance passages found | 0/5 [0, 43] | 0/5 [0, 43] |
+| Alarms | 0 | 0 |
+| Clips without an ambulance with an alarm | 0/88 | 0/88 |
+
+- No alarm in 2.61 h, so there is nothing to audit; 0 false alarms in 2.61 h has a 95 %
+  upper bound of 1.15 per hour, far above the NFR-05 target, so it does not show NFR-05.
+- **Why every passage was missed** (diagnosis after scoring; nothing is tuned on it): the
+  classifier gives these tracks a mean p of 0.000–0.12 (gate: no crop zeroed). The crops
+  show a blurred box lit orange by sodium lights, headlights and a blue or red beacon; the
+  white body and red strips that the classifier relies on are not visible. On this camera
+  at night an ambulance is told apart only by its beacon, and a beacon alone does not tell
+  an ambulance from a police car.
+- So the system as built does **not** detect ambulances on a distant night CCTV view like
+  ibb-s552. It is a livery classifier: it needs the vehicle body to be visible (day,
+  lit streets, closer cameras; held-out test2–test8, 88.5 % recall). With 5 passages
+  test9 is small, but 0/5 at both thresholds is a clear result, not noise.
+
 ## 7. False alarms (NFR-05)
 Chosen rule, applied once to 5 h of the İzmir square camera (2.5 h day, 2.5 h night),
 which was never used for training or for choosing the rule:
@@ -322,7 +350,8 @@ Held-out test2–test8, audited (139 ambulance videos, 51 without; Section 6.6):
 - Neither system meets both NFR-04 targets on the held-out sets: v5u + gate misses
   recall by 1.5 points, v5g misses precision by 9 points. The interval of v5u's recall
   includes 90 %. A lower threshold for v5u (0.6) was chosen on development data only
-  (RESEARCH.md) and waits for a new held-out set (test9, hospital camera ibb-s552).
+  (RESEARCH.md) and scored once on test9 (6.7): 0/5 night passages at 0.6 and 0.7, so
+  the threshold was not the limit there; the night camera view was.
 - Missed ambulance videos of v5u (16): 9 clear but low-scored tracks (frontal views,
   overturned ambulances, night with beacons, a private ambulance with blue strips),
   5 tracks shorter than 5 crops, 2 without a detector box.

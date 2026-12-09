@@ -887,6 +887,20 @@ entrances, crashes), which the hospital-camera recordings are for. The operating
 (threshold) is chosen on the development videos and confirmed once on a new held-out
 set.
 
+## v5x and the test9 score (09.12.2026)
+
+- **v5x** = v5u + the crops mined at ibb-s713 at night (16 ambulance, 252 negative after
+  the eye check; most s713 tracks were far headlight glare). Three seeds. Development
+  benches (, ): day ambulance tracks v5xE 0.604 vs
+  v5uE 0.646 (difference -0.042 [-0.125, +0.042]), night 0.510 vs 0.510, night false-alarm
+  tracks 0.010 vs 0.005. No gain; not adopted, not scored on test9.
+- **test9** (RESULTS 6.7): v5u + gate found 0/5 night passages at 0.6 and 0.7 and raised no
+  alarm in 2.61 h. The ambulance crops are blurred, sodium-lit boxes with a beacon; the
+  classifier gives them p 0.000–0.12. A livery classifier cannot work on this view at
+  night. Any night method for such cameras needs the beacon (FR-07) plus a way to tell an
+  ambulance from a police car, and must be developed on development footage (ibb-s713,
+  the night half of the mined videos), then checked on a new held-out recording.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·
