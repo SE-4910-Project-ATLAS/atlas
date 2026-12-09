@@ -83,3 +83,50 @@ def test_a_short_confident_track_alarms_only_with_the_short_rule():
     assert alarm_once_per_place(times, frames, boxes, 5, 0.7, short_frames=3, short_threshold=0.9)[2]
     weak = [{1: 0.8}] * 3 + [{}]          # confident enough for the long rule, not the short one
     assert not any(alarm_once_per_place(times, weak, boxes, 5, 0.7, short_frames=3, short_threshold=0.9))
+
+
+def _parked(track_id, seconds, x=100.0):
+    times = [i * 1.0 for i in range(seconds)]
+    return times, [{track_id: 0.9}] * seconds, [{track_id: [x, 100.0, 50.0]}] * seconds
+
+
+def test_a_parked_place_is_held_back_for_hours_when_static_memory_is_on():
+    from atlas_training.tracks import alarm_once_per_place
+
+    # Clip 1: a van stands still for 2 min and alarms once. Clip 2, 1 h later: found again.
+    places: list = []
+    t1, f1, b1 = _parked(1, 120)
+    first = alarm_once_per_place(t1, f1, b1, 5, 0.5, static_seconds=60, places=places)
+    assert any(first) and places[0][4]
+    t2, f2, b2 = _parked(1, 120, x=102.0)
+    again = alarm_once_per_place(t2, f2, b2, 5, 0.5, static_seconds=60, places=places, t_offset=3600)
+    assert not any(again)
+    # Without static memory the 30-min window has passed and it alarms again.
+    places = []
+    alarm_once_per_place(t1, f1, b1, 5, 0.5, places=places)
+    assert any(alarm_once_per_place(t2, f2, b2, 5, 0.5, places=places, t_offset=3600))
+
+
+def test_static_memory_does_not_mark_a_moving_track():
+    from atlas_training.tracks import alarm_once_per_place
+
+    times = [i * 1.0 for i in range(120)]
+    frames = [{1: 0.9}] * 120
+    boxes = [{1: [100.0 + i, 100.0, 50.0]} for i in range(120)]
+    places: list = []
+    alarm_once_per_place(times, frames, boxes, 5, 0.5, static_seconds=60, places=places)
+    assert places and not any(p[4] for p in places)
+    # One hour later a track at the first alarm place alarms again (window 30 min).
+    t2, f2, b2 = _parked(2, 20)
+    assert any(alarm_once_per_place(t2, f2, b2, 5, 0.5, static_seconds=60, places=places, t_offset=3600))
+
+
+def test_a_moving_track_crossing_a_static_place_is_released():
+    from atlas_training.tracks import alarm_once_per_place
+
+    places = [[100.0, 100.0, 50.0, 0.0, True]]
+    times = [i * 0.2 for i in range(20)]
+    frames = [{5: 0.9}] * 20
+    boxes = [{5: [100.0 + 3 * i, 100.0, 50.0]} for i in range(20)]
+    alarm = alarm_once_per_place(times, frames, boxes, 5, 0.5, static_seconds=60, places=places, t_offset=600)
+    assert not alarm[5] and alarm[19]

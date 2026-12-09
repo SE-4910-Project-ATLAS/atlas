@@ -949,6 +949,22 @@ It is a tool only: a beacon is not proof of an ambulance (Turkish police and fir
 also flash blue and red), the night development runs (nightsplit, ibb-s713) did not run
 because of the driver crash, and no rule is chosen.
 
+Static-place memory for NFR-05 (09.12.2026, CPU only, saved runs): most ibb-s258 false
+alarms are one parked van under blue shop light, alarmed again in every clip (RESULTS 7).
+`alarm_once_per_place` now takes `static_seconds` / `static_move` / `static_window`: a place
+whose alarming track stood within `static_move` box widths for `static_seconds` is held
+back for `static_window` (6 h) instead of 30 min; a moving track that crosses it is still
+released when it leaves. `places` and `t_offset` carry the memory from clip to clip, as on
+a camera that records without breaks. Tests in `tests/test_tracks.py`.
+On the development runs (v5u + gate, dev, dev3, Sarıyer, ibb-s258 day clips with memory
+carried) every setting tried (60/120/300 s, 0.25/0.5 widths) gives exactly the place rule's
+numbers at 0.7, 0.6 and 0.5 (dev 9/16 passages at 0.7; dev3 112 spans; Sarıyer 0; s258 day 3).
+So it costs no development passage, but its gain cannot be measured: v5u gives no repeated
+parked-vehicle alarms on any development run (Sarıyer is already 0 at 0.5). The only
+footage with the van is the held-out ibb-s258 rest, which is not used for choosing. Not
+adopted; it must be scored once on a new held-out recording with a parked vehicle under
+light.
+
 ## Sources
 
 Akdag et al., Critical Vehicle Detection for ITS, VEHITS 2022 ·

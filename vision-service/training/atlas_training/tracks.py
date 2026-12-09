@@ -217,7 +217,9 @@ def alarm_once_per_place(times: list[float], frames: list[dict], boxes: list[dic
                          threshold: float, radius: float = 0.5, window: float = 1800.0,
                          lights: list[dict] | None = None, strict: float | None = None,
                          min_flicker: float = 0.0, short_frames: int | None = None,
-                         short_threshold: float = 1.01) -> list[bool]:
+                         short_threshold: float = 1.01, static_seconds: float | None = None,
+                         static_move: float = 0.5, static_window: float = 6 * 3600.0,
+                         places: list[list] | None = None, t_offset: float = 0.0) -> list[bool]:
     """The mean rule, but a place alarms once: a track that meets the rule where an earlier
     alarm was raised (centre within `radius` box widths, similar width) in the last
     `window` seconds is held back while it stays there, and released once it moves away.
@@ -233,15 +235,34 @@ def alarm_once_per_place(times: list[float], frames: list[dict], boxes: list[dic
 
     With `short_frames`, a track seen for fewer than `min_frames` frames also counts once
     it has `short_frames` frames with mean >= `short_threshold` (a short, confident track:
-    an ambulance glimpsed briefly, or a track the tracker broke into pieces)."""
+    an ambulance glimpsed briefly, or a track the tracker broke into pieces).
+
+    With `static_seconds`, a place whose alarming track has stayed within `static_move` box
+    widths of where it was first seen for at least `static_seconds` is marked static and is
+    held back for `static_window` seconds instead of `window` (a parked van under shop light
+    comes back for hours; an ambulance on duty does not stand still for minutes in the road).
+    A moving track that crosses a static place is still released once it leaves it.
+
+    `places` (a list, updated in place) and `t_offset` (seconds added to `times`) carry the
+    memory from one clip of a camera to the next, as on a camera that records without breaks."""
     from .lights import Flashes
 
     flashes = Flashes(min_flicker) if lights is not None and strict is not None else None
     votes = TrackVotes()
     released: set[int] = set()
-    places: list[list[float]] = []  # [cx, cy, w, last time seen]
+    if places is None:
+        places = []  # [cx, cy, w, last time seen, static]
+    first: dict[int, tuple[float, float, float, float]] = {}  # track -> (t, cx, cy, w) when first seen
+    spread: dict[int, float] = {}  # track -> largest distance from the first centre, in first widths
     alarm = []
     for i, (t, probs, frame) in enumerate(zip(times, frames, boxes, strict=True)):
+        t = t + t_offset
+        if static_seconds is not None:
+            for key, (cx, cy, w) in frame.items():
+                track_id = int(key)
+                t0, x0, y0, w0 = first.setdefault(track_id, (t, cx, cy, w))
+                d = ((cx - x0) ** 2 + (cy - y0) ** 2) ** 0.5 / max(w0, 1.0)
+                spread[track_id] = max(spread.get(track_id, 0.0), d)
         for track_id, p in probs.items():
             votes.add(track_id, p)
         on = False
@@ -259,20 +280,30 @@ def alarm_once_per_place(times: list[float], frames: list[dict], boxes: list[dic
                 on = on or track_id in released
                 continue
             cx, cy, w = box
+            static = (static_seconds is not None and track_id in first
+                      and t - first[track_id][0] >= static_seconds and spread[track_id] <= static_move)
             match = None
             for place in places:
-                px, py, pw, seen = place
-                if t - seen <= window and 0.67 <= w / max(pw, 1.0) <= 1.5 \
+                px, py, pw, seen = place[:4]
+                hold = static_window if len(place) > 4 and place[4] else window
+                if t - seen <= hold and 0.67 <= w / max(pw, 1.0) <= 1.5 \
                         and ((cx - px) ** 2 + (cy - py) ** 2) ** 0.5 <= radius * max(pw, 1.0):
                     match = place
                     break
             if match is not None:
                 match[3] = t
+                if static:
+                    match[4] = True
                 if track_id not in released:
                     continue
             elif track_id not in released:
                 released.add(track_id)
-                places.append([cx, cy, w, t])
+                places.append([cx, cy, w, t, static])
+            elif static:
+                for place in places:  # the released track's own place: it has now stood still
+                    if ((cx - place[0]) ** 2 + (cy - place[1]) ** 2) ** 0.5 <= radius * max(place[2], 1.0):
+                        place[3], place[4] = t, True
+                        break
             on = on or track_id in released
         alarm.append(on)
     return alarm
