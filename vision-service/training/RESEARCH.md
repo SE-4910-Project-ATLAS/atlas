@@ -891,7 +891,7 @@ set.
 
 - **v5x** = v5u + the crops mined at ibb-s713 at night (16 ambulance, 252 negative after
   the eye check; most s713 tracks were far headlight glare). Three seeds. Development
-  benches (, ): day ambulance tracks v5xE 0.604 vs
+  benches (`runs/eval/bench_v5x.json`, `bench_v5x_night.json`): day ambulance tracks v5xE 0.604 vs
   v5uE 0.646 (difference -0.042 [-0.125, +0.042]), night 0.510 vs 0.510, night false-alarm
   tracks 0.010 vs 0.005. No gain; not adopted, not scored on test9.
 - **test9** (RESULTS 6.7): v5u + gate found 0/5 night passages at 0.6 and 0.7 and raised no
