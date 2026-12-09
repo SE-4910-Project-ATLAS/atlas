@@ -949,6 +949,37 @@ It is a tool only: a beacon is not proof of an ambulance (Turkish police and fir
 also flash blue and red), the night development runs (nightsplit, ibb-s713) did not run
 because of the driver crash, and no rule is chosen.
 
+Beacon colours in Turkish law (09.12.2026, read in Resmi Gazete 02.02.2021 no. 31383,
+resmigazete.gov.tr/eskiler/2021/02/20210202-2.htm; later amendments of art. 7 not checked): Geçiş Üstünlüğüne Sahip Araçlar
+Hakkında Yönetmelik art. 7(1)(a) gives ambulances, organ/blood transport and traffic and
+general police the same colours, blue-red or blue; art. 7(1)(b) gives fire, wildfire and
+disaster vehicles red; art. 3(1)(d) asks for a rotating or flashing light visible from
+150 m and sets no flash rate. So beacon colour can set fire vehicles (red only) apart, but
+by law it cannot tell an ambulance from a police car, and no flash pattern is prescribed
+to use instead. A beacon rule therefore needs a second cue for "ambulance": the white box
+body of an emergency ambulance (Ambulans Hizmetleri Yönetmeliği 2025, art. 8: emergency
+ambulances white; patient-transport ambulances grey with blue strips), vehicle size and
+shape, or the classifier's p even when low.
+
+Night beacon runs (09.12.2026, v5u + gate, `--candidate-lit 0.01`, without `--hw-decode`,
+one GPU job, peak 71 °C; `runs/eval/tracks/beacon_night.json`). Rule chosen on nightsplit_tr
+only (0.71 h, 20 passages): every grid setting gives the livery rule's own 18/20 and 8
+false spans, so the beacon adds nothing there (these night videos are close enough to see
+the body). Chosen setting (flicker 0.005, k 3, span 2 s, move 0.5, min_w 20, min_p 0.02)
+scored once on the measuring runs:
+
+| Measuring runs | Hours | Livery rule only | With beacon |
+| --- | --- | --- | --- |
+| nightsplit_ev (9 videos) | 0.50 | 17/23 passages, 13 false spans | 16/23, 15 |
+| ibb-s713 night (53 clips) | 2.60 | 1/1, 4 | 1/1, 9 |
+| Together | 3.10 | 18/24, 17 | 17/24, 24 |
+
+**Beacon rule not adopted:** it loses a passage and adds false alarms (s713: 4 → 9 in 2.6 h,
+flashing vehicles that are not ambulances), in line with the law above (police use the same
+colours). The development data has only one far night passage (s713), so the test9 case
+(far camera at night, only the beacon visible) cannot be designed on yet; it needs night
+footage of Turkish ambulances seen from far, kept apart from test9.
+
 Static-place memory for NFR-05 (09.12.2026, CPU only, saved runs): most ibb-s258 false
 alarms are one parked van under blue shop light, alarmed again in every clip (RESULTS 7).
 `alarm_once_per_place` now takes `static_seconds` / `static_move` / `static_window`: a place
