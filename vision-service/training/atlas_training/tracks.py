@@ -121,6 +121,11 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
                 probs = dict(zip(ids, ps, strict=True))
                 if args.candidate_fps and max(ps, default=0.0) >= args.candidate_p:
                     fast_until = index / fps + args.candidate_hold
+                # A lit red/blue box also makes a candidate, so a beacon on a vehicle the
+                # classifier cannot recognise (far, at night) is sampled fast enough to see it flash.
+                if args.candidate_fps and args.candidate_lit is not None and \
+                        any(max(v) >= args.candidate_lit for v in lit.values()):
+                    fast_until = index / fps + args.candidate_hold
             times.append(index / fps)
             frames.append(probs)
             raw_frames.append(raw)
@@ -304,6 +309,8 @@ def main() -> None:
     parser.add_argument("--candidate-fps", type=float, help="rate while a candidate is seen, e.g. 12.5")
     parser.add_argument("--candidate-p", type=float, default=0.3, help="track score that makes a candidate")
     parser.add_argument("--candidate-hold", type=float, default=3.0, help="seconds the faster rate is kept")
+    parser.add_argument("--candidate-lit", type=float, default=None,
+                        help="also read fast while a box has at least this lit red or blue share (beacon candidate)")
     parser.add_argument("--min-frames", type=int, nargs="+", default=[3, 5])
     parser.add_argument("--threshold", type=float, nargs="+", default=[0.5, 0.6, 0.7, 0.8])
     parser.add_argument("--merge", type=float, default=3.0)
