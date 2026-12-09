@@ -339,6 +339,27 @@ still from the 5 h only. Two cameras added together are not 24 h of one camera r
 rule (v5e, mean >= 0.5: 10 alarms in the 2.5 h of daytime alone) comes from the higher
 threshold and the place memory.
 
+**ibb-s258, 134 untouched clips (5.73 h, 05.12 afternoon to night and 06.12 morning), v5u
++ gate, scored once on 09.12.2026** (`runs/eval/run_v5uE_s258rest.sh`; every alarm looked
+at, `eval_labels/fa/s258rest_alarm_review.csv`; a few clips cut short by the recorder
+could not be read):
+
+| | Alarm spans | On a real ambulance | False or unclear | False per hour | 95 % upper bound |
+| --- | --- | --- | --- | --- | --- |
+| As scored (place memory per 5-min clip) | 89 | 12 | 77 | 13.4 | 16.3 |
+
+- 70 of the 77 come from one object: a white panel van (no red strips) parked in front
+  of a shop whose blue light falls on it, alarmed again in every clip from dusk on. The
+  rest are 2 cars (a red car, a yellow taxi at night, where the daylight-only gate does
+  not act) and 5 small far white vehicles whose type cannot be seen.
+- The place memory (`place` rule, 30 min) restarts with every clip. On a camera that
+  runs without breaks the parked van would alarm once per 30 min: 9 times instead of 70,
+  so about 16 false alarms in 5.73 h, **2.8 per hour, still about 20 times the NFR-05
+  target** (0.125/h).
+- The 12 true alarms are 10 ambulance passages (day and night), so the system does find
+  Turkish ambulances on this camera; NFR-05 is the open problem: a white van under blue
+  light looks like an ambulance with its beacon on.
+
 ## 8. Gap to the targets and limits
 Held-out test2–test8, audited (139 ambulance videos, 51 without; Section 6.6):
 
@@ -357,8 +378,10 @@ Held-out test2–test8, audited (139 ambulance videos, 51 without; Section 6.6):
   5 tracks shorter than 5 crops, 2 without a detector box.
 - NFR-05: 0.4 false alarms per hour on the İzmir camera with v5g (target 0.125/h); on
   the İBB cameras v5g was far worse (yellow taxis, about 38/h daytime). v5u + gate: 0
-  false alarms on the daytime ibb-s258 clips and on 0.88 h of Sarıyer; a longer
-  measurement on ibb-s258 (134 clips) and İzmir is pending.
+  false alarms on the daytime ibb-s258 clips and on 0.88 h of Sarıyer, but on the 134
+  untouched ibb-s258 clips (5.73 h) 77 false or unclear alarms, about 2.8 per hour even
+  with the place memory carried across clips, mostly one white van parked under a blue
+  shop light (Section 7). **NFR-05 is not met.**
 - Night recall stays the weakest point (bench 0.51–0.59 for every model and
   combination tried): Turkish night ambulance data is being recorded at two İBB
   hospital cameras (ibb-s713 for training, ibb-s552 kept for test9).
