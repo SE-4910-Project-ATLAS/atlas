@@ -69,3 +69,30 @@ The recording is ended at 09.12.2026 00:00 local (project time). The second wind
 08.12.2026 21:00 – 09.12.2026 00:00, so test9 is about 3 h + 3 h of night. Later ibb-s552
 recordings are not part of test9; if used for testing they form a new set under their own
 protocol written before any model runs on them.
+
+## Amendment 5 (09.12.2026, written after labelling, before any score was computed)
+**Deviation, reported here before scoring.** The candidate tracks (rule 2) were cut with
+`atlas_training.trackmine`, which needs a classifier; it was run with every track kept
+(no score threshold: all 4 799 tracks of at least 3 sampled frames were proposed, 1 904 of
+them with score 0.000), and it wrote a score into each crop's file name. So a classifier did
+run on `ibb-s552` before the labels were committed, against rule 1. The scores were not
+shown on the sheets, were not read during labelling, and nothing was tuned or chosen with
+them; the set of candidates does not depend on them. They are read for the first time when
+the systems of rule 5 are scored.
+
+**How `unclear` is scored.** 2 881 of the 4 799 tracks are `unclear` (night, haze, glare,
+far). As time intervals they cover about 82 % of the footage, so ignoring their seconds would
+hide almost every false alarm. They are therefore not written as ignore intervals.
+`labels.json` holds the `ambulance` passages (track time ±1 s) as positive intervals, and as
+ignore only the seconds of a vehicle with emergency lights whose body could not be seen.
+Numbers "as made" count every alarm outside a positive interval as false. In the audit
+(rule 6) each such alarm is matched by eye to its vehicle; alarms on a track labelled
+`unclear` are then left out of the audited numbers, and their count is reported.
+
+**Rule 3 (full-frame check).** 10 of the 93 clips were drawn with `random.Random(9).sample`
+(`D:/code/atlas-data/labeling/test9_fullframe_clips.txt`) and checked on contact sheets of
+one frame per 2 s (`atlas_training.timesheet --every 2`; for the last 4 clips the same sheets were made by reading frames in order, because seeking in these recordings was too slow). Result: no ambulance passage missed by the candidate tracks. One addition: in 201030Z the labelled ambulance shows only its far beacon at 173-199.8 s before its tracks start; those seconds are written as ignore. Beacon-only seconds in the other 83 clips were not looked for; an alarm on them counts as false as made and is settled in the audit.
+
+**Size.** The 93 clips hold 2.6 h of night footage (the recorder kept only parts of the two windows; no daylight hours were recorded). The eye check found 5 ambulance passages in them. Every
+interval on 5 passages is wide; test9 is reported as a weak check, not as a measurement of
+NFR-04.

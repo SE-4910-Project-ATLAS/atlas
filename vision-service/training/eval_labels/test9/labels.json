@@ -1,0 +1,505 @@
+{
+ "_rule": "Clip-level test labels for test9 (ibb-s552, night), see PROTOCOL.md: positive = seconds of a Turkish ambulance passage (its candidate tracks checked by eye on blind sheets, time +-1 s); ignore = seconds of a vehicle with emergency lights whose body could not be seen. Tracks judged unclear are not ignore intervals (amendment 5); they are handled in the audit. One vehicle seen on several tracks is one passage (202155Z: one van stuck in traffic 104.8-144.0 s, tracks 4418/4431/4436). 201030Z 173-199.8 s: only the far beacon of that passage is visible (found on the full-frame check) -> ignore.",
+ "videos": {
+  "ibb-s552_20261207T181225Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T181353Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T181425Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T181657Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T181710Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T181721Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T182726Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T182737Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T182749Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T182800Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T192809Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T192818Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T193318Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T193550Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T194103Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T194606Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [
+    [
+     231.8,
+     236.8
+    ]
+   ],
+   "ignore": []
+  },
+  "ibb-s552_20261207T195106Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T195338Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T195348Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T195355Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T195855Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T200423Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T200923Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T201423Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T202106Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T202606Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T202625Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T203128Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T203628Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T203847Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T203918Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T204657Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205157Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205603Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205648Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205754Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205805Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205819Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205828Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205841Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T205851Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T210210Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T211206Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261207T211706Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180036Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180216Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180323Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180356Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180425Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180543Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T180603Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T181827Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [
+    [
+     241.8,
+     251.2
+    ]
+   ],
+   "ignore": []
+  },
+  "ibb-s552_20261208T182314Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T182324Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T183824Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T183901Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T184338Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T184602Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T185102Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T185602Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190102Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190236Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190247Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190257Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190311Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190323Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190332Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190351Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190423Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190658Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190825Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190835Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190853Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190904Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T190916Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T191233Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T191330Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T191516Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T191744Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T191837Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T194711Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T194814Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T194824Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": [
+    [
+     39.0,
+     54.0
+    ]
+   ]
+  },
+  "ibb-s552_20261208T195324Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T195750Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T200759Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T201030Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [
+    [
+     199.8,
+     208.4
+    ]
+   ],
+   "ignore": [
+    [
+     173.0,
+     199.8
+    ]
+   ]
+  },
+  "ibb-s552_20261208T201530Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T201813Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T202155Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [
+    [
+     104.8,
+     144.0
+    ]
+   ],
+   "ignore": []
+  },
+  "ibb-s552_20261208T202655Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  },
+  "ibb-s552_20261208T203155Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [
+    [
+     41.8,
+     52.0
+    ]
+   ],
+   "ignore": []
+  },
+  "ibb-s552_20261208T203257Z": {
+   "type": "ibb-s552 city avenue, night",
+   "positive": [],
+   "ignore": []
+  }
+ }
+}
