@@ -1,6 +1,6 @@
 """A second way to alarm: a flashing beacon on a moving vehicle (night and far views).
 
-    python -m atlas_training.beacon --design runs/eval/tracks/s69_night_nightsplit_tr_v5uEg.json \
+    python -m atlas_training.beaconrule --design runs/eval/tracks/s69_night_nightsplit_tr_v5uEg.json \
         --measure runs/eval/tracks/s69_night_nightsplit_ev_v5uEg.json runs/eval/tracks/s69_night_trackmine_s713_v5uEg.json \
         --out runs/eval/tracks/beacon_night.json
 

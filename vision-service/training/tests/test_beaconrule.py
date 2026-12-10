@@ -1,4 +1,4 @@
-from atlas_training.beacon import BeaconTracks, with_beacons
+from atlas_training.beaconrule import BeaconTracks, with_beacons
 
 
 def _run(lights, moving, w=60.0, n=40, dt=0.08):

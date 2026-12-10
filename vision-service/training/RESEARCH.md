@@ -937,7 +937,7 @@ YOLO11s-cls 1.5 GFLOPs, about 8 times more per crop and per seed. A three-seed e
 needs its speed measured against NFR-02. Not adopted yet; if adopted it must be scored once
 on a new held-out set, since test2-test9 have been used.
 
-Beacon rule (`atlas_training/beacon.py`): on test9 the night passages showed only a
+Beacon rule (`atlas_training/beaconrule.py`; renamed from `beacon.py` so as not to clash with the beacon classifier tool of S4PT-68): on test9 the night passages showed only a
 flashing blue/red light, the body and strips were not visible (RESULTS 6.7). A track
 counts as an ambulance track also when its lit red or blue share changed (flashed) in at
 least k frames over at least s seconds, the box moved at least m box widths (a parked van
