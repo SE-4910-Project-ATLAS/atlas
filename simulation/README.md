@@ -1,7 +1,7 @@
 # ATLAS simulation (SUMO)
 
-Measures how ATLAS changes an ambulance's travel time when 0 %, 20 % or 50 % of the
-normal cars use the app (S4PT-71, NFR-23, O7). It builds on the Göztepe – Güzelyalı
+Measures how ATLAS changes an ambulance's travel time when 0 %, 10 %, 20 %, 30 % or
+50 % of the normal cars use the app (S4PT-71, NFR-23, O7). It builds on the Göztepe – Güzelyalı
 scenario of S4PT-55 ([SUMO Setup and First Scenario](https://se-4910-project-n5lwhmz9.atlassian.net/wiki/spaces/SE/pages/32702467/SUMO+Setup+and+First+Scenario+S4PT-55)).
 The ATLAS alert is a simplified TraCI model, not the real backend.
 
@@ -15,7 +15,7 @@ root:
 python simulation/run_all.py
 ```
 
-This runs 3 settings × 10 seeds with headless `sumo` (about 1 minute) and writes
+This runs 5 settings × 10 seeds with headless `sumo` (about 2 minutes) and writes
 `results.csv` and `results.md`. Running it again gives the same files byte for byte.
 One run on its own: `python simulation/atlas_alert.py 0.2 7` (share, seed).
 
@@ -49,7 +49,7 @@ under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The original
 ## Assumptions
 
 - **ATLAS users:** the default car type is replaced by a type distribution of `normal_car`
-  and `atlas_user` (probability 0, 0.2 or 0.5), so every normal car (random trips and
+  and `atlas_user` (probability 0, 0.1, 0.2, 0.3 or 0.5), so every normal car (random trips and
   boulevard flow) is an ATLAS user with that probability. SUMO draws the type with its
   random number generator, so `--seed` decides both the traffic and which cars are ATLAS
   users. The two types are identical apart from the name. The random trips of S4PT-55 had
@@ -88,5 +88,5 @@ under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The original
 
 ## Note on the settings
 
-NFR-23 asks for app-user shares of 10 %, 30 % and 50 %. S4PT-71 asks for 0 %, 20 % and
-50 %, which is what this folder runs. To change them, edit `SHARES` in `run_all.py`.
+S4PT-71 asks for app-user shares of 0 %, 20 % and 50 %, NFR-23 for 10 %, 30 % and 50 %;
+this folder runs all five. To change them, edit `SHARES` in `run_all.py`.

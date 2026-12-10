@@ -1,6 +1,6 @@
 """Run every setting of the ATLAS simulation (S4PT-71) and write the results.
 
-3 ATLAS-user shares x 10 seeds, headless sumo; writes results.csv (one row per run) and
+5 ATLAS-user shares x 10 seeds, headless sumo; writes results.csv (one row per run) and
 results.md (mean, standard deviation, min and max per setting). Same seeds, same numbers.
 
 Usage: python simulation/run_all.py
@@ -13,7 +13,7 @@ import statistics
 
 from atlas_alert import HERE, run
 
-SHARES = (0.0, 0.2, 0.5)
+SHARES = (0.0, 0.1, 0.2, 0.3, 0.5)  # S4PT-71: 0/20/50 %, NFR-23: 10/30/50 %
 SEEDS = range(1, 11)
 METRICS = {
     "duration": "Travel time (s)",
