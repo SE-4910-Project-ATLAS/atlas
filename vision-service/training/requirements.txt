@@ -4,7 +4,9 @@
 annotated-doc==0.0.7
     # via typer
 anyio==4.16.0
-    # via httpx
+    # via
+    #   httpx
+    #   httpx2
 certifi==2026.10.23
     # via
     #   httpcore
@@ -15,8 +17,11 @@ charset-normalizer==3.5.2
     # via requests
 click==8.5.1
     # via
+    #   huggingface-hub
     #   roboflow
     #   typer
+cloudpickle==3.1.3
+    # via joblib
 colorama==0.4.6
     # via
     #   pytest
@@ -28,29 +33,46 @@ cycler==0.12.1
     #   matplotlib
     #   roboflow
 filelock==4.2.12
-    # via torch
+    # via
+    #   huggingface-hub
+    #   torch
 filetype==1.2.0
     # via roboflow
 fonttools==4.68.0
     # via matplotlib
 fsspec==2026.9.0
-    # via torch
+    # via
+    #   huggingface-hub
+    #   torch
 h11==0.16.0
-    # via httpcore
+    # via
+    #   httpcore
+    #   httpcore2
+hf-xet==1.8.2
+    # via huggingface-hub
 httpcore==1.0.9
     # via httpx
+httpcore2==2.18.1
+    # via httpx2
 httpx==0.28.1
     # via ultralytics-platform
+httpx2==2.18.1
+    # via huggingface-hub
+huggingface-hub==2.7.0
+    # via timm
 idna==3.20
     # via
     #   anyio
     #   httpx
+    #   httpx2
     #   requests
     #   roboflow
 iniconfig==2.3.1
     # via pytest
 jinja2==3.1.6
     # via torch
+joblib==1.6.0
+    # via scikit-learn
 kiwisolver==1.5.1
     # via
     #   matplotlib
@@ -69,6 +91,8 @@ mdurl==0.1.2
     # via markdown-it-py
 mpmath==1.3.0
     # via sympy
+narwhals==2.31.0
+    # via scikit-learn
 networkx==3.7
     # via torch
 numpy==2.5.5
@@ -80,6 +104,8 @@ numpy==2.5.5
     #   opencv-python
     #   opencv-python-headless
     #   roboflow
+    #   scikit-learn
+    #   scipy
     #   torchvision
     #   ultralytics
     #   ultralytics-thop
@@ -91,6 +117,7 @@ opencv-python-headless==5.1.0.95
     # via roboflow
 packaging==26.3
     # via
+    #   huggingface-hub
     #   matplotlib
     #   pytest
 pillow==13.0.0
@@ -126,7 +153,9 @@ python-dotenv==1.2.4
 pyyaml==6.0.3
     # via
     #   -r requirements.in
+    #   huggingface-hub
     #   roboflow
+    #   timm
 requests==2.34.2
     # via
     #   requests-toolbelt
@@ -138,6 +167,12 @@ rich==15.0.0
     # via typer
 roboflow==1.7.3
     # via -r requirements.in
+safetensors==0.8.0
+    # via timm
+scikit-learn==1.9.1
+    # via -r requirements.in
+scipy==1.18.1
+    # via scikit-learn
 setuptools==84.2.1
     # via torch
 shellingham==1.5.4
@@ -146,23 +181,36 @@ six==1.17.0
     # via roboflow
 sympy==1.14.0
     # via torch
+threadpoolctl==3.8.0
+    # via scikit-learn
+timm==1.0.31
+    # via -r requirements.in
 torch==2.15.0+cu132
     # via
     #   -r requirements.in
+    #   timm
     #   torchvision
     #   ultralytics
     #   ultralytics-thop
 torchvision==0.29.2+cu132
     # via
     #   -r requirements.in
+    #   timm
     #   ultralytics
 tqdm==4.70.1
-    # via roboflow
+    # via
+    #   huggingface-hub
+    #   roboflow
+truststore==0.10.5
+    # via
+    #   httpcore2
+    #   httpx2
 typer==0.25.1
     # via roboflow
 typing-extensions==4.16.0
     # via
     #   anyio
+    #   huggingface-hub
     #   torch
 tzdata==2026.6
     # via python-dateutil

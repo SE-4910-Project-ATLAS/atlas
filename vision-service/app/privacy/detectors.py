@@ -13,6 +13,8 @@ Model choice and licences: Confluence note "Recorded Test Footage (S4PT-51)".
 """
 
 import hashlib
+import logging
+import threading
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -95,6 +97,82 @@ def boxes_from_results(results: Iterable[Any], label: str | None = None) -> list
     return boxes
 
 
+DEVICES = ("auto", "cpu", "cuda")
+CUDA = "CUDAExecutionProvider"
+CPU = "CPUExecutionProvider"
+
+
+def onnx_providers(device: str, available: Sequence[str] | None = None) -> list[str] | None:
+    """ONNX Runtime providers for `device`.
+
+    "auto" returns None: open-image-models then uses every available provider, as before.
+    "cuda" needs the onnxruntime-gpu package (README); it loads the CUDA and cuDNN
+    libraries installed with it, because ONNX Runtime does not find them by itself.
+    """
+    if device not in DEVICES:
+        raise ValueError(f"device must be one of {DEVICES}")
+    if device == "auto":
+        return None
+    if device == "cpu":
+        return [CPU]
+    if available is None:
+        import onnxruntime as ort
+
+        if hasattr(ort, "preload_dlls"):
+            ort.preload_dlls()
+        available = ort.get_available_providers()
+    if CUDA not in available:
+        raise RuntimeError("CUDA is not available: install onnxruntime-gpu (see README)")
+    return [CUDA, CPU]
+
+
+LIBRARY_LOGGER = "open_image_models"
+SWALLOWED = "error occurred during model inference"
+
+
+class InferenceError(RuntimeError):
+    """A detector failed on a frame, so the frame cannot be blurred."""
+
+
+class _SwallowedErrors(logging.Handler):
+    """Keeps the inference errors that open-image-models logs instead of raising.
+
+    On an error (for example a CUDA failure) the library logs a warning and returns no
+    boxes, which looks like a frame without people or plates: the frame would be written
+    unblurred. The recording of 06.12.2026 kept writing such frames for an hour.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self._local = threading.local()
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if SWALLOWED in record.getMessage():
+            errors = getattr(self._local, "errors", None)
+            if errors is not None:
+                errors.append(record.getMessage())
+
+    def run(self, predict: Callable[[], Any]) -> Any:
+        self._local.errors = []
+        try:
+            result = predict()
+            errors = self._local.errors
+        finally:
+            self._local.errors = None
+        if errors:
+            raise InferenceError(errors[0])
+        return result
+
+
+_SWALLOWED_ERRORS = _SwallowedErrors()
+logging.getLogger(LIBRARY_LOGGER).addHandler(_SWALLOWED_ERRORS)
+
+
+def predict_or_raise(predict: Callable[[], Any]) -> Any:
+    """Run `predict`; raise InferenceError if open-image-models logged an inference error."""
+    return _SWALLOWED_ERRORS.run(predict)
+
+
 class OnnxDetector:
     """A detector of open-image-models running a pinned local model file."""
 
@@ -105,19 +183,35 @@ class OnnxDetector:
         min_score: float,
         label: str | None = None,
         class_labels: Sequence[str] | Mapping[int, str] | None = None,
+        providers: Sequence[str] | None = None,
     ) -> None:
         from open_image_models import create_detector
 
         self._detector = create_detector(
-            model_path, backend=backend, class_labels=class_labels, conf_thresh=min_score
+            model_path,
+            backend=backend,
+            class_labels=class_labels,
+            conf_thresh=min_score,
+            providers=providers,
         )
         self._label = label
+        if providers and self.provider != providers[0]:
+            # ONNX Runtime falls back to the CPU with only a log message.
+            raise RuntimeError(f"{model_path.name} runs on {self.provider}, not {providers[0]}")
+
+    @property
+    def provider(self) -> str:
+        """The ONNX Runtime provider that runs the model."""
+        return self._detector.model.get_providers()[0]
 
     def detect(self, image: np.ndarray) -> list[Box]:
-        return boxes_from_results(self._detector.predict(image), self._label)
+        results = predict_or_raise(lambda: self._detector.predict(image))
+        return boxes_from_results(results, self._label)
 
 
-def person_detector(models_dir: Path, min_score: float = 0.5) -> OnnxDetector:
+def person_detector(
+    models_dir: Path, min_score: float = 0.5, providers: Sequence[str] | None = None
+) -> OnnxDetector:
     """People (RF-DETR nano, COCO class "person"); the whole person is blurred."""
     from open_image_models.detection.core.coco import COCO_CLASSES
 
@@ -127,14 +221,18 @@ def person_detector(models_dir: Path, min_score: float = 0.5) -> OnnxDetector:
         min_score=min_score,
         label="person",
         class_labels=COCO_CLASSES,
+        providers=providers,
     )
 
 
-def plate_detector(models_dir: Path, min_score: float = 0.4) -> OnnxDetector:
+def plate_detector(
+    models_dir: Path, min_score: float = 0.4, providers: Sequence[str] | None = None
+) -> OnnxDetector:
     """Licence plates (YOLOv9 tiny, 384 px, end-to-end)."""
     return OnnxDetector(
         ensure_model(PLATE_MODEL, models_dir),
         backend="yolo_v9",
         min_score=min_score,
         class_labels=("License Plate",),
+        providers=providers,
     )

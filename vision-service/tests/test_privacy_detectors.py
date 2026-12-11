@@ -1,10 +1,18 @@
 import hashlib
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
-from app.privacy.detectors import ModelFile, boxes_from_results, ensure_model
+from app.privacy.detectors import (
+    InferenceError,
+    ModelFile,
+    boxes_from_results,
+    ensure_model,
+    onnx_providers,
+    predict_or_raise,
+)
 
 URL = "https://example.invalid/m.onnx"
 
@@ -89,3 +97,60 @@ def test_importing_detectors_does_not_need_onnx_runtime() -> None:
 
     assert "onnxruntime" not in sys.modules
     assert "open_image_models" not in sys.modules
+
+
+def test_auto_device_keeps_the_default_providers() -> None:
+    assert onnx_providers("auto") is None
+
+
+def test_cpu_device_uses_only_the_cpu() -> None:
+    assert onnx_providers("cpu") == ["CPUExecutionProvider"]
+
+
+def test_cuda_device_puts_cuda_first_and_keeps_the_cpu_fallback() -> None:
+    available = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+
+    assert onnx_providers("cuda", available) == ["CUDAExecutionProvider", "CPUExecutionProvider"]
+
+
+def test_cuda_device_without_cuda_fails_early() -> None:
+    with pytest.raises(RuntimeError, match="onnxruntime-gpu"):
+        onnx_providers("cuda", ["CPUExecutionProvider"])
+
+
+def test_unknown_device_is_rejected() -> None:
+    with pytest.raises(ValueError, match="device"):
+        onnx_providers("gpu")
+
+
+LIBRARY_MODULE = "open_image_models.detection.core.yolo_v9.inference"
+
+
+def test_a_swallowed_inference_error_is_raised() -> None:
+    def predict():
+        logging.getLogger(LIBRARY_MODULE).warning(
+            "An error occurred during model inference: %s", "CUDA failure 700"
+        )
+        return []  # what the library returns: no boxes, as if the frame had none
+
+    with pytest.raises(InferenceError, match="CUDA failure 700"):
+        predict_or_raise(predict)
+
+
+def test_a_normal_prediction_passes_and_later_calls_start_clean() -> None:
+    def failing():
+        logging.getLogger(LIBRARY_MODULE).warning("An error occurred during model inference: x")
+        return []
+
+    with pytest.raises(InferenceError):
+        predict_or_raise(failing)
+
+    assert predict_or_raise(lambda: ["box"]) == ["box"]
+
+
+def test_other_library_warnings_do_not_stop_the_recording() -> None:
+    def predict():
+        logging.getLogger(LIBRARY_MODULE).warning("Model input size differs")
+        return ["box"]
+
+    assert predict_or_raise(predict) == ["box"]

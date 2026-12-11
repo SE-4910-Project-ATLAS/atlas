@@ -21,7 +21,7 @@ downloaded on the first run.
 | Beacon crop classifier `beacon_v2_crop` (YOLO11s-cls, fine-tuned by us) | vision service (S4PT-68) | AGPL-3.0 | No: trained on YouTube crops only |
 | [RF-DETR Nano](https://github.com/roboflow/rf-detr), COCO "person" (ONNX file from open-image-models) | recording tool, blurring (S4PT-51) | Apache-2.0 | No, downloaded from upstream |
 | YOLOv9 tiny 384 plate detector (ONNX file from [open-image-models](https://github.com/ankandrew/open-image-models)) | recording tool, blurring (S4PT-51) | No licence stated for the weights; treated as GPL-3.0 (upstream YOLOv9). GPL-3.0 can be combined with AGPL-3.0 (section 13 of both licences). | No, downloaded from upstream |
-| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) | `vision-service/training/`, leakage check only | Apache-2.0 | No |
+| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) (`vit_small_patch14_dinov2.lvd142m`, loaded with timm from the Hugging Face Hub) | `vision-service/training/`: leakage check (`leakcheck.py`) and a candidate ambulance classifier, fine-tuned (`finetune.py`) or as a linear probe (`probe.py`, `embedprobe.py`); not in the vision service | Apache-2.0 | No |
 | [SmartTrafficAI](https://github.com/AmanAgrawalAI/SmartTrafficAI) weights | `vision-service/training/`, comparison only | Repository MIT; the weights carry AGPL-3.0 metadata | No |
 
 Exporting a model to ONNX or another format does not change its licence. Only the RF-DETR
@@ -60,6 +60,8 @@ only weights trained on openly licensed data.
 | PyJWT | backend (dashboard login token, S4PT-66) | MIT |
 | wsproto | backend (WebSocket support of uvicorn, S4PT-66) | MIT |
 | PyTorch | `vision-service/training/`, vision service in the GPU image (`INSTALL_MODELS=true`, S4PT-61) | BSD-3-Clause |
+| [timm](https://github.com/huggingface/pytorch-image-models), huggingface-hub, safetensors | `vision-service/training/` (DINOv2 models) | Apache-2.0 |
+| scikit-learn (with SciPy, joblib, threadpoolctl) | `vision-service/training/` (logistic regression of `probe.py` and `embedprobe.py`) | BSD-3-Clause |
 | [lap](https://github.com/gatagat/lap) | ByteTrack association in the vision service (`requirements-models.txt`, S4PT-61) and in `vision-service/training/` | BSD-2-Clause |
 | NVIDIA CUDA libraries (cuDNN, cuBLAS and others) that come with the PyTorch wheels | vision service in the GPU image (`INSTALL_MODELS=true`, S4PT-61), `vision-service/training/` | NVIDIA software licence (not open source). Installed when the image is built, only with `INSTALL_MODELS=true`; not redistributed by us. |
 | React, Vite, `@vitejs/plugin-react` | dashboard | MIT |

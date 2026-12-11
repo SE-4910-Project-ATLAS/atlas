@@ -325,3 +325,31 @@ def test_delete_expired_keeps_clip_of_29_days(tmp_path: Path) -> None:
 
     assert delete_expired(tmp_path, max_age_days=30, now=START) == []
     assert clip.exists()
+
+
+def test_a_detector_failure_stops_the_recording_without_writing_the_frame(
+    tmp_path: Path,
+) -> None:
+    from app.privacy.detectors import InferenceError
+
+    class FailingAfterFive(MarkingAnonymizer):
+        def process(self, image: np.ndarray) -> AnonymizedFrame:
+            if self.calls == 5:
+                raise InferenceError("CUDA failure 700")
+            return super().process(image)
+
+    factory = WriterFactory()
+    with pytest.raises(InferenceError):
+        record(
+            frames(20),
+            FailingAfterFive(),
+            out_dir=tmp_path,
+            duration_s=600.0,
+            segment_s=300.0,
+            fps=10.0,
+            models={"person": "p.onnx", "plate": "q.onnx"},
+            writer_factory=factory,
+        )
+
+    assert [len(w.frames) for w in factory.writers] == [5]  # nothing after the failure
+    assert factory.writers[0].closed  # the clip written so far stays readable

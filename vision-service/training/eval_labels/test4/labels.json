@@ -1,0 +1,656 @@
+{
+ "_rule": "Clip-level test labels for test4 (S4PT-69), checked by eye on frames every 2 s (01.12.2026), same rule as test3: positive: seconds in which a physical ambulance (white with red stripes, or the older 112 livery) is visible; ignore: seconds where it is unclear (studio screens, picture-in-picture, blurred parts, ambulance too far or hidden), not scored; a video with no positive interval was checked to have no ambulance in the sampled frames. Never used for training or for choosing any setting.",
+ "videos": {
+  "0yV6otQcdF0": {
+   "type": "IHA phone video, Diyarbakir street; crowd first, then 112 ambulance arrives, close and far",
+   "positive": [
+    [
+     46,
+     115
+    ]
+   ],
+   "ignore": [
+    [
+     44,
+     45
+    ]
+   ]
+  },
+  "1Fo5sZmyVL0": {
+   "type": "news studio, then night phone video at a hospital: ambulance close, parked ambulances behind; police cars",
+   "positive": [
+    [
+     16,
+     17
+    ],
+    [
+     28,
+     31
+    ],
+    [
+     36,
+     37
+    ],
+    [
+     44,
+     47
+    ],
+    [
+     50,
+     69
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     15
+    ],
+    [
+     18,
+     27
+    ],
+    [
+     32,
+     35
+    ],
+    [
+     38,
+     43
+    ],
+    [
+     70,
+     73
+    ]
+   ]
+  },
+  "3nQN-9ok7Cw": {
+   "type": "night: ambulance crashed into a lorry, Samsun; fire engine, rescue",
+   "positive": [
+    [
+     0,
+     15
+    ],
+    [
+     18,
+     35
+    ],
+    [
+     40,
+     47
+    ],
+    [
+     70,
+     91
+    ]
+   ],
+   "ignore": [
+    [
+     16,
+     17
+    ],
+    [
+     36,
+     39
+    ],
+    [
+     48,
+     69
+    ]
+   ]
+  },
+  "5vEr0pQOwzY": {
+   "type": "news, Izmir (Bergama): ambulance stolen at a hospital; phone video blurred at the sides, then the transfer ambulance close",
+   "positive": [
+    [
+     0,
+     1
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     26,
+     39
+    ],
+    [
+     52,
+     53
+    ]
+   ],
+   "ignore": [
+    [
+     2,
+     7
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     14,
+     15
+    ]
+   ]
+  },
+  "BeAekslG6w4": {
+   "type": "drone over a congested junction, Torbali; ambulance (marked by an arrow) small among white vans",
+   "positive": [
+    [
+     4,
+     7
+    ],
+    [
+     24,
+     27
+    ]
+   ],
+   "ignore": [
+    [
+     2,
+     3
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     22,
+     23
+    ],
+    [
+     28,
+     29
+    ]
+   ]
+  },
+  "BiveSC_k0Mw": {
+   "type": "IHA, pile-up at a hospital, Istanbul; many white cars and a white Doblo (hard negatives), ambulance drives past once",
+   "positive": [
+    [
+     72,
+     75
+    ]
+   ],
+   "ignore": [
+    [
+     24,
+     25
+    ]
+   ]
+  },
+  "EwdR1K3OFN0": {
+   "type": "photo slideshow in a frame with captions, Adiyaman: ambulance crashed with a car, then on a tow truck",
+   "positive": [
+    [
+     8,
+     47
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     7
+    ]
+   ]
+  },
+  "FoO4hzfMfH8": {
+   "type": "night: crashed transfer ambulance on a tow truck, then blurred hospital phone video and a talking man",
+   "positive": [
+    [
+     0,
+     5
+    ]
+   ],
+   "ignore": [
+    [
+     6,
+     17
+    ]
+   ]
+  },
+  "GGUK5QynVnQ": {
+   "type": "phone video at a hospital car park; white Doblo and white cars (hard negatives); ambulance arrives at the end",
+   "positive": [
+    [
+     24,
+     29
+    ]
+   ],
+   "ignore": []
+  },
+  "J5gSPHnlgbU": {
+   "type": "NTV news, overturned ambulance at a junction, Kagithane; parked ambulances behind; fire engine",
+   "positive": [
+    [
+     12,
+     81
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     9
+    ]
+   ]
+  },
+  "M7jmaLN67SE": {
+   "type": "NTV, night: ambulance ran off the road into a field; far, then close with beacons",
+   "positive": [
+    [
+     0,
+     5
+    ],
+    [
+     10,
+     13
+    ],
+    [
+     24,
+     75
+    ]
+   ],
+   "ignore": [
+    [
+     6,
+     9
+    ],
+    [
+     14,
+     23
+    ]
+   ]
+  },
+  "M_xl_ALB9_g": {
+   "type": "night vertical phone video, Diyarbakir: overturned ambulance under blue lights alternating with the crashed car",
+   "positive": [
+    [
+     6,
+     11
+    ],
+    [
+     16,
+     21
+    ],
+    [
+     26,
+     31
+    ],
+    [
+     36,
+     41
+    ],
+    [
+     46,
+     51
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     5
+    ],
+    [
+     12,
+     15
+    ],
+    [
+     22,
+     25
+    ],
+    [
+     32,
+     35
+    ],
+    [
+     42,
+     45
+    ],
+    [
+     52,
+     53
+    ]
+   ]
+  },
+  "RXZ3MQHDd00": {
+   "type": "night vertical phone video with blurred sides, Diyarbakir: ambulance overturned after a crash, blue lights, crowd",
+   "positive": [
+    [
+     12,
+     13
+    ],
+    [
+     16,
+     25
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     11
+    ],
+    [
+     14,
+     15
+    ],
+    [
+     26,
+     43
+    ]
+   ]
+  },
+  "S2gXbRjy7-Y": {
+   "type": "night dashcam from inside an ambulance through Istanbul (tram lines, taxis, buses, police lights); no ambulance in view (negative)",
+   "positive": [],
+   "ignore": []
+  },
+  "UqVILgsm2Q8": {
+   "type": "news, Ankara, night: courier on a motorbike clears the way; police cars with lights, taxis; the ambulance itself is not seen on the sampled frames",
+   "positive": [],
+   "ignore": [
+    [
+     0,
+     13
+    ]
+   ]
+  },
+  "VOPpN6rJYHM": {
+   "type": "news, Marmaris: ambulance cannot enter a crowded street; close and far views, police car",
+   "positive": [
+    [
+     14,
+     39
+    ],
+    [
+     52,
+     63
+    ]
+   ],
+   "ignore": []
+  },
+  "bSR32JhDoGw": {
+   "type": "AA, Erzurum: crash of several ambulances on a snowy road; fire engines, AFAD, police; many close-ups",
+   "positive": [
+    [
+     0,
+     7
+    ],
+    [
+     12,
+     15
+    ],
+    [
+     24,
+     37
+    ],
+    [
+     44,
+     51
+    ],
+    [
+     72,
+     97
+    ],
+    [
+     102,
+     117
+    ]
+   ],
+   "ignore": [
+    [
+     8,
+     11
+    ],
+    [
+     16,
+     23
+    ],
+    [
+     38,
+     43
+    ],
+    [
+     52,
+     71
+    ],
+    [
+     98,
+     101
+    ]
+   ]
+  },
+  "dLy4pKd_vK8": {
+   "type": "IHA, Nigde: crashed ambulance on a tow truck, then two ambulances parked at a hospital; police car",
+   "positive": [
+    [
+     0,
+     5
+    ],
+    [
+     14,
+     23
+    ],
+    [
+     30,
+     47
+    ]
+   ],
+   "ignore": [
+    [
+     24,
+     29
+    ]
+   ]
+  },
+  "doh0tBkjjCo": {
+   "type": "news, Bodrum: private ambulance used to move furniture, filmed from above with blurred logos and sides",
+   "positive": [
+    [
+     14,
+     19
+    ],
+    [
+     22,
+     27
+    ],
+    [
+     32,
+     53
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     13
+    ],
+    [
+     20,
+     21
+    ],
+    [
+     28,
+     31
+    ]
+   ]
+  },
+  "h3LibKsxK9g": {
+   "type": "ATV news, Istanbul: cars following ambulances through traffic, filmed from a following car; studio and interview picture-in-picture ignored; far ambulances ahead ignored",
+   "positive": [
+    [
+     26,
+     29
+    ],
+    [
+     40,
+     47
+    ],
+    [
+     54,
+     59
+    ],
+    [
+     62,
+     63
+    ],
+    [
+     66,
+     73
+    ],
+    [
+     102,
+     105
+    ],
+    [
+     108,
+     109
+    ],
+    [
+     148,
+     153
+    ],
+    [
+     160,
+     167
+    ],
+    [
+     188,
+     189
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     25
+    ],
+    [
+     30,
+     39
+    ],
+    [
+     92,
+     101
+    ],
+    [
+     114,
+     147
+    ],
+    [
+     176,
+     187
+    ]
+   ]
+  },
+  "i1JfZpiypAk": {
+   "type": "dashcam from inside an ambulance, Istanbul by day; police cars, white vans, taxis, buses ahead; no ambulance in view (negative)",
+   "positive": [],
+   "ignore": []
+  },
+  "oRCUUiicsqU": {
+   "type": "dashcam from inside an ambulance, Taksim and Istiklal crowd, tram; no ambulance in view except possibly far ahead",
+   "positive": [],
+   "ignore": [
+    [
+     98,
+     99
+    ],
+    [
+     108,
+     109
+    ]
+   ]
+  },
+  "vaNMBQjoMog": {
+   "type": "vertical phone video from a balcony, Isparta-like town: ambulance stuck in traffic among white cars, gas lorry and taxis",
+   "positive": [
+    [
+     0,
+     5
+    ],
+    [
+     16,
+     27
+    ],
+    [
+     34,
+     35
+    ],
+    [
+     52,
+     57
+    ]
+   ],
+   "ignore": [
+    [
+     28,
+     33
+    ],
+    [
+     50,
+     51
+    ],
+    [
+     58,
+     59
+    ]
+   ]
+  },
+  "xx142o1gBf4": {
+   "type": "IHA, night, rain: overturned ambulance on a road side, Istanbul; other ambulances, police, tow truck; crashed car alone at the start and end",
+   "positive": [
+    [
+     8,
+     31
+    ],
+    [
+     40,
+     57
+    ],
+    [
+     66,
+     71
+    ],
+    [
+     80,
+     87
+    ],
+    [
+     108,
+     129
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     7
+    ],
+    [
+     32,
+     39
+    ],
+    [
+     58,
+     65
+    ],
+    [
+     72,
+     79
+    ],
+    [
+     88,
+     107
+    ]
+   ]
+  }
+ },
+ "_excluded": {
+  "CIg2aDtYqEk": "news (Istanbul, wrong parking): the ambulance appears only in blurred night picture-in-picture inserts and cannot be told apart",
+  "06K51QYVM_s": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as training video GhIA55LfwxM (tr4)",
+  "PGPoRYHvd3k": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as held-out test2 video LP1jym7WG8w (wedding convoy, Ankara); already counted there",
+  "QbwZ0IUcJ6c": "leakage check 03.12.2026 (DINOv2, checked by eye): compilation that contains the footage of training video RdMmCOUBg7k (tr3, night car)",
+  "w_Um7vf8aYw": "leakage check 03.12.2026 (DINOv2, checked by eye): same footage as 1Fo5sZmyVL0 (Eskisehir, attack on an ambulance crew); keep only one"
+ }
+}

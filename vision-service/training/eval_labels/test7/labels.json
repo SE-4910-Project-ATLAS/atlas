@@ -1,0 +1,485 @@
+{
+ "_rule": "Clip-level test labels for test7, checked by eye on frames every 2 s (04.12.2026). Collected to test the final model after the S4PT-69 improvement work; same rule as test3: positive: seconds in which a physical ambulance (white with red strips, or the older 112 livery; private ambulances included) is visible; ignore: seconds where it is unclear (too far, behind trees or a crowd, a beacon only, a close-up of part of the roof), not scored. Videos come mostly from non-news sources (people filming in the street, dashcams, motorbike cameras, hospital entrances, spotters, filmed from inside an ambulance; six local-news clips). Excluded: videos where the ambulance cannot be told apart, and videos that share footage with a training, development or other held-out video (leakage check). Never used for training or for choosing any setting. Sampling every 2 s can miss a short appearance; any alarm outside a positive interval is checked by eye before it counts as false.",
+ "videos": {
+  "PB07LUDodRY": {
+   "type": "phone in a car behind a 112 ambulance, Istanbul, dusk, very close",
+   "positive": [
+    [
+     0,
+     12
+    ],
+    [
+     15,
+     52
+    ]
+   ],
+   "ignore": [
+    [
+     12,
+     15
+    ]
+   ]
+  },
+  "YJlMfDcq0rw": {
+   "type": "car behind a private ambulance on a motorway, Istanbul, day",
+   "positive": [
+    [
+     3,
+     7
+    ],
+    [
+     9,
+     44
+    ]
+   ],
+   "ignore": [
+    [
+     7,
+     9
+    ]
+   ]
+  },
+  "FDn5o3Z2u1E": {
+   "type": "hospital emergency entrance, Mardin, rain: ambulances far at first, then parked and loading close",
+   "positive": [
+    [
+     18,
+     27
+    ],
+    [
+     32,
+     86
+    ]
+   ],
+   "ignore": [
+    [
+     16,
+     18
+    ]
+   ]
+  },
+  "T4n0JHJ43TQ": {
+   "type": "motorbike POV with captions, Bursa: ambulance passes at a junction and drives ahead",
+   "positive": [
+    [
+     60,
+     71
+    ]
+   ],
+   "ignore": [
+    [
+     58,
+     60
+    ],
+    [
+     71,
+     72
+    ]
+   ]
+  },
+  "8jrydZNnpJQ": {
+   "type": "hospital ambulance garage, Istanbul, filmed walking: many parked ambulances, beacons off",
+   "positive": [
+    [
+     0,
+     89
+    ],
+    [
+     95,
+     122
+    ]
+   ],
+   "ignore": [
+    [
+     89,
+     95
+    ]
+   ]
+  },
+  "CCdgpVeC25Y": {
+   "type": "local news footage with captions, Kesan: ambulance blocked by road works, then patient loaded at its open rear doors",
+   "positive": [
+    [
+     0,
+     59
+    ],
+    [
+     113,
+     115
+    ]
+   ],
+   "ignore": [
+    [
+     88,
+     113
+    ]
+   ]
+  },
+  "BNrl7_56Uuo": {
+   "type": "motorbike POV, Ankara, day: an ambulance passes so close that only its lower side is in view (unclear, not scored); otherwise traffic with white cars and vans",
+   "positive": [],
+   "ignore": [
+    [
+     171,
+     176
+    ],
+    [
+     193,
+     202
+    ]
+   ]
+  },
+  "VVulW8o61HQ": {
+   "type": "news-site footage, Bursa boulevard by day: ambulance stuck far back in a jam, then a second passage close and driving away",
+   "positive": [
+    [
+     51,
+     80
+    ],
+    [
+     155,
+     199
+    ]
+   ],
+   "ignore": [
+    [
+     25,
+     31
+    ],
+    [
+     80,
+     100
+    ],
+    [
+     153,
+     155
+    ],
+    [
+     199,
+     201
+    ]
+   ]
+  },
+  "LCjLafMNito": {
+   "type": "filmed upright from inside an ambulance in Istanbul traffic, day: no ambulance in view; white minibuses and vans ahead (hard negatives)",
+   "positive": [],
+   "ignore": []
+  },
+  "FBeZ__NkPvI": {
+   "type": "bicycle POV, Ankara, cloudy day: busy street of tyre shops; a private ambulance (Can) waits in a jam across the road",
+   "positive": [
+    [
+     180,
+     186
+    ]
+   ],
+   "ignore": [
+    [
+     186,
+     188
+    ]
+   ]
+  },
+  "lMy5BneZ0Fk": {
+   "type": "spotter compilation (MitchEmergency), Turkey: ambulances by day in rain, then police, fire engine and a foreign police car with beacons",
+   "positive": [
+    [
+     0,
+     9
+    ]
+   ],
+   "ignore": [
+    [
+     9,
+     11
+    ]
+   ]
+  },
+  "rBmZXiyNSj0": {
+   "type": "night, phone at a hospital car-park barrier, Sanliurfa: ambulance with headlights blocked by a parked car, close",
+   "positive": [
+    [
+     0,
+     27
+    ]
+   ],
+   "ignore": [
+    [
+     27,
+     33
+    ]
+   ]
+  },
+  "ki3bz-QV3mo": {
+   "type": "crowded shopping street, Gazipasa, day: ambulance comes up behind and pushes through the jam",
+   "positive": [
+    [
+     26,
+     47
+    ]
+   ],
+   "ignore": [
+    [
+     24,
+     26
+    ],
+    [
+     47,
+     50
+    ]
+   ]
+  },
+  "q_563_li9ps": {
+   "type": "night rain, phone from a window above, Inegol: ambulances with beacons stuck in a jam, then one passes below; first seconds sideways and blurred",
+   "positive": [
+    [
+     9,
+     25
+    ],
+    [
+     29,
+     59
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     9
+    ],
+    [
+     25,
+     29
+    ],
+    [
+     59,
+     61
+    ]
+   ]
+  },
+  "vynfqN7XqZE": {
+   "type": "motorbike POV held upright, Istanbul motorway jam by day: motorcycles in the gap, ambulance far ahead between cars",
+   "positive": [
+    [
+     40,
+     48
+    ]
+   ],
+   "ignore": [
+    [
+     32,
+     40
+    ],
+    [
+     48,
+     52
+    ]
+   ]
+  },
+  "asxxQkT3Ik4": {
+   "type": "scooter POV in an Istanbul street, day: rides beside and behind a 112 ambulance, very close; it drives ahead",
+   "positive": [
+    [
+     6,
+     59
+    ],
+    [
+     64,
+     71
+    ]
+   ],
+   "ignore": [
+    [
+     4,
+     6
+    ],
+    [
+     59,
+     64
+    ],
+    [
+     71,
+     74
+    ]
+   ]
+  },
+  "4nBCVOPM0p4": {
+   "type": "local news, hospital emergency entrance under repair, day: interview, workers, white vans; an ambulance rear only in one close-up (unclear)",
+   "positive": [],
+   "ignore": [
+    [
+     27,
+     30
+    ]
+   ]
+  },
+  "EUqa_kDdxaE": {
+   "type": "local news report with captions, Antalya: aerial jam with an ambulance, reporter in front of ambulances, rides inside one (dashboard views, no ambulance ahead)",
+   "positive": [
+    [
+     0,
+     3
+    ],
+    [
+     19,
+     27
+    ],
+    [
+     102,
+     104
+    ],
+    [
+     128,
+     133
+    ],
+    [
+     156,
+     161
+    ]
+   ],
+   "ignore": [
+    [
+     3,
+     5
+    ],
+    [
+     9,
+     19
+    ],
+    [
+     100,
+     102
+    ],
+    [
+     104,
+     106
+    ],
+    [
+     126,
+     128
+    ]
+   ]
+  },
+  "ob7gZxLXh9Q": {
+   "type": "Etlik city hospital, Ankara, dusk, filmed walking outside: car parks, cars, white vans; ambulances only tiny and far under the emergency sign",
+   "positive": [],
+   "ignore": [
+    [
+     78,
+     88
+    ]
+   ]
+  },
+  "uyHiurcSYTw": {
+   "type": "fire engines with beacons on, Konya, day: no ambulance (negative)",
+   "positive": [],
+   "ignore": []
+  },
+  "Wttit73BQmY": {
+   "type": "dashcam, Istanbul streets, day: no ambulance (negative)",
+   "positive": [],
+   "ignore": []
+  },
+  "s6iVUOe3A4o": {
+   "type": "filmed from inside an ambulance, Istanbul, dusk to night, rain: no ambulance ahead; ends at a hospital entrance (negative)",
+   "positive": [],
+   "ignore": [
+    [
+     392,
+     400
+    ]
+   ]
+  },
+  "sUF2VephKUY": {
+   "type": "local news, Ankara: interview with two parked ambulances behind, driving drill, patient loading",
+   "positive": [
+    [
+     0,
+     82
+    ],
+    [
+     122,
+     128
+    ],
+    [
+     134,
+     146
+    ],
+    [
+     154,
+     164
+    ]
+   ],
+   "ignore": [
+    [
+     148,
+     152
+    ]
+   ]
+  },
+  "xXiuam3k_jM": {
+   "type": "night, phone in a car: ambulance driver thanks drivers over the loudspeaker; ambulance blurred in the dark",
+   "positive": [
+    [
+     20,
+     22
+    ],
+    [
+     28,
+     30
+    ],
+    [
+     36,
+     43
+    ]
+   ],
+   "ignore": [
+    [
+     16,
+     20
+    ],
+    [
+     26,
+     28
+    ]
+   ]
+  },
+  "wfNNwY-4RVg": {
+   "type": "local news, Konya, day: ribbon ceremony for new ambulances, parked and driving off",
+   "positive": [
+    [
+     4,
+     14
+    ],
+    [
+     56,
+     60
+    ],
+    [
+     64,
+     76
+    ],
+    [
+     82,
+     102
+    ]
+   ],
+   "ignore": [
+    [
+     0,
+     4
+    ],
+    [
+     52,
+     56
+    ],
+    [
+     76,
+     82
+    ]
+   ]
+  }
+ },
+ "_excluded": {
+  "RwqfBMc4CGE": "leakage check: same footage as test6 video 9TgX0mUALLY (Ankara 112 training film, 19 of 111 frames)"
+ }
+}

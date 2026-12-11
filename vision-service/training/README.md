@@ -36,7 +36,7 @@ Datasets, weights and run outputs are never committed (see `.gitignore`).
 | `atlas_training/report.py` | Applies the chosen track rule once to held-out runs; Wilson intervals, false alarms per hour, `--intervals` (audited labels), `--reviewed` (eye-checked camera alarms) |
 | `atlas_training/demo.py` | Demo video of the final system on a clip (boxes, track scores, AMBULANS banner); output stays local |
 | `atlas_training/bench.py` | Compares classifiers on the eye-checked hard-track set (dev + Sarıyer), with paired bootstrap intervals; use it before any dev-video run |
-| `atlas_training/leakcheck.py` | Leakage check before new videos are used: DINOv2 frame similarity against the test videos, channel graphics left out |
+| `atlas_training/leakcheck.py` | Leakage check before new videos are used: DINOv2 frame similarity against the test videos, channel graphics left out; `--within` also compares the new videos with each other, `--cache <dir>` keeps the embeddings so a rerun skips finished videos |
 | `atlas_training/addneg.py` | Adds checked negative crops (e.g. a public van set, ambulances excluded) to a copy of a crop set |
 | `atlas_training/embedprobe.py` | Experiment: linear probe on frozen DINOv2 / timm features of the crops (tried, not used) |
 | `atlas_training/night.py` | Synthetic night copies of crops (tried, not used: v5h) |
@@ -255,7 +255,7 @@ is run on them.
 | [emergency_vehicles-night](https://universe.roboflow.com/aishwarya-s/emergency_vehicles-night) v27 | training, test | CC BY 4.0 | aishwarya-s, Roboflow Universe |
 | [van-2s73c](https://universe.roboflow.com/car-lmfdq/van-2s73c) v5 | one rejected experiment (v5i), not in the final model | CC BY 4.0 | car-lmfdq, Roboflow Universe |
 | Turkish traffic and news videos (YouTube) | training crops, tests | Standard YouTube licence: local only, never published or committed; models trained on them are not published | channels listed in each folder's SOURCES.csv |
-| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) via timm | leakage check only (`leakcheck.py`) | Apache-2.0 | Meta AI |
+| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) via timm | leakage check (`leakcheck.py`); candidate classifier (`finetune.py`, `probe.py`, `embedprobe.py`), not adopted | Apache-2.0 | Meta AI |
 | [SmartTrafficAI](https://github.com/AmanAgrawalAI/SmartTrafficAI) weights | comparison | Repository MIT; weights trained with Ultralytics, metadata says AGPL-3.0 | AmanAgrawalAI |
 | [Ultralytics YOLO11](https://docs.ultralytics.com/) | base model and training library | AGPL-3.0 (or Ultralytics Enterprise licence) | Ultralytics |
 

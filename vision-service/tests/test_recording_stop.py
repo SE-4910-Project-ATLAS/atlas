@@ -141,3 +141,24 @@ def test_ambulance_on_a_frame_that_is_not_written_is_still_listed(tmp_path: Path
 
     meta = json.loads(clips[0].with_suffix(".json").read_text(encoding="utf-8"))
     assert [a["track_id"] for a in meta["ambulances"]] == ["a", "b"]
+
+
+def test_stop_signals_end_the_recording_like_ctrl_c() -> None:
+    import signal
+
+    import pytest
+
+    from app.recording.record import install_stop_signals
+
+    saved = {
+        n: signal.getsignal(n)
+        for n in (signal.SIGTERM, getattr(signal, "SIGBREAK", signal.SIGTERM))
+    }
+    try:
+        installed = install_stop_signals()
+        assert signal.SIGTERM in installed
+        with pytest.raises(KeyboardInterrupt):
+            signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+    finally:
+        for number, handler in saved.items():
+            signal.signal(number, handler)

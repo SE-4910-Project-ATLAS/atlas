@@ -130,16 +130,66 @@ def score(tracks: list[dict], weights: Path, batch: int = 128, flip: bool = Fals
     return out
 
 
+def score_probe(tracks: list[dict], path: Path) -> dict[str, np.ndarray]:
+    """p(ambulance) of the DINOv2 linear probe (probe.py) for every crop."""
+    from .probe import Probe
+
+    probe = Probe(path)
+    p = probe.p_ambulance([f for t in tracks for f in t["files"]])
+    out, k = {}, 0
+    for t in tracks:
+        out[t["id"]] = p[k:k + len(t["files"])]
+        k += len(t["files"])
+    return out
+
+
+def score_finetuned(tracks: list[dict], path: Path, flip: bool = False) -> dict[str, np.ndarray]:
+    """p(ambulance) of a DINOv2 classifier fine-tuned with finetune.py, for every crop."""
+    from .finetune import Classifier
+
+    p = Classifier(path).p_ambulance([f for t in tracks for f in t["files"]], flip=flip)
+    out, k = {}, 0
+    for t in tracks:
+        out[t["id"]] = p[k:k + len(t["files"])]
+        k += len(t["files"])
+    return out
+
+
 def score_spec(tracks: list[dict], spec: str, cache: dict) -> dict[str, np.ndarray]:
     """Scores for a classifier spec: `a.pt`, `a.pt+b.pt` (mean of the members' p) and an
-    optional `@flip` suffix (mirror-image test-time augmentation for every member)."""
+    optional `@flip` suffix (mirror-image test-time augmentation for every member). A final
+    `@gate` suffix also applies the Turkish livery check (livery.py) to every crop. Specs
+    joined by `&` (per-crop minimum) or `|` (per-crop maximum) combine two opinions."""
+    for op, join in (("&", np.minimum), ("|", np.maximum)):
+        if op in spec:
+            # both must agree (&: per-crop minimum, a second opinion that can veto) or
+            # either may raise (|: per-crop maximum)
+            parts = [score_spec(tracks, part, cache) for part in spec.split(op)]
+            out = parts[0]
+            for other in parts[1:]:
+                out = {t: join(out[t], other[t]) for t in out}
+            return out
+    if spec.endswith("@gate"):
+        import cv2
+
+        from .livery import not_turkish
+
+        scores = score_spec(tracks, spec.removesuffix("@gate"), cache)
+        if "gate" not in cache:
+            cache["gate"] = {t["id"]: np.array([not_turkish(cv2.imread(str(f))) for f in t["files"]]) for t in tracks}
+        return {t: np.where(cache["gate"][t], 0.0, p) for t, p in scores.items()}
     flip = spec.endswith("@flip")
     members = spec.removesuffix("@flip").split("+")
     runs = []
     for w in members:
         key = (w, flip)
         if key not in cache:
-            cache[key] = score(tracks, Path(w), flip=flip)
+            if w.endswith(".npz"):
+                cache[key] = score_probe(tracks, Path(w))
+            elif w.endswith(".pth"):
+                cache[key] = score_finetuned(tracks, Path(w), flip)
+            else:
+                cache[key] = score(tracks, Path(w), flip=flip)
         runs.append(cache[key])
     return {t: np.mean([r[t] for r in runs], axis=0) for t in runs[0]}
 

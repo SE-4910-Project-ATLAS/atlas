@@ -27,7 +27,9 @@ import numpy as np
 from . import config as cfg
 from .crops import VEHICLE_CLASSES, square_crop
 from .lights import lit_fractions
+from .livery import YELLOW_GATE, not_turkish
 from .events import Event, events_from_labels, labelled_times, score_video, shot_cuts, split_at_cuts
+from .ensemble import load_classifier
 from .evaluate import class_index
 from .metrics import box_iou
 
@@ -52,7 +54,13 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
     """Per read frame: time and {track id: p(ambulance)} for the vehicles tracked in it."""
     import cv2
 
-    capture = cv2.VideoCapture(str(video))
+    if args.hw_decode:
+        # Decoding on the GPU (Direct3D 11 / NVDEC through FFmpeg) is about 4x faster than on
+        # the CPU, which limits these runs. Colours differ by about 1 grey level on average.
+        capture = cv2.VideoCapture(str(video), cv2.CAP_FFMPEG,
+                                   [cv2.CAP_PROP_HW_ACCELERATION, cv2.VIDEO_ACCELERATION_ANY])
+    else:
+        capture = cv2.VideoCapture(str(video))
     fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
     # A fixed processing rate whatever the video's frame rate, so that --min-frames means
     # the same time on every clip (NFR-02: >= 5 FPS per stream).
@@ -75,7 +83,8 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
             if not ok:
                 break
             r = detector.track(image, persist=True, tracker=str(args.tracker), conf=args.det_conf,
-                               imgsz=args.imgsz, classes=VEHICLE_CLASSES, agnostic_nms=True, verbose=False)[0]
+                               imgsz=args.imgsz, classes=VEHICLE_CLASSES, agnostic_nms=True, half=args.half,
+                               verbose=False)[0]
             probs: dict[int, float] = {}
             raw: dict[int, float] = {}
             geo: dict[int, list[float]] = {}
@@ -84,7 +93,7 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
                 boxes = r.boxes.xyxy.cpu().numpy()
                 ids = r.boxes.id.int().cpu().tolist()
                 crops = [cv2.resize(square_crop(image, b, args.pad), (args.size, args.size)) for b in boxes]
-                ps = [c.probs.data[amb].item() for c in classifier.predict(crops, imgsz=args.size, verbose=False)]
+                ps = [c.probs.data[amb].item() for c in classifier.predict(crops, imgsz=args.size, half=args.half, verbose=False)]
                 raw = dict(zip(ids, ps, strict=True))
                 # Box centre and width (pixels), for motion rules applied after the run.
                 geo = {i: [round(float((b[0] + b[2]) / 2), 1), round(float((b[1] + b[3]) / 2), 1),
@@ -107,8 +116,15 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
                             j = int(overlap[k].argmax())
                             if overlap[k, j] >= 0.5:
                                 ps[k] = max(ps[k], float(os_[j]))
+                if args.livery_gate is not None:
+                    ps = [0.0 if not_turkish(c, args.livery_gate) else p for p, c in zip(ps, crops, strict=True)]
                 probs = dict(zip(ids, ps, strict=True))
                 if args.candidate_fps and max(ps, default=0.0) >= args.candidate_p:
+                    fast_until = index / fps + args.candidate_hold
+                # A lit red/blue box also makes a candidate, so a beacon on a vehicle the
+                # classifier cannot recognise (far, at night) is sampled fast enough to see it flash.
+                if args.candidate_fps and args.candidate_lit is not None and \
+                        any(max(v) >= args.candidate_lit for v in lit.values()):
                     fast_until = index / fps + args.candidate_hold
             times.append(index / fps)
             frames.append(probs)
@@ -201,7 +217,9 @@ def alarm_once_per_place(times: list[float], frames: list[dict], boxes: list[dic
                          threshold: float, radius: float = 0.5, window: float = 1800.0,
                          lights: list[dict] | None = None, strict: float | None = None,
                          min_flicker: float = 0.0, short_frames: int | None = None,
-                         short_threshold: float = 1.01) -> list[bool]:
+                         short_threshold: float = 1.01, static_seconds: float | None = None,
+                         static_move: float = 0.5, static_window: float = 6 * 3600.0,
+                         places: list[list] | None = None, t_offset: float = 0.0) -> list[bool]:
     """The mean rule, but a place alarms once: a track that meets the rule where an earlier
     alarm was raised (centre within `radius` box widths, similar width) in the last
     `window` seconds is held back while it stays there, and released once it moves away.
@@ -217,15 +235,34 @@ def alarm_once_per_place(times: list[float], frames: list[dict], boxes: list[dic
 
     With `short_frames`, a track seen for fewer than `min_frames` frames also counts once
     it has `short_frames` frames with mean >= `short_threshold` (a short, confident track:
-    an ambulance glimpsed briefly, or a track the tracker broke into pieces)."""
+    an ambulance glimpsed briefly, or a track the tracker broke into pieces).
+
+    With `static_seconds`, a place whose alarming track has stayed within `static_move` box
+    widths of where it was first seen for at least `static_seconds` is marked static and is
+    held back for `static_window` seconds instead of `window` (a parked van under shop light
+    comes back for hours; an ambulance on duty does not stand still for minutes in the road).
+    A moving track that crosses a static place is still released once it leaves it.
+
+    `places` (a list, updated in place) and `t_offset` (seconds added to `times`) carry the
+    memory from one clip of a camera to the next, as on a camera that records without breaks."""
     from .lights import Flashes
 
     flashes = Flashes(min_flicker) if lights is not None and strict is not None else None
     votes = TrackVotes()
     released: set[int] = set()
-    places: list[list[float]] = []  # [cx, cy, w, last time seen]
+    if places is None:
+        places = []  # [cx, cy, w, last time seen, static]
+    first: dict[int, tuple[float, float, float, float]] = {}  # track -> (t, cx, cy, w) when first seen
+    spread: dict[int, float] = {}  # track -> largest distance from the first centre, in first widths
     alarm = []
     for i, (t, probs, frame) in enumerate(zip(times, frames, boxes, strict=True)):
+        t = t + t_offset
+        if static_seconds is not None:
+            for key, (cx, cy, w) in frame.items():
+                track_id = int(key)
+                t0, x0, y0, w0 = first.setdefault(track_id, (t, cx, cy, w))
+                d = ((cx - x0) ** 2 + (cy - y0) ** 2) ** 0.5 / max(w0, 1.0)
+                spread[track_id] = max(spread.get(track_id, 0.0), d)
         for track_id, p in probs.items():
             votes.add(track_id, p)
         on = False
@@ -243,20 +280,30 @@ def alarm_once_per_place(times: list[float], frames: list[dict], boxes: list[dic
                 on = on or track_id in released
                 continue
             cx, cy, w = box
+            static = (static_seconds is not None and track_id in first
+                      and t - first[track_id][0] >= static_seconds and spread[track_id] <= static_move)
             match = None
             for place in places:
-                px, py, pw, seen = place
-                if t - seen <= window and 0.67 <= w / max(pw, 1.0) <= 1.5 \
+                px, py, pw, seen = place[:4]
+                hold = static_window if len(place) > 4 and place[4] else window
+                if t - seen <= hold and 0.67 <= w / max(pw, 1.0) <= 1.5 \
                         and ((cx - px) ** 2 + (cy - py) ** 2) ** 0.5 <= radius * max(pw, 1.0):
                     match = place
                     break
             if match is not None:
                 match[3] = t
+                if static:
+                    match[4] = True
                 if track_id not in released:
                     continue
             elif track_id not in released:
                 released.add(track_id)
-                places.append([cx, cy, w, t])
+                places.append([cx, cy, w, t, static])
+            elif static:
+                for place in places:  # the released track's own place: it has now stood still
+                    if ((cx - place[0]) ** 2 + (cy - place[1]) ** 2) ** 0.5 <= radius * max(place[2], 1.0):
+                        place[3], place[4] = t, True
+                        break
             on = on or track_id in released
         alarm.append(on)
     return alarm
@@ -275,7 +322,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("videos", nargs="+", type=Path)
     parser.add_argument("--labels", type=Path, help="labelled frames; clips without labels count as ambulance-free")
-    parser.add_argument("--classifier", type=Path, required=True)
+    parser.add_argument("--classifier", required=True, help="weights.pt, or a.pt+b.pt+... (probabilities averaged)")
     parser.add_argument("--detector", type=Path, default=cfg.WEIGHTS_DIR / "yolo11s.pt")
     parser.add_argument("--one-stage", metavar="WEIGHTS@IMGSZ", help="also use this detector's boxes, e.g. v3")
     parser.add_argument("--tracker", type=Path, default=cfg.TRAINING_DIR / "configs" / "tracker_ambulance.yaml")
@@ -285,10 +332,16 @@ def main() -> None:
     parser.add_argument("--size", type=int, default=224)
     parser.add_argument("--stride", type=int, default=2, help="read every n-th frame (ignored with --target-fps)")
     parser.add_argument("--target-fps", type=float, help="read about this many frames per second, e.g. 5 (NFR-02)")
+    parser.add_argument("--hw-decode", action="store_true", help="decode the video on the GPU: faster; colours differ slightly")
+    parser.add_argument("--half", action="store_true", help="FP16 on the GPU: faster; scores differ slightly from FP32 runs")
     parser.add_argument("--tta", action="store_true", help="average the classifier score with the mirrored crop")
+    parser.add_argument("--livery-gate", type=float, nargs="?", const=YELLOW_GATE, default=None,
+                        help="set p to 0 when the crop centre is more yellow than this (not a Turkish ambulance; livery.py)")
     parser.add_argument("--candidate-fps", type=float, help="rate while a candidate is seen, e.g. 12.5")
     parser.add_argument("--candidate-p", type=float, default=0.3, help="track score that makes a candidate")
     parser.add_argument("--candidate-hold", type=float, default=3.0, help="seconds the faster rate is kept")
+    parser.add_argument("--candidate-lit", type=float, default=None,
+                        help="also read fast while a box has at least this lit red or blue share (beacon candidate)")
     parser.add_argument("--min-frames", type=int, nargs="+", default=[3, 5])
     parser.add_argument("--threshold", type=float, nargs="+", default=[0.5, 0.6, 0.7, 0.8])
     parser.add_argument("--merge", type=float, default=3.0)
@@ -306,7 +359,7 @@ def main() -> None:
     import cv2
     from ultralytics import YOLO
 
-    classifier = YOLO(str(args.classifier))
+    classifier = load_classifier(args.classifier)
     amb = class_index(classifier.names, "ambulance")
     one_stage = None
     if args.one_stage:

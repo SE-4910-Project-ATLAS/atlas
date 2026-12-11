@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .venv-recording/
+.venv-recording-gpu/
 .pytest_cache/
 *.local.toml
 # Detector models downloaded by app.privacy (pinned by SHA-256, never committed)
