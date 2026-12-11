@@ -29,9 +29,9 @@ def test_no_decision_before_min_frames():
 def test_a_flashing_beacon_with_dark_frames_is_on():
     # A flashing beacon is dark in some frames; the vote still says "on".
     vote = BeaconVote()
-    for p in [0.9, 0.1, 0.1, 0.8, 0.1, 0.1]:
+    for p in [0.1, 0.1, 0.9, 0.1, 0.1, 0.1, 0.1]:
         c = vote.update(1, p)
-    assert c == pytest.approx(2 / 6)
+    assert c == pytest.approx(1 / 3)  # best window: frames 1-3
     assert vote.active(1)
 
 
@@ -52,12 +52,24 @@ def test_the_share_must_be_above_the_limit():
 
 
 def test_only_the_last_frames_vote():
+    # One lit frame in every 6: no window of 5 frames has more than 20 % lit.
     vote = BeaconVote(last=5)
-    for _ in range(10):
-        vote.update(1, 0.9)
+    for i in range(30):
+        vote.update(1, 0.9 if i % 6 == 5 else 0.0)
+    assert vote.confidence(1) == pytest.approx(0.2)
+    assert not vote.active(1)
+
+
+def test_a_beacon_seen_once_stays_decided():
+    # As the measured rule: active at any point of the track, e.g. before the ambulance
+    # is confirmed, even if the later frames are dark.
+    vote = BeaconVote(last=5)
     for _ in range(5):
+        vote.update(1, 0.9)
+    for _ in range(10):
         vote.update(1, 0.0)
-    assert vote.confidence(1) == 0.0
+    assert vote.confidence(1) == 1.0
+    assert vote.active(1)
 
 
 def test_tracks_are_kept_apart_and_can_be_forgotten():

@@ -28,23 +28,26 @@ class BeaconVote:
     min_frames: int = 3  # no decision before this many frames of the track
     last: int = 25  # frames of the track that vote
     _scores: dict[int, deque[float]] = field(default_factory=dict)
+    _best: dict[int, float] = field(default_factory=dict)
 
     def update(self, track_id: int, p: float) -> float | None:
         """Adds the score of one frame; returns the beacon confidence of the track."""
         scores = self._scores.setdefault(track_id, deque(maxlen=self.last))
         scores.append(float(p))
+        if len(scores) >= self.min_frames:
+            share = sum(s >= self.level for s in scores) / len(scores)
+            self._best[track_id] = max(share, self._best.get(track_id, 0.0))
         return self.confidence(track_id)
 
     def confidence(self, track_id: int) -> float | None:
-        """Share of lit frames among the last `last` frames of the track, or None while
-        fewer than `min_frames` frames have been scored."""
-        scores = self._scores.get(track_id)
-        if not scores or len(scores) < self.min_frames:
-            return None
-        return sum(s >= self.level for s in scores) / len(scores)
+        """Highest share of lit frames among the last `last` frames, over the track so far,
+        or None while fewer than `min_frames` frames have been scored. The highest and not
+        the current share, because the measured rule decides once, at any point of the
+        track: a beacon seen before the ambulance is confirmed still counts."""
+        return self._best.get(track_id)
 
     def active(self, track_id: int) -> bool:
-        """FR-07: the beacons of the track are on."""
+        """FR-07: the beacons of the track are (or were) on."""
         c = self.confidence(track_id)
         return c is not None and c > self.share
 
@@ -54,6 +57,7 @@ class BeaconVote:
     def forget(self, track_id: int) -> None:
         """Drops a track that has ended."""
         self._scores.pop(track_id, None)
+        self._best.pop(track_id, None)
 
 
 def beacon_of(models: Any) -> Any:

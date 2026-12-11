@@ -56,9 +56,10 @@ S5 of the Vision Pipeline Definition). One event per ambulance track goes to the
 4. Beacons (FR-07, FR-08, S4PT-68): the beacon classifier (YOLO11s-cls, padded 224 px
    crop, trained on Turkish ambulances only) gives p(beacon on) for each vehicle with
    p(ambulance) of at least 0.3. A frame counts as lit when p(beacon on) is at least 0.7.
-   `beacon_confidence` is the share of lit frames among the last 25 scored frames of the
-   track; the beacons are active when the track has at least 3 scored frames and more
-   than 20 % of them are lit. A confirmed ambulance whose beacons are not active waits
+   `beacon_confidence` is the highest share of lit frames among the last 25 scored frames,
+   over the track so far; the beacons are active when, at some point with at least 3
+   scored frames, more than 20 % of them were lit (the rule measured in S4PT-68, decided
+   once per track). A confirmed ambulance whose beacons are not active waits
    and sends nothing (FR-08); its event goes out when the beacons come on while it is in
    view.
 5. The event is published once, when the track is confirmed and its beacons are active.
