@@ -141,7 +141,9 @@ dashboard map shows it (FR-02). `ts` is the time of the change.
 - **Online** when the first frame arrives, also after a reconnect. **Offline** when a
   stream cannot be opened, when it ends (the server closes it), or when it gives no frame
   for 10 s (the read timeout of the reader). When the service stops, every stream camera
-  is reported offline and the messages are sent before the service ends; if the service
+  is reported offline and the messages are sent before the service ends: the service waits
+  up to 30 s for the readers, because a reader can be blocked for 10 s in a read or an
+  open, and Compose gives it 40 s (`stop_grace_period`) before it kills it. If the service
   is killed instead, nothing is sent and the dashboard keeps the last status. A recorded
   `file` camera is not reported offline at the end of the clip.
 - The reader tries to reconnect after 1, 2, 4, 8 and then every 15 s, and gives up opening

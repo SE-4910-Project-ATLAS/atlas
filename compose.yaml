@@ -71,6 +71,10 @@ services:
       ATLAS_CAMERAS_FILE: ${ATLAS_CAMERAS_FILE:-}
       ATLAS_MODELS_DIR: /models
       ATLAS_DEVICE: ${ATLAS_DEVICE:-}
+    # On stop the service waits up to 30 s for the camera readers (a reader can be blocked
+    # for 10 s in a read or an open) and then sends their last status (I3, S4PT-74). Docker's
+    # default of 10 s would kill it before that.
+    stop_grace_period: 40s
     volumes:
       # Model weights and the camera file stay outside Git (see vision-service/README.md).
       - ${ATLAS_MODELS_PATH:-./models}:/models:ro
