@@ -186,3 +186,15 @@ def test_run_video_with_no_vehicle_boxes_after_degrading(tmp_path):
     assert times == [0.0, 0.2, 0.4]
     assert [shape for shape, _ in seen] == [(240, 320, 3)] * 3  # degraded frames keep the video's size
     assert all(std < 30 for _, std in seen)  # 4 px stripes are lost at 40 px (about 127 when sharp)
+
+
+def test_write_scores_records_the_degrade_width(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    from atlas_training.tracks import write_scores
+
+    args = SimpleNamespace(min_frames=[5], threshold=[0.7], merge=3.0, margin=1.0, out=tmp_path / "o.json",
+                           degrade_width=240)
+    write_scores({}, {}, args)
+    assert json.loads(args.out.read_text(encoding="utf-8"))["degrade_width"] == 240

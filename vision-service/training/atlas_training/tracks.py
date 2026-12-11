@@ -443,7 +443,8 @@ def write_scores(runs: dict, cuts: dict, args) -> None:
                   f"clips with ambulance {clips['found']}/{clips['positive']}, "
                   f"clips without ambulance with an alarm {clips['false']}/{clips['negative']}")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps({"runs": runs, "sweep": sweep}, indent=1) + "\n", encoding="utf-8")
+    out = {"runs": runs, "sweep": sweep, "degrade_width": getattr(args, "degrade_width", None)}
+    args.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
