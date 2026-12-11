@@ -188,6 +188,29 @@ void main() {
     });
   });
 
+  test(
+    'a failing location service: state failed, nothing sent, start again',
+    () {
+      fakeAsync((time) {
+        final h = Harness()..location.error = StateError('no plugin');
+        h.controller.start();
+        time.elapse(const Duration(seconds: 30));
+
+        expect(h.controller.state, DrivingState.failed);
+        expect(h.controller.isOn, isFalse);
+        expect(h.connector.attempts, 0);
+        expect(h.location.listening, isFalse);
+
+        h.location.error = null;
+        h.controller.start();
+        time.flushMicrotasks();
+        expect(h.controller.state, DrivingState.connected);
+        h.controller.stop();
+        time.flushMicrotasks();
+      });
+    },
+  );
+
   test('sends the latest fix only', () {
     fakeAsync((time) {
       final h = Harness();
