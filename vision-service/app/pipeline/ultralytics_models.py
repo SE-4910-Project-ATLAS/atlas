@@ -8,6 +8,8 @@ Weights folder (ATLAS_MODELS_DIR, default `models/` next to the working director
 
     yolo11s.pt              COCO vehicle detector (Ultralytics download, see README)
     ambulance-classifier.pt the trained crop classifier (S4PT-52, crops_v5g, best.pt)
+    beacon-classifier.pt    beacon on/off of the crop (S4PT-68, beacon_v2_crop, best.pt);
+                            optional: without it FR-08 is not applied (see beacon())
 """
 
 import threading
@@ -23,6 +25,7 @@ from app.pipeline.settings import PipelineSettings
 
 DETECTOR_FILE = "yolo11s.pt"
 CLASSIFIER_FILE = "ambulance-classifier.pt"
+BEACON_FILE = "beacon-classifier.pt"
 TRACKER_FILE = Path(__file__).with_name("bytetrack.yaml")
 VEHICLE_CLASSES = [2, 5, 7]  # COCO car, bus, truck
 
@@ -86,6 +89,32 @@ class UltralyticsClassifier:
         return [float(r.probs.data[self._ambulance].item()) for r in results]
 
 
+class UltralyticsBeaconClassifier:
+    """beacon_v2_crop: p(beacon on) of the padded vehicle crop (stage S5, S4PT-68).
+
+    Trained on the same square crop as the ambulance classifier (pad 0.2, 224 px), so
+    both use `square_crop`. One classifier shared by all cameras, one call at a time.
+    """
+
+    def __init__(self, model: Any, settings: PipelineSettings, device: str | None) -> None:
+        self._model, self._settings, self._device = model, settings, device
+        self._on = class_index(model.names, "on")
+        self._lock = threading.Lock()
+
+    def beacon_scores(self, image: np.ndarray, boxes: Sequence[Box]) -> list[float]:
+        if not boxes:
+            return []
+        import cv2
+
+        size = self._settings.crop_size
+        crops = [
+            cv2.resize(square_crop(image, b, self._settings.crop_pad), (size, size)) for b in boxes
+        ]
+        with self._lock:
+            results = self._model.predict(crops, imgsz=size, device=self._device, verbose=False)
+        return [float(r.probs.data[self._on].item()) for r in results]
+
+
 class UltralyticsModels:
     """Loads the weights once and hands out the parts of a camera pipeline."""
 
@@ -104,6 +133,12 @@ class UltralyticsModels:
         self._yolo, self._detector_path = YOLO, detector
         self._settings, self._device = settings, device
         self._classifier = UltralyticsClassifier(YOLO(str(classifier)), settings, device)
+        beacon = models_dir / BEACON_FILE
+        self._beacon = (
+            UltralyticsBeaconClassifier(YOLO(str(beacon)), settings, device)
+            if beacon.is_file()
+            else None
+        )
 
     def tracker(self) -> UltralyticsTracker:
         """A new tracker with its own detector, for one camera."""
@@ -113,3 +148,9 @@ class UltralyticsModels:
 
     def classifier(self) -> UltralyticsClassifier:
         return self._classifier
+
+    def beacon(self) -> UltralyticsBeaconClassifier | None:
+        """The beacon classifier, or None if beacon-classifier.pt is not in the folder.
+        Then every ambulance track gives an event with beacon_confidence null and FR-08
+        (no event without active beacons) is not applied."""
+        return self._beacon

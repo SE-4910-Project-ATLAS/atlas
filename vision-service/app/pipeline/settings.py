@@ -18,6 +18,14 @@ class PipelineSettings:
     # widths of an earlier alarm in the last `place_window_s` seconds is held back.
     place_radius: float = 0.5
     place_window_s: float = 1800.0
+    # Beacon vote (FR-07, S4PT-68): a frame is lit at p(beacon on) >= `beacon_level`; a
+    # track's beacons are on when more than `beacon_share` of its last `beacon_last` scored
+    # frames are lit, after at least `beacon_min_frames`. A track is scored from its first
+    # frame with p(ambulance) >= `candidate_score` on, so the other traffic costs nothing.
+    beacon_level: float = 0.7
+    beacon_share: float = 0.2
+    beacon_min_frames: int = 3
+    beacon_last: int = 25
     # Vehicle detector and crop classifier (the chain of atlas_training.tracks).
     det_conf: float = 0.1
     det_imgsz: int = 960

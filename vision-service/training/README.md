@@ -41,9 +41,11 @@ Datasets, weights and run outputs are never committed (see `.gitignore`).
 | `atlas_training/embedprobe.py` | Experiment: linear probe on frozen DINOv2 / timm features of the crops (tried, not used) |
 | `atlas_training/night.py` | Synthetic night copies of crops (tried, not used: v5h) |
 | `atlas_training/calibrate.py` | Temperature scaling of the classifier (checked: v5e already calibrated) |
+| `atlas_training/beacon.py` | Beacon on/off per emergency-vehicle track (S4PT-68): mines tracks, label sheets, image-folder set, per-frame classifier scores, track vote evaluated at 12.5 / 5 / 2 frames/s |
+| `MODELS.md` | One row per weight file: base model, training data, licence and whether it may be published (S4PT-60) |
 | `RESEARCH.md` | Findings from the literature and our measurements, and the decision taken for each problem |
 | `RESULTS.md` | Results of S4PT-52: models compared on the same test set, NFR-04 at clip level, false alarms, the gap to the targets, speed and licences |
-| `eval_labels/` | Held-out labels (test2, test3 as made and audited) and the eye check of the İzmir camera alarms behind the numbers in `RESULTS.md` |
+| `eval_labels/` | Held-out labels (test2, test3 as made and audited) and the eye check of the İzmir camera alarms behind the numbers in `RESULTS.md`; `eval_labels/beacon/` holds the beacon on/off track labels (D2) |
 
 ## Setup
 
@@ -188,6 +190,33 @@ Every mined track is looked at and marked ambulance / other / skip, with the tim
 where it is the right vehicle; then every low-scoring positive crop and every negative
 crop is checked tile by tile. Labels propagated along tracks without this check taught
 van false alarms (classifier v5f, rejected).
+
+### Beacon on/off (S4PT-68, FR-07)
+
+A per-frame classifier scores p(beacon on) on the whole padded vehicle crop; a track is
+"active" when more than 20 % of its last 25 frames have p >= 0.7 (at least 3 frames). The
+service code is `vision-service/app/pipeline/beacon.py` (the vote) and `camera.py` (FR-08: no event without active beacons); why a vote and not a flash
+frequency is in `RESEARCH.md`.
+
+```bash
+python -m atlas_training.beacon mine D:/code/atlas-data/clips/tr3/*.mp4 --classifier runs/cls/crops_v5g/weights/best.pt --out D:/code/atlas-data/labeling/beacon_train
+python -m atlas_training.beacon sheets D:/code/atlas-data/labeling/beacon_train --compact 10     # fill labels.csv: video,track,kind,beacon,note
+python -m atlas_training.beacon dataset D:/code/atlas-data/labeling/beacon_train --input crop --out datasets/beacon_v2_crop
+yolo classify train data=datasets/beacon_v2_crop model=weights/yolo11s-cls.pt imgsz=224 epochs=30 patience=10 batch=64 seed=42 project=runs/cls name=beacon_v2_crop
+python -m atlas_training.beacon score D:/code/atlas-data/labeling/beacon_test --classifier runs/cls/beacon_v2_crop/weights/best.pt --input crop --key beacon_p_v2
+python -m atlas_training.beacon evaluate D:/code/atlas-data/labeling/beacon_test --key beacon_p_v2 --out runs/eval/beacon_test_v2.json
+```
+
+`evaluate` searches a grid of rules and is used only on development and validation
+tracks. Held-out tracks get the chosen rule once, with Wilson intervals and the list of
+errors, for all tracks and for the tracks the ambulance classifier accepts:
+
+```bash
+python -m atlas_training.beacon test D:/code/atlas-data/labeling/beacon_test4 D:/code/atlas-data/labeling/beacon_test5 --key beacon_p_v2 --out runs/eval/beacon_test45_v2.json
+```
+
+Test tracks are labelled on sheets that show no classifier score, before the classifier
+is run on them.
 
 ## How results stay comparable and reproducible
 

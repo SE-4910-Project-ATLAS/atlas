@@ -8,7 +8,9 @@ import pytest
 from app.pipeline.crops import square_crop
 from app.pipeline.settings import PipelineSettings
 from app.pipeline.ultralytics_models import (
+    BEACON_FILE,
     TRACKER_FILE,
+    UltralyticsBeaconClassifier,
     UltralyticsClassifier,
     UltralyticsModels,
     UltralyticsTracker,
@@ -140,3 +142,27 @@ def test_the_tracker_settings_are_the_ones_of_the_training_tools():
         Path(__file__).resolve().parents[1] / "training" / "configs" / "tracker_ambulance.yaml"
     )
     assert TRACKER_FILE.read_text() == training.read_text()
+
+
+class FakeBeaconModel:
+    names = {0: "off", 1: "on"}
+
+    def predict(self, crops, **options):
+        class Result:
+            def __init__(self, p):
+                self.probs = type("P", (), {"data": [Tensor(1 - p), Tensor(p)]})()
+
+        return [Result(0.8) for _ in crops]
+
+
+def test_beacon_classifier_gives_p_on_per_box():
+    image = np.zeros((100, 200, 3), dtype=np.uint8)
+    beacon = UltralyticsBeaconClassifier(FakeBeaconModel(), PipelineSettings(), None)
+    assert beacon.beacon_scores(image, [(10, 10, 50, 40), (60, 10, 90, 40)]) == pytest.approx(
+        [0.8, 0.8]
+    )
+    assert beacon.beacon_scores(image, []) == []
+
+
+def test_the_beacon_weights_are_optional():
+    assert BEACON_FILE == "beacon-classifier.pt"

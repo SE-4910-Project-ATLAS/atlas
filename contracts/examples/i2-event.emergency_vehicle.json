@@ -10,7 +10,7 @@
   "speed": 54.5,
   "direction": 92.0,
   "confidence": 0.86,
-  "beacon_confidence": null,
+  "beacon_confidence": 0.64,
   "lanes": [],
   "snapshot_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
 }

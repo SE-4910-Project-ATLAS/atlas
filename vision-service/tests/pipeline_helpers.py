@@ -53,3 +53,15 @@ class ScriptedClassifier:
 
     def ambulance_scores(self, image: np.ndarray, boxes: Sequence[Box]) -> list[float]:
         return [self._score(b) for b in boxes]
+
+
+class ScriptedBeacon:
+    """p(beacon on) of a box at a frame: `score(frame number, box)`; counts the boxes scored."""
+
+    def __init__(self, score: Callable[[int, Box], float]) -> None:
+        self._score, self.calls, self.boxes = score, 0, 0
+
+    def beacon_scores(self, image: np.ndarray, boxes: Sequence[Box]) -> list[float]:
+        self.calls += 1
+        self.boxes += len(boxes)
+        return [self._score(self.calls - 1, b) for b in boxes]
