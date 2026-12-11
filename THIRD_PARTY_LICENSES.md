@@ -39,7 +39,8 @@ only weights trained on openly licensed data.
 | Roboflow Universe datasets (Emergency_Vehicles_Detection, special_vehicles_small_ds, emergency_vehicles-night, van-2s73c) | training and testing | CC BY 4.0 | Attribution in [`vision-service/training/README.md`](vision-service/training/README.md#data-and-licences) |
 | Turkish traffic and news videos (YouTube) | training crops, tests | Standard YouTube licence | Local use only; never committed or published; models trained on them are not published |
 | Traffic camera streams (İZUM İzmir, İBB İstanbul) | live input, recordings | Third-party streams; terms of use not verified | Not part of the repository and not redistributed. Stream addresses are never committed. |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) road network (Overpass API) | road network of the pilot area, warning zone (S4PT-63) | ODbL 1.0 | Imported into the database, not committed. Show the attribution "© OpenStreetMap contributors" wherever map data is shown (dashboard map: S4PT-66). |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) road network (Overpass API) | road network of the pilot area, warning zone (S4PT-63) | ODbL 1.0 | Imported into the database, not committed (the SUMO network of the simulation is committed, see the next row). Show the attribution "© OpenStreetMap contributors" wherever map data is shown (dashboard map: S4PT-66). |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) data of the Göztepe – Güzelyalı area (OSM API, 19.11.2026), converted with `netconvert` | SUMO road network `simulation/goztepe/goztepe.net.xml` (S4PT-55, S4PT-71) | ODbL 1.0 | Committed as a derived database. Attribution "© OpenStreetMap contributors" in [`simulation/README.md`](simulation/README.md); the original `goztepe.osm.xml` is attached to the S4PT-55 Confluence page, not committed. |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) map tiles (`tile.openstreetmap.org`) | background of the dashboard camera map (S4PT-66) | Map data ODbL 1.0; tiles used under the [OSMF Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) | Loaded by the operator's browser, not stored. The map shows "© OpenStreetMap contributors". The policy allows normal interactive viewing (a valid Referer is required, so do not set a strict Referrer-Policy); heavy use can be blocked and needs another tile server. |
 | Recorded test footage (S4PT-51) | tests, camera replay (S4PT-64) | Our own blurred recordings of the camera streams | Not part of the repository and not published; stored outside Git and deleted after 30 days (`data-infra/README.md`) |
 
@@ -69,6 +70,7 @@ only weights trained on openly licensed data.
 | http, web_socket_channel, flutter_secure_storage | mobile app (I6 socket, POST /location, driver token, S4PT-65) | BSD-3-Clause |
 | clock | mobile app (time source of the Driving Mode controller, S4PT-65) | Apache-2.0 |
 | fake_async | mobile app tests only (S4PT-65) | Apache-2.0 |
+| Eclipse SUMO 1.28 (`sumo`, `sumo-gui`) with its Python packages `traci` and `sumolib` | `simulation/` (S4PT-71) | EPL-2.0 OR GPL-2.0-or-later. Installed separately on the developer's machine (S4PT-55 note), not committed or redistributed. |
 
 The full list of packages and their exact versions is in the lock files of each
 sub-system (`requirements.txt`, `package-lock.json`, `pubspec.lock`).
