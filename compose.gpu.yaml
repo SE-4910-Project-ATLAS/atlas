@@ -1,10 +1,16 @@
 # Gives the vision service access to the NVIDIA GPU (SR-01, SR-02).
 # Needs the NVIDIA driver and the NVIDIA Container Toolkit on the host:
 #   docker compose -f compose.yaml -f compose.gpu.yaml up --build
+# This file also installs PyTorch and Ultralytics in the image (INSTALL_MODELS).
 # Without this file the vision service runs on the CPU, which is enough for development.
 
 services:
   vision-service:
+    build:
+      args:
+        INSTALL_MODELS: "true"
+    environment:
+      ATLAS_DEVICE: ${ATLAS_DEVICE:-cuda:0}
     deploy:
       resources:
         reservations:

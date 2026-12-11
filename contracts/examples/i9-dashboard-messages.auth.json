@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "msg": "auth",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJleGFtcGxlLW9wZXJhdG9yIn0.ZXhhbXBsZS1zaWduYXR1cmU"
+}

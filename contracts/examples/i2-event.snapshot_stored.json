@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "msg": "snapshot_stored",
+  "event_id": "3f2b8c1e-6a4d-4f0e-9b7a-1c2d3e4f5a6b",
+  "snapshot_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "ts": "2026-11-26T10:15:31.450Z"
+}

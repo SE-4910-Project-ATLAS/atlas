@@ -2,6 +2,10 @@
 # SITE_ADDRESS defaults to localhost, for which Caddy issues a certificate from its own
 # local CA (development HTTPS). Set it to the real domain on the demo machine and Caddy
 # gets a public certificate automatically.
+#
+# No `log` directive on purpose: Caddy then writes no access log, so the requests of the
+# driver app (S4PT-65, I6) are not recorded anywhere (NFR-21). Do not add one;
+# backend/tests/test_privacy_config.py checks this.
 
 {$SITE_ADDRESS:localhost} {
 	# REST API: /api/health reaches the backend as /health.
@@ -9,7 +13,7 @@
 		reverse_proxy backend:8000
 	}
 
-	# WebSockets (e.g. /ws/operator) keep their path.
+	# WebSockets (/ws/operator, /ws/driver) keep their path.
 	handle /ws* {
 		reverse_proxy backend:8000
 	}

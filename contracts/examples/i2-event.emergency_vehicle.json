@@ -1,5 +1,6 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "msg": "event",
   "event_id": "3f2b8c1e-6a4d-4f0e-9b7a-1c2d3e4f5a6b",
   "track_id": "20261126T090000Z-42",
   "type": "emergency_vehicle",

@@ -2,3 +2,10 @@
 # (see the "Updating dependencies" section of the root README).
 fastapi==0.162.5
 uvicorn==0.54.0
+psycopg[binary]==3.3.9
+redis==8.2.0
+jsonschema==4.26.0
+referencing==0.37.0
+PyJWT==2.15.0
+# WebSocket support for uvicorn (/ws/operator, S4PT-66); without it uvicorn refuses the upgrade.
+wsproto==1.3.2

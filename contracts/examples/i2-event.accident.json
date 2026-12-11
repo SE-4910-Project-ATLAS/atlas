@@ -1,5 +1,6 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "msg": "event",
   "event_id": "7b6a5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
   "track_id": "20261126T090000Z-118",
   "type": "accident",
