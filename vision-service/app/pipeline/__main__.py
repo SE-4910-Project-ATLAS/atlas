@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from app.ingest.config import load_cameras
+from app.pipeline.beacon import beacon_of
 from app.pipeline.camera import CameraPipeline
 from app.pipeline.events import run_id_now
 from app.pipeline.runner import PipelineRunner
@@ -67,10 +68,16 @@ def main(argv: list[str] | None = None) -> int:
     settings = PipelineSettings()
     models = UltralyticsModels(args.models_dir, settings, args.device)
     run_id = run_id_now()
+    beacon = beacon_of(models)
 
     def make_pipeline(camera_id: str) -> CameraPipeline:
         return CameraPipeline(
-            camera_id, models.tracker(), models.classifier(), settings, run_id=run_id
+            camera_id,
+            models.tracker(),
+            models.classifier(),
+            settings,
+            run_id=run_id,
+            beacon=beacon,
         )
 
     runner = PipelineRunner(cameras, make_pipeline, build_sink(args.redis_url, args.events_file))

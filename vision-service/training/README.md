@@ -195,7 +195,7 @@ van false alarms (classifier v5f, rejected).
 
 A per-frame classifier scores p(beacon on) on the whole padded vehicle crop; a track is
 "active" when more than 20 % of its last 25 frames have p >= 0.7 (at least 3 frames). The
-service code is `vision-service/app/vision/beacon.py`; why a vote and not a flash
+service code is `vision-service/app/pipeline/beacon.py` (the vote) and `camera.py` (FR-08: no event without active beacons); why a vote and not a flash
 frequency is in `RESEARCH.md`.
 
 ```bash

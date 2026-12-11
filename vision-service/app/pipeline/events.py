@@ -31,8 +31,8 @@ def utc_text(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
 
 
-# Implements: FR-08 rev 1 (partly: the event has no beacon check yet, `beacon_confidence`,
-# `speed`, `direction` and `snapshot_id` are `null` until the later stages)
+# Implements: FR-08 rev 1 (partly: `speed`, `direction` and `snapshot_id` are `null` until
+# the later stages)
 def emergency_vehicle_event(
     *,
     camera_id: str,
@@ -40,14 +40,18 @@ def emergency_vehicle_event(
     tracker_id: int,
     ts: datetime,
     confidence: float,
+    beacon_confidence: float | None = None,
     event_id: str | None = None,
 ) -> dict[str, Any]:
     """The event of an ambulance track.
 
-    `ts` is the time of the confirming frame and `confidence` the mean classifier score of
-    the track. Speed, direction and beacon_confidence are null until FR-05 and FR-07 are
-    implemented; the snapshot is not stored yet (snapshot_id null).
+    `ts` is the time of the confirming frame, `confidence` the mean classifier score of the
+    track and `beacon_confidence` the share of lit beacon frames (FR-07, stage S5; null
+    only when the service runs without the beacon classifier). Speed and direction are
+    null until FR-05 is implemented; the snapshot is not stored yet (snapshot_id null).
     """
+    if beacon_confidence is not None and not 0.0 <= beacon_confidence <= 1.0:
+        raise ValueError("beacon_confidence must be between 0 and 1")
     return {
         "schema_version": SCHEMA_VERSION,
         "msg": "event",
@@ -60,7 +64,7 @@ def emergency_vehicle_event(
         "speed": None,
         "direction": None,
         "confidence": round(confidence, 4),
-        "beacon_confidence": None,
+        "beacon_confidence": None if beacon_confidence is None else round(beacon_confidence, 4),
         "lanes": [],
         "snapshot_id": None,
     }

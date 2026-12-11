@@ -40,8 +40,8 @@ The tests of `training/` have their own environment (see `training/README.md`).
 ## Running the detection pipeline (S4PT-61)
 
 The pipeline reads the cameras of the camera file and, for every vehicle track, decides
-whether it is an ambulance (FR-06, UC-2.1, stages S1 to S4 of the Vision Pipeline
-Definition). One event per ambulance track goes to the Redis stream `atlas:events`
+whether it is an ambulance with its beacons on (FR-06, FR-07, FR-08, UC-2.1, stages S1 to
+S5 of the Vision Pipeline Definition). One event per ambulance track goes to the Redis stream `atlas:events`
 (interface I2, `contracts/schemas/i2-event.schema.json`, schema version 2).
 
 **Chain** (the final system of S4PT-52, `training/RESULTS.md` section 5):
@@ -53,11 +53,20 @@ Definition). One event per ambulance track goes to the Redis stream `atlas:event
    p(ambulance) is at least 0.7. A track that meets this where an earlier alarm was raised
    in the last 30 minutes (same place, same size) is held back, so a parked ambulance
    does not alarm again and again.
-4. The event is published once, when the track is confirmed. `event_id` is new,
-   `track_id` is `<UTC start of the run>-<tracker id>`, `ts` is the time the confirming
-   frame was read, `confidence` is the mean score of the track. `speed`, `direction`
-   and `beacon_confidence` (FR-05, FR-07) and `snapshot_id` are `null` for now.
-5. Rate (NFR-02): a stream is processed at 5 frames per second, at 12.5 for 3 seconds
+4. Beacons (FR-07, FR-08, S4PT-68): the beacon classifier (YOLO11s-cls, padded 224 px
+   crop, trained on Turkish ambulances only) gives p(beacon on) for each vehicle with
+   p(ambulance) of at least 0.3. A frame counts as lit when p(beacon on) is at least 0.7.
+   `beacon_confidence` is the share of lit frames among the last 25 scored frames of the
+   track; the beacons are active when the track has at least 3 scored frames and more
+   than 20 % of them are lit. A confirmed ambulance whose beacons are not active waits
+   and sends nothing (FR-08); its event goes out when the beacons come on while it is in
+   view.
+5. The event is published once, when the track is confirmed and its beacons are active.
+   `event_id` is new, `track_id` is `<UTC start of the run>-<tracker id>`, `ts` is the
+   time the deciding frame was read, `confidence` is the mean score of the track,
+   `beacon_confidence` is the share above. `speed` and `direction` (FR-05) and
+   `snapshot_id` are `null` for now.
+6. Rate (NFR-02): a stream is processed at 5 frames per second, at 12.5 for 3 seconds
    while a vehicle with p(ambulance) of at least 0.3 is in view. A stream that delivers
    less than 5 frames per second (İZUM: about 5) is processed completely.
 
@@ -76,6 +85,11 @@ the same folder under other names):
 | --- | --- | --- |
 | `yolo11s.pt` | COCO vehicle detector | the Ultralytics release (`training/atlas_training/download.py` fetches it into `training/weights/`) |
 | `ambulance-classifier.pt` | crop classifier `crops_v5g` | `training/runs/cls/crops_v5g/weights/best.pt` of the S4PT-52 author, renamed |
+| `beacon-classifier.pt` | beacon on/off classifier `beacon_v2_crop` | `training/runs/cls/beacon_v2_crop/weights/best.pt` of the S4PT-68 author, renamed |
+
+Without `beacon-classifier.pt` the pipeline still runs, but it logs a warning that FR-08 is
+not applied: every confirmed ambulance is sent and `beacon_confidence` is `null`. This
+keeps demos and load tests without the beacon weights working; a real run must have them.
 
 ### Run it on a recorded clip, without Docker
 

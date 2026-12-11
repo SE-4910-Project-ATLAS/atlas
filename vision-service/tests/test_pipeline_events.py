@@ -91,3 +91,11 @@ def test_the_schema_rejects_a_wrong_event():
     event = make()
     del event["confidence"]
     assert not I2_VALIDATOR.is_valid(event)
+
+
+def test_the_beacon_confidence_is_written_and_checked():
+    event = make(beacon_confidence=0.6400001)
+    I2_VALIDATOR.validate(event)
+    assert event["beacon_confidence"] == 0.64
+    with pytest.raises(ValueError, match="beacon_confidence"):
+        make(beacon_confidence=1.2)

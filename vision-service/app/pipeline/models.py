@@ -29,3 +29,9 @@ class CropClassifier(Protocol):
     """Stage S4: p(ambulance) of the crop around each box, in the order of the boxes."""
 
     def ambulance_scores(self, image: np.ndarray, boxes: Sequence[Box]) -> list[float]: ...
+
+
+class BeaconClassifier(Protocol):
+    """Stage S5: p(beacon on) of the crop around each box, in the order of the boxes."""
+
+    def beacon_scores(self, image: np.ndarray, boxes: Sequence[Box]) -> list[float]: ...
