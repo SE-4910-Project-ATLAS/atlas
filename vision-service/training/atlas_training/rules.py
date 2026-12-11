@@ -109,7 +109,8 @@ def score_rule(runs: dict, cuts: dict, rule: str, params: dict, min_move: float 
         else:
             total["neg_clips"] += 1
             total["neg_alarm"] += any(alarm)
-        per_run[name] = {"found": s["found"], "events": s["events"], "false_spans": s["false_alarms"]}
+        per_run[name] = {"found": s["found"], "events": s["events"], "false_spans": s["false_alarms"],
+                         "delays_s": s["delays_s"]}
     total["per_run"] = per_run
     return total
 
