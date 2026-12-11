@@ -255,7 +255,7 @@ is run on them.
 | [emergency_vehicles-night](https://universe.roboflow.com/aishwarya-s/emergency_vehicles-night) v27 | training, test | CC BY 4.0 | aishwarya-s, Roboflow Universe |
 | [van-2s73c](https://universe.roboflow.com/car-lmfdq/van-2s73c) v5 | one rejected experiment (v5i), not in the final model | CC BY 4.0 | car-lmfdq, Roboflow Universe |
 | Turkish traffic and news videos (YouTube) | training crops, tests | Standard YouTube licence: local only, never published or committed; models trained on them are not published | channels listed in each folder's SOURCES.csv |
-| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) via timm | leakage check only (`leakcheck.py`) | Apache-2.0 | Meta AI |
+| [DINOv2 ViT-S/14](https://github.com/facebookresearch/dinov2) via timm | leakage check (`leakcheck.py`); candidate classifier (`finetune.py`, `probe.py`, `embedprobe.py`), not adopted | Apache-2.0 | Meta AI |
 | [SmartTrafficAI](https://github.com/AmanAgrawalAI/SmartTrafficAI) weights | comparison | Repository MIT; weights trained with Ultralytics, metadata says AGPL-3.0 | AmanAgrawalAI |
 | [Ultralytics YOLO11](https://docs.ultralytics.com/) | base model and training library | AGPL-3.0 (or Ultralytics Enterprise licence) | Ultralytics |
 
