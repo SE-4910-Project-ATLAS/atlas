@@ -332,7 +332,7 @@ target is met, which would need about 24 h with no false alarm (rule of three). 
 found the ambulance at minute 119.5 that v5e missed.
 
 Longer recordings (S4PT-69): two İBB cameras (ibb-s269, ibb-s258) were recorded
-blurred from 05.12.2026 until 06.12.2026 15:14 (stopped by hand). From 14:20 the GPU blur detector failed on both cameras (CUDA error) and returned no boxes, so those clips (1.0 h) are kept apart and not counted: about 14.0 h of usable clips;
+blurred from 05.12.2026 until 06.12.2026 15:14 (stopped by hand). From 14:20 the GPU blur detector failed on both cameras (CUDA error) and returned no boxes, so those clips (24 clips, 1.0 h, unblurred) were never used and were deleted on 11.12.2026: about 14.0 h of usable clips;
 with the 5 h above that is about 19 h of camera video. These İBB recordings have
 **not** yet been run through v5g or checked by eye, so the false-alarm rate above is
 still from the 5 h only. Two cameras added together are not 24 h of one camera running. Most of the drop from the earlier

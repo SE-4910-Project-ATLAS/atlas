@@ -261,7 +261,8 @@ python -m app.recording.record --config cameras.local.toml --camera ibb-002 --du
 - If a detector fails on a frame (for example a CUDA error), the recording **stops**: the
   frame is not written, the open clip is closed, and the error is in the log. The detector
   library only logs such errors and reports "no boxes", which would write the frame
-  unblurred; on 06.12.2026 this happened for an hour on both İBB cameras before the fix.
+  unblurred; on 06.12.2026 this happened for an hour on both İBB cameras before the fix (those clips were
+  deleted on 11.12.2026).
 
 **GPU environment (optional).** A second environment with `onnxruntime-gpu`; the CUDA and
 cuDNN libraries come as pip packages (about 3 GB), no separate CUDA install is needed:
