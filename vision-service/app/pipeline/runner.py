@@ -11,6 +11,7 @@ from app.ingest.models import CameraConfig, CameraStatus
 from app.ingest.reader import CameraReader
 from app.pipeline.camera import CameraPipeline
 from app.pipeline.sink import EventSink
+from app.pipeline.status import StatusPublisher
 
 logger = logging.getLogger(__name__)
 
@@ -38,9 +39,11 @@ class PipelineRunner:
         sink: EventSink,
         *,
         make_reader: Callable[..., Any] = CameraReader,
+        status: StatusPublisher | None = None,
     ) -> None:
         self._cameras = list(cameras)
         self._make_pipeline, self._sink, self._make_reader = make_pipeline, sink, make_reader
+        self._status = status  # publishes the camera status changes (I3), if given
         self._readers: list[Any] = []
         self._threads: list[threading.Thread] = []
         self._stats = {c.camera_id: CameraStats(c.camera_id) for c in self._cameras}
@@ -50,10 +53,12 @@ class PipelineRunner:
         return list(self._stats.values())
 
     def start(self) -> None:
+        if self._status is not None:
+            self._status.start()
         for camera in self._cameras:
             # Build the pipeline here so that a missing weights file stops the start.
             pipeline = self._make_pipeline(camera.camera_id)
-            reader = self._make_reader(camera, on_status=self._log_status)
+            reader = self._make_reader(camera, on_status=self._status_changed)
             self._readers.append(reader)
             thread = threading.Thread(
                 target=self._run, args=(camera, pipeline, reader), name=f"camera-{camera.camera_id}"
@@ -75,11 +80,16 @@ class PipelineRunner:
         deadline = None if timeout is None else time.monotonic() + timeout
         for thread in self._threads:
             thread.join(None if deadline is None else max(0.0, deadline - time.monotonic()))
-        return not any(t.is_alive() for t in self._threads)
+        if any(t.is_alive() for t in self._threads):
+            return False
+        if self._status is not None:
+            self._status.stop()  # send what is still waiting, then end its thread
+        return True
 
-    @staticmethod
-    def _log_status(camera_id: str, status: CameraStatus) -> None:
+    def _status_changed(self, camera_id: str, status: CameraStatus) -> None:
         logger.info("Camera %s: %s", camera_id, status.value)
+        if self._status is not None:
+            self._status.report(camera_id, status)
 
     def _run(self, camera: CameraConfig, pipeline: CameraPipeline, reader: Any) -> None:
         stats = self._stats[camera.camera_id]

@@ -8,9 +8,11 @@ import time
 
 import pytest
 
+from app.ingest.models import CameraStatus
 from app.pipeline.events import emergency_vehicle_event
 from app.pipeline.sink import RedisStreamSink
-from tests.pipeline_helpers import I2_VALIDATOR, START
+from app.pipeline.status import StatusPublisher
+from tests.pipeline_helpers import I2_VALIDATOR, I3_VALIDATOR, START
 
 redis = pytest.importorskip("redis")
 SERVER = shutil.which("redis-server")
@@ -52,3 +54,20 @@ def test_the_event_is_in_the_stream_as_the_backend_reads_it(redis_url):
     assert list(fields) == ["data"]
     assert json.loads(fields["data"]) == event
     I2_VALIDATOR.validate(json.loads(fields["data"]))
+
+
+# Tests: FR-02 rev 1
+def test_the_camera_status_is_in_its_stream_as_the_backend_reads_it(redis_url):
+    status = StatusPublisher.from_url(redis_url)
+    status.start()
+    status.report("izum-001", CameraStatus.OFFLINE)
+    status.report("izum-001", CameraStatus.ONLINE)
+    status.stop()
+
+    client = redis.Redis.from_url(redis_url, decode_responses=True)
+    entries = client.xrange("atlas:camera-status")
+    assert [list(fields) for _, fields in entries] == [["data"], ["data"]]
+    messages = [json.loads(fields["data"]) for _, fields in entries]
+    for message in messages:
+        I3_VALIDATOR.validate(message)
+    assert [m["status"] for m in messages] == ["offline", "online"]
