@@ -28,6 +28,7 @@ from . import config as cfg
 from .crops import VEHICLE_CLASSES, square_crop
 from .lights import lit_fractions
 from .livery import YELLOW_GATE, not_turkish
+from .lowres import degrade
 from .events import Event, events_from_labels, labelled_times, score_video, shot_cuts, split_at_cuts
 from .ensemble import load_classifier
 from .evaluate import class_index
@@ -48,6 +49,14 @@ class TrackVotes:
     def is_ambulance(self, track_id: int, min_frames: int, threshold: float) -> bool:
         n = self.count.get(track_id, 0)
         return n >= min_frames and self.total[track_id] / n >= threshold
+
+
+def prepare_frame(image: np.ndarray, degrade_width: int | None) -> np.ndarray:
+    """The frame as the models see it: unchanged, or shrunk to `degrade_width` pixels wide
+    and enlarged back, to simulate a low-resolution camera such as the İZUM 240x180 stream.
+
+    Added in S4PT-67 (small ambulances on the İZUM stream)."""
+    return image if degrade_width is None else degrade(image, degrade_width)
 
 
 def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> tuple[list[float], list[dict]]:
@@ -82,6 +91,7 @@ def run_video(video: Path, detector, classifier, amb: int, one_stage, args) -> t
             ok, image = capture.retrieve()
             if not ok:
                 break
+            image = prepare_frame(image, getattr(args, "degrade_width", None))
             r = detector.track(image, persist=True, tracker=str(args.tracker), conf=args.det_conf,
                                imgsz=args.imgsz, classes=VEHICLE_CLASSES, agnostic_nms=True, half=args.half,
                                verbose=False)[0]
@@ -342,6 +352,8 @@ def main() -> None:
     parser.add_argument("--candidate-hold", type=float, default=3.0, help="seconds the faster rate is kept")
     parser.add_argument("--candidate-lit", type=float, default=None,
                         help="also read fast while a box has at least this lit red or blue share (beacon candidate)")
+    parser.add_argument("--degrade-width", type=int, default=None,
+                        help="shrink every frame to this width and enlarge it back, e.g. 240 for the İZUM stream")
     parser.add_argument("--min-frames", type=int, nargs="+", default=[3, 5])
     parser.add_argument("--threshold", type=float, nargs="+", default=[0.5, 0.6, 0.7, 0.8])
     parser.add_argument("--merge", type=float, default=3.0)

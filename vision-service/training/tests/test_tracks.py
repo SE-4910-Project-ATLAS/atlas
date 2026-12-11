@@ -130,3 +130,59 @@ def test_a_moving_track_crossing_a_static_place_is_released():
     boxes = [{5: [100.0 + 3 * i, 100.0, 50.0]} for i in range(20)]
     alarm = alarm_once_per_place(times, frames, boxes, 5, 0.5, static_seconds=60, places=places, t_offset=600)
     assert not alarm[5] and alarm[19]
+
+
+# S4PT-67: simulating the İZUM 240 px stream with --degrade-width.
+def test_prepare_frame_keeps_size_and_blurs_detail():
+    import numpy as np
+
+    from atlas_training.tracks import prepare_frame
+
+    image = np.zeros((720, 1280, 3), np.uint8)
+    image[:, ::2] = 255  # 1 px stripes
+    out = prepare_frame(image, 240)
+    assert out.shape == image.shape
+    assert out.std() < image.std() / 4  # the stripes are lost at 240 px
+
+
+def test_prepare_frame_without_width_returns_the_frame():
+    import numpy as np
+
+    from atlas_training.tracks import prepare_frame
+
+    image = np.zeros((10, 10, 3), np.uint8)
+    assert prepare_frame(image, None) is image
+
+
+def test_run_video_with_no_vehicle_boxes_after_degrading(tmp_path):
+    """A shrunk frame in which the detector finds no vehicle gives empty frames, not an error."""
+    from types import SimpleNamespace
+
+    import cv2
+    import numpy as np
+
+    from atlas_training.tracks import run_video
+
+    video = tmp_path / "v.avi"
+    writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"MJPG"), 10.0, (320, 240))
+    stripes = np.zeros((240, 320, 3), np.uint8)
+    stripes[:, ::8] = stripes[:, 1::8] = stripes[:, 2::8] = stripes[:, 3::8] = 255  # 4 px stripes
+    for _ in range(6):
+        writer.write(stripes)
+    writer.release()
+
+    seen = []
+
+    class NoBoxes:
+        def track(self, image, **kwargs):
+            seen.append((image.shape, float(image.std())))
+            return [SimpleNamespace(boxes=None)]
+
+    args = SimpleNamespace(hw_decode=False, target_fps=None, stride=2, candidate_fps=None, tracker="t.yaml",
+                           det_conf=0.1, imgsz=960, half=False, pad=0.2, size=224, tta=False, livery_gate=None,
+                           candidate_lit=None, degrade_width=40)
+    times, frames, *_ = run_video(video, NoBoxes(), classifier=None, amb=0, one_stage=None, args=args)
+    assert frames == [{}, {}, {}]
+    assert times == [0.0, 0.2, 0.4]
+    assert [shape for shape, _ in seen] == [(240, 320, 3)] * 3  # degraded frames keep the video's size
+    assert all(std < 30 for _, std in seen)  # 4 px stripes are lost at 40 px (about 127 when sharp)
