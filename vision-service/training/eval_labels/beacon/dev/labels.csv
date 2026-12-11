@@ -1,0 +1,168 @@
+video,track,kind,beacon,note
+-lZjalQE3q4,12,ambulance,unclear,day; no light visible on roof
+-lZjalQE3q4,145,vehicle,off,car; blue sky reflection
+-lZjalQE3q4,151,vehicle,off,blue bus livery
+-lZjalQE3q4,177,vehicle,off,not a vehicle: blue road sign
+-lZjalQE3q4,191,ambulance,unclear,day; no light visible on roof
+-lZjalQE3q4,247,ambulance,unclear,day; no light visible on roof
+-lZjalQE3q4,258,ambulance,unclear,day; no light visible on roof
+-lZjalQE3q4,281,ambulance,unclear,day; no light visible on roof
+-lZjalQE3q4,38,vehicle,off,car
+-lZjalQE3q4,6,vehicle,off,dark car
+0ADU2PyHXNI,188,vehicle,off,not a vehicle: news caption with red text
+0ADU2PyHXNI,219,vehicle,off,not a vehicle: red shop sign
+0ADU2PyHXNI,223,skip,unclear,track jumps between tow truck and cars
+0ADU2PyHXNI,224,vehicle,off,car
+0ADU2PyHXNI,235,vehicle,off,car
+0ADU2PyHXNI,355,skip,unclear,track jumps from car to ambulance
+0ADU2PyHXNI,383,vehicle,off,car under red news logo
+0ADU2PyHXNI,497,ambulance,off,on a tow truck; roof not visible
+0ADU2PyHXNI,513,ambulance,unclear,stopped at a scene by day; no light visible
+6E7cR8hNwKY,151,vehicle,off,blue car
+6E7cR8hNwKY,160,vehicle,off,night; one blue-white flash of light (not a beacon)
+6E7cR8hNwKY,250,vehicle,off,overturned car under red editor circle
+6E7cR8hNwKY,563,vehicle,off,taxi; red editor circle passes
+6E7cR8hNwKY,566,vehicle,off,car; red editor circle passes
+6E7cR8hNwKY,599,vehicle,off,red car; red editor circle passes
+A_mp-v1pY-M,103,vehicle,off,car
+A_mp-v1pY-M,114,ambulance,unclear,day; blue lenses on roof visible but no clear flash
+A_mp-v1pY-M,45,ambulance,on,day; blue light lit in some frames (3.7-4.6 s)
+AdLSeZZsRRg,14,vehicle,off,red car; tail lights
+AdLSeZZsRRg,243,vehicle,off,small red car
+AdLSeZZsRRg,29,vehicle,off,red car
+AdLSeZZsRRg,450,ambulance,unclear,day; no clear light
+AdLSeZZsRRg,484,vehicle,off,red truck body
+AdLSeZZsRRg,84,vehicle,off,steady blue truck body
+CnPH_c3RuG0,151,ambulance,on,night; blue flashes on roof
+CnPH_c3RuG0,17,vehicle,off,car
+CnPH_c3RuG0,178,ambulance,on,night; roof part with blue flash
+CnPH_c3RuG0,181,skip,unclear,dark; unclear vehicle lit by nearby beacon
+CnPH_c3RuG0,209,skip,unclear,night; headlights only, vehicle type unclear
+CnPH_c3RuG0,210,skip,unclear,night; vehicle washed in red light, unclear which
+CnPH_c3RuG0,235,ambulance,on,night; blue flashes on roof
+CnPH_c3RuG0,241,vehicle,off,not a vehicle: people lit by beacon light
+CnPH_c3RuG0,252,skip,unclear,handheld night; scene washed in red light
+CnPH_c3RuG0,305,skip,unclear,handheld night; vehicle washed in blue light
+CnPH_c3RuG0,306,skip,unclear,handheld night; dark
+CnPH_c3RuG0,325,skip,unclear,handheld night; mixed
+CnPH_c3RuG0,339,skip,unclear,handheld night; dark
+CnPH_c3RuG0,357,ambulance,unclear,rear door open; roof not visible; scene lit blue
+CnPH_c3RuG0,382,ambulance,unclear,rear interior; roof not visible
+CnPH_c3RuG0,389,skip,unclear,handheld; mixed
+CnPH_c3RuG0,393,ambulance,on,night; blue beacons flashing
+CnPH_c3RuG0,394,ambulance,on,night; blue beacons flashing
+CnPH_c3RuG0,399,ambulance,on,night; side view; blue flashes
+CnPH_c3RuG0,412,ambulance,on,night; under yellow street light; blue beacons
+CnPH_c3RuG0,42,ambulance,on,night; rear view; red and blue beacons
+CnPH_c3RuG0,472,fire,on,night; side view; blue flashes
+CnPH_c3RuG0,487,vehicle,off,car; blue reflection in first frames
+CnPH_c3RuG0,521,ambulance,on,night; blue beacons
+CnPH_c3RuG0,94,ambulance,unclear,rear door interior; roof not visible
+D7UWvFLN5Ck,191,ambulance,unclear,overturned with doors open; roof not visible
+D7UWvFLN5Ck,2,skip,unclear,white vans side by side; unclear which
+D7UWvFLN5Ck,224,vehicle,off,not a vehicle: red billboard
+D7UWvFLN5Ck,3,ambulance,unclear,day; blue lenses but no clear flash
+D7UWvFLN5Ck,336,skip,unclear,track jumps from van to ambulance
+D7UWvFLN5Ck,350,vehicle,off,not a vehicle: red billboard
+D7UWvFLN5Ck,359,ambulance,on,day; blue flashes visible on roof
+D7UWvFLN5Ck,372,ambulance,on,day; blue light lit in some frames
+D7UWvFLN5Ck,390,ambulance,unclear,overturned; roof not visible
+D7UWvFLN5Ck,392,ambulance,on,overturned; blue lights flashing
+D7UWvFLN5Ck,415,ambulance,on,overturned; blue lights flashing
+D7UWvFLN5Ck,435,ambulance,on,day; blue bar flashing behind a person
+D7UWvFLN5Ck,522,skip,unclear,overturned vehicle and people; mixed
+D7UWvFLN5Ck,530,vehicle,off,not a vehicle: billboard with red
+D7UWvFLN5Ck,548,vehicle,off,not a vehicle: billboard with red
+D7UWvFLN5Ck,558,vehicle,off,not a vehicle: billboard with red
+D7UWvFLN5Ck,563,vehicle,off,not a vehicle: billboard with red
+D7UWvFLN5Ck,579,fire,unclear,side of fire engine; beacon not visible
+D7UWvFLN5Ck,647,ambulance,on,day; blue flashes on roof
+D7UWvFLN5Ck,69,ambulance,unclear,day; roof partly visible; no light seen
+D7UWvFLN5Ck,777,skip,unclear,mixed: red car, police car, person
+D7UWvFLN5Ck,783,vehicle,off,red car
+D7UWvFLN5Ck,79,skip,unclear,track jumps from car to ambulance
+D7UWvFLN5Ck,842,ambulance,on,day; blue bar flashing
+D7UWvFLN5Ck,843,ambulance,on,day; blue bar flashing
+D7UWvFLN5Ck,850,vehicle,off,lorry; ambulance beacon behind it in a few frames
+D7UWvFLN5Ck,941,ambulance,on,day; blue bar flashing
+D7UWvFLN5Ck,976,ambulance,on,day; blue bar flashing
+Dlm8H4-sbHE,1029,ambulance,on,night; cyan-blue beacon on roof
+Dlm8H4-sbHE,1045,vehicle,off,car with headlights
+Dlm8H4-sbHE,1170,ambulance,on,night; cyan-blue beacon in some frames
+Dlm8H4-sbHE,1295,skip,unclear,dark; mixed
+Dlm8H4-sbHE,1373,vehicle,off,car; tail and brake lights
+Dlm8H4-sbHE,1428,vehicle,off,car; brake lights; partly hidden
+Dlm8H4-sbHE,1459,vehicle,off,car; brake lights
+Dlm8H4-sbHE,1488,vehicle,off,brake lights
+Dlm8H4-sbHE,1491,vehicle,off,brake lights
+Dlm8H4-sbHE,345,vehicle,off,white minibus (tour company)
+Dlm8H4-sbHE,560,skip,unclear,dark; small; unclear
+Dlm8H4-sbHE,608,skip,unclear,dark; only street lights
+Dlm8H4-sbHE,616,ambulance,on,night; rear; cyan-blue beacon flashing
+Dlm8H4-sbHE,64,vehicle,off,white minibus (tour company)
+Dlm8H4-sbHE,723,vehicle,off,car
+Dlm8H4-sbHE,753,skip,unclear,dark; mixed
+Dlm8H4-sbHE,803,ambulance,on,night; rear; cyan-blue beacon
+Dlm8H4-sbHE,832,vehicle,off,car with headlights
+Dlm8H4-sbHE,855,ambulance,on,night; rear; cyan-blue beacon flashing
+Dlm8H4-sbHE,889,ambulance,on,night; rear; cyan-blue beacon
+Dlm8H4-sbHE,993,vehicle,off,car
+JP9NYWaNHm0,119,ambulance,unclear,day; from a following car; news text over it
+JP9NYWaNHm0,169,ambulance,unclear,day; rear; blue sky in roof region; no clear flash
+JP9NYWaNHm0,2,ambulance,unclear,day; rear; short
+JP9NYWaNHm0,298,ambulance,unclear,day; rear; blue sky in roof region
+JP9NYWaNHm0,300,vehicle,off,white van against blue sky
+JP9NYWaNHm0,413,ambulance,on,day; blue bar lit in some frames (39.8-40.0 s)
+JP9NYWaNHm0,470,vehicle,off,white van against blue sky
+JP9NYWaNHm0,493,vehicle,off,red car against blue sky
+JP9NYWaNHm0,528,vehicle,off,lorry rear
+JP9NYWaNHm0,539,ambulance,unclear,day; rear; blue sky in roof region
+JP9NYWaNHm0,595,ambulance,unclear,day; rear; blue sky in roof region
+JP9NYWaNHm0,601,vehicle,off,blue car
+JP9NYWaNHm0,61,ambulance,on,day; rear; blue bar lit in some frames (6.6-7.0 s)
+JP9NYWaNHm0,731,ambulance,unclear,day; rear; blue sky in roof region
+JP9NYWaNHm0,95,vehicle,off,red car against blue sky
+PGcW-J52CXo,12,ambulance,unclear,frozen news still frame
+PGcW-J52CXo,13,ambulance,unclear,frozen news still frame; blue light lit but not changing
+PGcW-J52CXo,15,ambulance,unclear,frozen news still frame
+PGcW-J52CXo,19,skip,unclear,track jumps from car to ambulance
+PGcW-J52CXo,27,ambulance,off,parked; close; no light lit
+PKCPkiweeFQ,1,vehicle,off,coach against blue sky
+PKCPkiweeFQ,122,vehicle,off,red car
+PKCPkiweeFQ,13,vehicle,off,pickup; building behind
+PKCPkiweeFQ,195,vehicle,off,red car
+PKCPkiweeFQ,5,vehicle,off,white van
+PKCPkiweeFQ,8,skip,unclear,mostly background
+py1kVehENDI,4,ambulance,unclear,night; crashed; lit steadily blue by nearby lights
+wj2_Txk3edM,13,vehicle,off,red car
+wj2_Txk3edM,2,vehicle,off,red car; brake lights come on
+wj2_Txk3edM,21,vehicle,off,car; red news logo passes
+wj2_Txk3edM,5,vehicle,off,car; red news logo passes
+QiYlYgw7P18,1418,vehicle,off,city bus with blue stripe
+QiYlYgw7P18,1601,vehicle,off,red car
+QiYlYgw7P18,1825,vehicle,off,red car
+QiYlYgw7P18,2398,ambulance,on,day; elevated camera; blue spot lit in some frames
+QiYlYgw7P18,2503,ambulance,on,day; elevated camera; blue spots lit in some frames
+QiYlYgw7P18,2680,ambulance,unclear,day; elevated camera; faint steady blue
+QiYlYgw7P18,2984,ambulance,unclear,day; elevated camera; blue lens dark or faint
+QiYlYgw7P18,313,vehicle,off,taxi; blue bus behind
+QiYlYgw7P18,3141,ambulance,unclear,day; elevated camera; blue lens faint
+QiYlYgw7P18,3207,vehicle,off,red car
+QiYlYgw7P18,3266,skip,unclear,track jumps from ambulance to car
+QiYlYgw7P18,3394,vehicle,off,red then yellow car
+QiYlYgw7P18,3405,ambulance,unclear,day; elevated; short; roof faint
+QiYlYgw7P18,3528,ambulance,unclear,day; elevated; short; roof faint
+QiYlYgw7P18,3580,ambulance,unclear,day; mostly hidden behind a tree
+QiYlYgw7P18,4182,ambulance,on,day; blue beacons lit in some frames
+QiYlYgw7P18,4276,skip,unclear,track jumps between vans and a bus
+QiYlYgw7P18,4289,ambulance,on,day; blue beacons lit in some frames
+QiYlYgw7P18,4307,skip,unclear,track jumps between cars and an ambulance
+QiYlYgw7P18,4504,ambulance,on,day; blue beacons lit in some frames
+iQySM_F2Jp0,1065,vehicle,off,pickup with red rear lights
+iQySM_F2Jp0,189,vehicle,off,lorry with red stripes; wiper passes
+iQySM_F2Jp0,2,vehicle,off,red car
+iQySM_F2Jp0,388,vehicle,off,minibus rear
+iQySM_F2Jp0,583,other_ev,unclear,orange road-works pickup; roof beacon not clearly lit
+iQySM_F2Jp0,649,vehicle,off,red and white cars
+iQySM_F2Jp0,650,vehicle,off,red car
+iQySM_F2Jp0,716,vehicle,off,lorry with steady blue box

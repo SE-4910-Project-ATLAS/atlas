@@ -22,7 +22,7 @@ is recognising the vehicle as an ambulance, not finding it, and not resolution (
 | Frontal view | Viewpoint information cut fine-grained error by 26% (BoxCars, CVPR 2016) | More frontal ambulance crops; rely on track-level decision | Planned |
 | Very small or low-resolution vehicles | ~93% vehicle classification on 100x100 px crops (Tas et al., Sensors 2022); no reliable results found below 32x32; training on high- and low-resolution images together beat super-resolution (59.3% vs 50.8%, arXiv 1605.06695) | Train the classifier also on downscaled crops; report recall by box width and a minimum size as a camera requirement | Planned |
 | Synthetic far ambulances | Copy-paste helps small objects (AP-small 0.167 -> 0.179, Kisantal 2019) if pastes do not overlap and originals are kept; no-blend pasting worst (Dwibedi 2017) | Low priority: our misses are not size misses | Deferred |
-| Beacon state (FR-07) | ABLDataset: 3,049 images, active blue light, RT-DETR variant P 0.89 / R 0.86; small light found 98% at 30 m by day, 63% at 40 m, 93% at 50 m by night. FlashLightNet: crop sequence (27 frames) + LSTM, F1 0.96 | Beacon decided on the ambulance track (2-3 lit frames in 1-2 s), not per frame; expect weak daytime range | Planned; ABLDataset licence to check |
+| Beacon state (FR-07) | ABLDataset: 3,049 images, active blue light, RT-DETR variant P 0.89 / R 0.86; small light found 98% at 30 m by day, 63% at 40 m, 93% at 50 m by night; no temporal rule, no licence. Fan et al. (arXiv 2212.13696): per-frame "bulb on" CNN on the vehicle crop, track vote over the last 25 outputs (>= 6 frames, > 30-50 % positive) | Per-frame lit beacon on the emergency-vehicle crop, decided by a vote on the track (S4PT-68) | S4PT-68; ABLDataset not used (no licence) |
 | False alarms per hour (NFR-05) | Rare events: even a small false-positive rate gives many false alerts; measure false alarms per hour (Bosch, IPVM) | Measure after tracking on >= 10 h of footage without ambulances (we have about 1 h) | Planned |
 | New cameras (pilot) | Fixed-camera adaptation with the detector's own labels plus tracking (CVPR 2023); plain self-training can collapse on noisy labels | Measure pilot cameras separately first; adapt only with track-confirmed labels | SE 4920 |
 | Night | Labelled night data is the main lever; classical enhancement distorts colours | More labelled night frames, no enhancement step | Ongoing |
@@ -1004,9 +1004,201 @@ Zhang et al., ByteTrack, ECCV 2022 · Jin et al., Unsupervised Hard Example Mini
 Videos, ECCV 2018 · Kisantal et al., arXiv 1902.07296 · Dwibedi et al., ICCV 2017 ·
 Akyon et al., SAHI, arXiv 2202.06934 · Keles et al., arXiv 2203.04799 ·
 Sochor et al., BoxCars, CVPR 2016 · Tas et al., Sensors 22(13) 4740, 2022 ·
-Peng et al., arXiv 1605.06695 · ABLDataset, arXiv 2603.05058 · FlashLightNet,
-Sensors 25(20) 6423, 2025 · Self-Supervised Scene Adaptation, CVPR 2023 ·
+Peng et al., arXiv 1605.06695 · ABLDataset, arXiv 2603.05058 · Fan et al.,
+arXiv 2212.13696 · SAE J845 (flash rate 1.0-4.0 Hz) · Self-Supervised Scene Adaptation, CVPR 2023 ·
 IEC 62676-4 pixel density (Axis white paper) · Resmi Gazete 08.01.2025 no. 32776 ·
 BEM, arXiv 2604.11714 · US12430919 · US12387480 · Senior, Tian, Lu, AVSS 2010 ·
 SciTePress 2019 paper 73768 · US11341753 · arXiv 2607.03131 · US8971581 ·
 Geçiş Üstünlüğüne Sahip Araçlar Hakkında Yönetmelik (2918 KTK art. 71).
+
+## Beacon state (FR-07, S4PT-68, 01.12.2026)
+
+Correction: FlashLightNet (Sensors 25(20) 6423, 2025), cited here earlier as a beacon
+method, classifies traffic signal heads (steady and flashing red / yellow) from 27 frames
+of 50 fps video; it is not about emergency vehicles and is no longer cited for FR-07.
+
+Sources read for the method:
+- Fan et al. (arXiv 2212.13696, Aurora): a per-frame CNN (ResNet-18, 224 px vehicle crop)
+  says "bulb on" or not; a track is active when, among its last 25 outputs (at least 6),
+  more than T are positive. T = 30-50 % raised precision by about 10 % at almost the same
+  recall; T = 70 % lost 20 % recall. Hard negatives: brake lights of queued vehicles,
+  flashing lights of construction vehicles, sun reflections. Even an active beacon shows
+  all bulbs off in 8.2 % of single frames. Only relative numbers are reported.
+- ABLDataset (arXiv 2603.05058): per-frame detection of lit blue lights, no temporal rule;
+  a small light is found in 63 % of daytime frames at 40 m and 23 % at 50 m (night 99 %,
+  93 %). No licence, dashcam-like views: not used.
+- No public dataset with beacon on/off labels from fixed traffic cameras was found, so
+  the labels are made here (S4PT-69).
+
+Why a vote of per-frame decisions and not a flash frequency: beacons flash at 1-4 Hz
+(SAE J845); measuring a frequency needs at least twice that frame rate, but the pilot
+cameras deliver 1-6 fps (İZUM) and 10-12 fps (İBB) (S4PT-50). A per-frame "lit beacon"
+decision with a vote over the track works at any rate; a low rate only makes the vote
+take longer. The colour rule of `lights.py` (change of lit red / blue share) is kept as
+the baseline.
+
+### Baseline: colour rule on the roof (development set, 01.12.2026)
+
+`atlas_training.beacon` mined the candidate tracks of the 9 development videos and the
+dev2 videos (12.5 frames/s, classifier v5g >= 0.3, plus the 5 most lit tracks per video
+as hard negatives) and every track with mean p >= 0.3 or a lit roof was labelled by eye
+from roof contact sheets (`eval_labels/beacon/dev/labels.csv`, 167 tracks): 34 with the
+beacon on (33 ambulances, 1 fire engine), 74 without (72 other vehicles or objects, 2
+ambulances), 59 unclear or skipped (32 of them ambulances whose beacon cannot be seen,
+mostly by day; 25 tracks that jump between vehicles).
+
+Best F1 of the lit red/blue share of the roof, as a vote or as a flicker (track level):
+
+| Rule | 12.5 fps | 5 fps | 2 fps |
+| --- | --- | --- | --- |
+| Vote of lit frames | P 0.35, R 0.97 | P 0.34, R 0.97 | P 0.37, R 0.68 |
+| Flicker (S4PT-52) | P 0.33, R 1.00 | P 0.32, R 1.00 | P 0.35, R 0.82 |
+
+No threshold separates the classes: red cars, red signs and logos, blue bus stripes,
+blue lorry boxes, blue sky and brake lights give the same lit share as a beacon. A colour
+rule is not enough for FR-07; the learned per-frame classifier (Fan et al.) is the next
+step. Two findings for the data (S4PT-69):
+- By day the beacon is often not visible at all in compressed video (32 ambulance tracks
+  unclear), so FR-07 recall by day is limited by the footage, not only by the method.
+- Ambulances with the beacon off are rare in the collected videos (2), so precision on
+  emergency vehicles cannot be measured yet; parked or returning ambulances are needed.
+
+### Per-frame beacon classifier beacon_v1 (01.12.2026)
+
+Training data: candidate and lit tracks mined from the training videos only (`clips/tr3`,
+`clips/tr4`; `eval_labels/beacon/train/labels.csv` (468 tracks then, 580 after the data engine below) labelled by eye: 75 beacon on
+(68 ambulances, 7 police cars), 145 off (46 ambulances parked or overturned, 99 other
+vehicles and objects: red cars and signs, blue vans and signs, brake lights, news
+graphics), 248 unclear or skipped). Roof strip of every frame, 224 px, weak label of the
+track (Fan et al.), at most 40 frames per track, validation split by video: 6,560 images.
+YOLO11s-cls, 30 epochs, no hue augmentation (colour is the signal): validation frame
+accuracy 0.79-0.86 (weak labels; some frames of a beacon-on track show all bulbs off).
+
+Track decision on the development labels (108 tracks, none used in training), best F1:
+
+| Rule | 12.5 fps | 5 fps | 2 fps |
+| --- | --- | --- | --- |
+| Colour rule (baseline) | P 0.35, R 0.97 | P 0.34, R 0.97 | P 0.37, R 0.68 |
+| beacon_v1, vote p >= 0.9 over >= 3 frames | P 0.90, R 0.82 (share > 0.5) | P 0.93, R 0.79 (share > 0.4) | P 0.85, R 0.68 |
+
+Threshold and share were chosen on these same tracks, so the numbers are optimistic; the
+held-out check needs beacon labels on test2/test3 (S4PT-69). Errors at 5 fps: 7 missed
+(small or far ambulances at night, 44-144 px wide; elevated Ankara camera with a faint
+beacon; a fire engine from the side), 2 false (a white tour minibus, a parked ambulance
+close to the camera). At 2 fps (slow İZUM cameras) recall falls to 0.68: fewer frames to
+vote on, as expected.
+
+### beacon_v1 on the held-out videos (test2 + test3, 01.12.2026)
+
+Tracks of the 49 held-out videos were mined like the development set and labelled blind
+(the sheets show no beacon score; `eval_labels/beacon/test/labels.csv`, 509 tracks: 41
+beacon on (35 ambulances, 5 police cars, 1 fire engine), 166 off (5 ambulances, 161 other
+vehicles and objects)). The rule chosen on the development set (p >= 0.9, >= 3 frames,
+share > 0.5 at 12.5 fps, > 0.4 at 5 and 2 fps) was applied once, unchanged
+(`runs/eval/beacon_test_v1.json`):
+
+| Rate | Precision (95 % interval) | Recall (95 % interval) |
+| --- | --- | --- |
+| 12.5 fps | 0.62 (0.47-0.75) | 0.63 (0.48-0.76) |
+| 5 fps | 0.63 (0.48-0.76) | 0.63 (0.48-0.76) |
+| 2 fps | 0.62 (0.45-0.76) | 0.51 (0.36-0.66) |
+
+Only on the tracks the ambulance classifier accepts (mean p >= 0.7, as in the service):
+32 tracks, 24 on: precision 0.82 (14/17), recall 0.58 (14/24) at 5 fps.
+
+The development result (P 0.93, R 0.79) does not carry over: FR-07 is far from the
+NFR-04 target (>= 90 % / 90 %). The threshold was chosen on only 108 development tracks,
+and the errors show what the training data lacks:
+- False beacons (15): white vans and white cars by day, a kiosk, a refuse lorry, a
+  billboard truck, a gendarmerie van, two parked ambulances. The training negatives had
+  few white vans; the positives are mostly white vehicles, so "white van roof" partly
+  became the signal.
+- Missed beacons (15): mostly night ambulances whose flash fills the whole frame or
+  lights the scene (bcwIRpTqzVQ, bUAINxbrXiI), small far ones (48-88 px) and two police
+  cars; at night the beacon is often not on the roof strip but everywhere.
+
+Also found: `CqI_wy2Eim0` and `6kNqpx6T61o` in test3 show the same footage (different
+files); the copy was skipped here, and the S4PT-52 clip-level numbers count it twice.
+
+Next: add white vans, white cars and night beacon scenes from the training videos
+(unlabelled pages of `labeling/beacon_train`) as hard negatives and positives, and look at
+a whole-crop input instead of the roof strip for night. test2/test3 have now been used for
+FR-07 once; a further version must be checked on new held-out videos (S4PT-69), not tuned
+on these.
+
+### beacon_v2: data engine and whole-crop input (01.12.2026)
+
+Data engine (Fan et al.): beacon_v1 scored every mined track of the training videos; the
+112 unlabelled tracks it called "on" (5 fps rule) were labelled by eye: mostly white vans,
+white cars, buses and lorries (false beacons), 14 far police cars and one fire engine at
+night (missed positives). Labels: 580 tracks (93 on, 191 off; one "on" track is marked skip, so 92 on are used). Two YOLO11s-cls models on
+the same tracks: `beacon_v2_roof` (roof strip, as v1) and `beacon_v2_crop` (the whole
+padded vehicle crop, so that a night beacon lighting the scene is seen).
+
+Selection without the test sets: development tracks (108) plus the labelled tracks of
+the training videos held out for validation (47; split by video, not trained on), best
+rule per model on the pooled 155 tracks (`runs/eval/beacon_select_v2.txt`):
+
+| Model | 12.5 fps | 5 fps | 2 fps |
+| --- | --- | --- | --- |
+| beacon_v1 (roof) | F1 0.84 | P 0.85, R 0.81, F1 0.83 | F1 0.68 |
+| beacon_v2_roof | F1 0.82 | P 0.78, R 0.90, F1 0.83 | F1 0.71 |
+| **beacon_v2_crop** | F1 0.85 | **P 0.86, R 0.84, F1 0.85** | F1 0.77 |
+
+Chosen: beacon_v2_crop with p >= 0.7, at least 3 frames, more than 20 % of the last 25
+frames (5 fps). The margin is small: the three models are within a few tracks of each
+other on 155 tracks, and the two selection sets disagree (v1 best on the development
+set, v2_crop best on the validation videos), so this choice is weakly supported. Known
+weakness of the whole crop: in a queue at night, the cars next to a flashing ambulance
+are lit by it (5 of v2_crop's 7 development false beacons, one Sakarya video); in the
+service the beacon stage runs only on tracks the ambulance classifier accepted, which
+removes most of these. The held-out sets test2/test3 were used once (beacon_v1) and are
+not used to choose between versions; v2 is measured on the new held-out videos of
+S4PT-69.
+
+### beacon_v2_crop on the new held-out videos (test4 + test5, 04.12.2026)
+
+Tracks of the held-out videos of S4PT-69 (test4 + test5, without the 31 videos excluded
+from them; `eval_labels/test4|test5/labels.json`, `_excluded`) were mined, labelled blind
+and committed before scoring (`eval_labels/beacon/test4`, `test5`). The rule chosen above
+(p >= 0.7, at least 3 frames, more than 20 % of the last 25 frames) was applied once,
+unchanged (`python -m atlas_training.beacon test beacon_test4 beacon_test5`,
+`runs/eval/beacon_test45_v2.json`). 369 tracks with a clear state, 117 beacon on (106
+ambulances, 4 police cars, 3 fire engines, 4 other emergency vehicles) and 252 off
+(look-alike vehicles; no emergency vehicle with the beacon clearly off).
+
+| Group | Rate | Tracks (on) | Precision (95 %) | Recall (95 %) |
+| --- | --- | --- | --- | --- |
+| Accepted by the ambulance classifier (mean p >= 0.7, as in the service) | 12.5 fps | 112 (96) | 0.91 (0.83-0.96) | 0.75 (0.65-0.83) |
+| | **5 fps** | | **0.91 (0.82-0.95)** | **0.72 (0.62-0.80)** |
+| | 2 fps | | 0.95 (0.87-0.98) | 0.64 (0.54-0.72) |
+| All tracks | 12.5 fps | 369 (117) | 0.73 (0.64-0.80) | 0.70 (0.61-0.78) |
+| | 5 fps | | 0.72 (0.63-0.80) | 0.68 (0.59-0.75) |
+| | 2 fps | | 0.73 (0.63-0.81) | 0.58 (0.49-0.67) |
+
+**FR-07 does not meet NFR-04** (>= 90 % / 90 %). In the service setting, precision is at
+the target as a point estimate but its lower bound is 0.82, and it rests on only 16
+accepted tracks that are off; recall is 0.72. beacon_v2 is clearly better than beacon_v1
+on test2 + test3 (accepted tracks: P 0.82, R 0.58; all tracks: P 0.63, R 0.63), but the
+two test sets differ, so the gain is not measured on the same videos.
+
+Errors on the accepted tracks at 5 fps:
+- Missed beacons (27): most are daytime ambulances whose roof light is visibly lit in only
+  a few frames of the track (lit at one or two moments, dim in between), so fewer than
+  20 % of the last 25 frames pass; others are night red/blue body flashes and five far
+  ambulances 27-41 px wide (one dusk video, PTILKsZUFjY). The vote rule trades these for
+  precision; a daytime "few lit frames" case is what training lacks.
+- False beacons (7): six in one night video (TNbqU-PmSJ8): cars next to the flashing
+  ambulance lit by it (3), a taxi, a white car and a white truck that the ambulance
+  classifier also accepted; one taxi in another video. This is the known whole-crop
+  weakness, here not removed by the ambulance stage because that stage itself accepted
+  the lit cars.
+
+**Process note.** The first run used a stale copy of the test4 labels on the labelling
+computer (before the leakage check), so the tracks of the four dropped test4 videos were
+counted (128 on). The labels were synchronised with Git and the same rule was run again,
+unchanged; only this second run is reported. The first output is kept as
+`runs/eval/beacon_test45_v2_stale_labels.json` (accepted, 5 fps: P 0.91, R 0.70).
+
+test4 + test5 have now been used once for FR-07. A beacon_v3 (daytime positives with few
+lit frames, night queues with lit neighbours as negatives) needs new held-out videos.

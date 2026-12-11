@@ -23,8 +23,9 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8001
 ```
 
-The detection libraries are added to `requirements.in` when the detection stage is
-implemented (the models were chosen in S4PT-52); `requirements.txt` is the lock file.
+`requirements.txt` is the lock file. PyTorch and Ultralytics are not in it: they are large
+and only needed to run the detection pipeline with the real models (`requirements-models.in`,
+see "Running the detection pipeline").
 
 
 ## Tests
@@ -35,6 +36,141 @@ python -m pytest tests -q
 ```
 
 The tests of `training/` have their own environment (see `training/README.md`).
+
+## Running the detection pipeline (S4PT-61)
+
+The pipeline reads the cameras of the camera file and, for every vehicle track, decides
+whether it is an ambulance with its beacons on (FR-06, FR-07, FR-08, UC-2.1, stages S1 to
+S5 of the Vision Pipeline Definition). One event per ambulance track goes to the Redis stream `atlas:events`
+(interface I2, `contracts/schemas/i2-event.schema.json`, schema version 2).
+
+**Chain** (the final system of S4PT-52, `training/RESULTS.md` section 5):
+
+1. COCO YOLO11s finds cars, buses and trucks (960 px) and ByteTrack tracks them.
+2. The crop classifier (YOLO11s-cls, 224 px) gives p(ambulance) for each vehicle in each
+   processed frame.
+3. A track is an ambulance when it has at least 5 frames and the mean of its
+   p(ambulance) is at least 0.7. A track that meets this where an earlier alarm was raised
+   in the last 30 minutes (same place, same size) is held back, so a parked ambulance
+   does not alarm again and again.
+4. Beacons (FR-07, FR-08, S4PT-68): the beacon classifier (YOLO11s-cls, padded 224 px
+   crop, trained on Turkish ambulances only) gives p(beacon on) for each vehicle with
+   p(ambulance) of at least 0.3. A frame counts as lit when p(beacon on) is at least 0.7.
+   `beacon_confidence` is the highest share of lit frames among the last 25 scored frames,
+   over the track so far; the beacons are active when, at some point with at least 3
+   scored frames, more than 20 % of them were lit (the rule measured in S4PT-68, decided
+   once per track). A confirmed ambulance whose beacons are not active waits
+   and sends nothing (FR-08); its event goes out when the beacons come on while it is in
+   view.
+5. The event is published once, when the track is confirmed and its beacons are active.
+   `event_id` is new, `track_id` is `<UTC start of the run>-<tracker id>`, `ts` is the
+   time the deciding frame was read, `confidence` is the mean score of the track,
+   `beacon_confidence` is the share above. `speed` and `direction` (FR-05) and
+   `snapshot_id` are `null` for now.
+6. Rate (NFR-02): a stream is processed at 5 frames per second, at 12.5 for 3 seconds
+   while a vehicle with p(ambulance) of at least 0.3 is in view. A stream that delivers
+   less than 5 frames per second (İZUM: about 5) is processed completely.
+
+The values are in `app/pipeline/settings.py`. The camera ids must be written as in the
+events (lower-case letters, digits and single hyphens, for example `izum-001`); the
+pipeline refuses other ids when it starts.
+
+### Model weights
+
+The weights are not in Git (licence: Ultralytics and the trained weights are AGPL-3.0,
+see `training/RESULTS.md` section 12). They are read from the folder in `ATLAS_MODELS_DIR`
+(default `models/` in the working directory; the recording tool keeps its detectors in
+the same folder under other names):
+
+| File | What | From |
+| --- | --- | --- |
+| `yolo11s.pt` | COCO vehicle detector | the Ultralytics release (`training/atlas_training/download.py` fetches it into `training/weights/`) |
+| `ambulance-classifier.pt` | crop classifier `crops_v5g` | `training/runs/cls/crops_v5g/weights/best.pt` of the S4PT-52 author, renamed |
+| `beacon-classifier.pt` | beacon on/off classifier `beacon_v2_crop` | `training/runs/cls/beacon_v2_crop/weights/best.pt` of the S4PT-68 author, renamed |
+
+Without `beacon-classifier.pt` the pipeline still runs, but it logs a warning that FR-08 is
+not applied: every confirmed ambulance is sent and `beacon_confidence` is `null`. This
+keeps demos and load tests without the beacon weights working; a real run must have them.
+
+### Run it on a recorded clip, without Docker
+
+Use the environment of `training/` (Python 3.14, PyTorch, Ultralytics; see its README). It
+has everything the command needs, so no further installation is necessary.
+
+```bash
+cd vision-service
+cp cameras.example.toml cameras.local.toml     # keep only the recorded-example entry, set its path
+training/.venv/Scripts/python -m app.pipeline --config cameras.local.toml \
+    --camera recorded-example --models-dir models --events-file events.jsonl
+```
+
+(Linux and macOS: `training/.venv/bin/python`.) A `file` camera is replayed at real-time
+speed and the run ends with the clip; the summary lists frames read and processed per
+second and events. `events.jsonl` has one I2 event per line. Add `--redis-url
+redis://localhost:6379/0` to publish to a running Redis (`docker compose up redis`; the
+development ports are on 127.0.0.1) and read it back:
+
+```bash
+docker compose exec redis redis-cli XRANGE atlas:events - +
+```
+
+`--device cuda:0` or `--device cpu` chooses the processor; without it PyTorch uses the GPU
+if there is one.
+
+### Run it in Docker
+
+The service starts the cameras only if `ATLAS_CAMERAS_FILE` names a camera file; without
+it, the container answers `/health` and nothing else. Put the weights and the camera
+file in folders outside Git and give their paths in `.env` (see `.env.example`):
+
+```
+ATLAS_MODELS_PATH=C:/atlas/models           # yolo11s.pt, ambulance-classifier.pt
+ATLAS_CONFIG_PATH=C:/atlas/vision-config    # cameras.local.toml
+ATLAS_CAMERAS_FILE=/config/cameras.local.toml
+```
+
+- **With an NVIDIA GPU** (NVIDIA driver and Container Toolkit on the host):
+  `docker compose -f compose.yaml -f compose.gpu.yaml up --build`. This installs PyTorch
+  and Ultralytics in the image (several GB, the first build is slow) and sets
+  `ATLAS_DEVICE=cuda:0`.
+- **Without a GPU:** set `VISION_INSTALL_MODELS=true` in `.env` and start with
+  `docker compose up --build`. The detector then runs on the CPU, which is slow and
+  fine for a short test, not for many streams. The PyTorch wheel installed is the same
+  as for the GPU (it is large); a CPU-only wheel can be used later if the image size matters.
+- **Without the real models** (development of everything else): leave `ATLAS_CAMERAS_FILE`
+  empty.
+
+`GET http://localhost:8001/pipeline` lists, for every camera, the frames read and
+processed, the processed frames per second, the events and the errors.
+
+If Redis does not answer, the events wait in memory (the newest 1000) and are sent in
+order when it is back; a frame that fails is counted as an error and the camera goes on.
+
+### Load test (NFR-02, SR-02)
+
+`app.pipeline.loadtest` runs many streams at once and reports the processed frames per
+second of every stream, and CPU, RAM and GPU use. Serve recorded clips with the
+`camera-replay` service (S4PT-64, `docker compose --profile replay up camera-replay`)
+and add them as `mjpeg` cameras; the replay loops, so the streams do not end. If the
+camera file has fewer entries than `--streams`, the first one is repeated.
+
+```bash
+python -m app.pipeline.loadtest --config cameras.local.toml --streams 16 \
+    --duration 600 --csv load.csv --device cuda:0
+```
+
+The result states whether every stream reached 5 frames per second (NFR-02), or the
+lowest rate measured, and the GPU, CPU and RAM use for the sizing point SR-02. Run it on
+the reference GPU (SR-01, 8 GB VRAM) and report the numbers in the Pull Request and on
+the Standards & Special Requirements page. CPU and RAM are those of the service process
+(`psutil`); the GPU is read with `nvidia-smi`.
+
+### Tests
+
+The tests of the pipeline use stand-ins for the models, so they run without PyTorch or
+weights. They check every published event against `contracts/schemas/i2-event.schema.json`
+(this is why `contracts/**` is in the path filter of the vision job in CI). A test with a
+real Redis runs if a `redis-server` program is installed and is skipped otherwise.
 
 ## Measuring the real frame rate of a camera (S4PT-50)
 
@@ -68,6 +204,12 @@ Every `[[camera]]` entry in the configuration file has an `id`, a `type` and a `
 The types are `mjpeg` (İZUM streams), `hls` (İBB streams) and `file`. For `file`, `url` is
 the path of a video file. The file is replayed at real-time speed like a live stream, and
 the reader stops when the file ends.
+
+### Replayed clips
+
+A recorded clip can be served as a live camera by the `camera-replay` service (S4PT-64):
+add it as a `type = "mjpeg"` camera (the entry is shown in `camera-replay/README.md`).
+The service has no special code for it.
 
 ### Frame timestamps
 

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!-- ATLAS S4PT-55: ambulance on Mustafa Kemal Sahil Bulvari (eastbound, Fahrettin Altay -> Konak) -->
+<routes>
+    <vType id="ambulance" vClass="emergency" guiShape="emergency" speedFactor="1.5">
+        <param key="has.bluelight.device" value="true"/>
+    </vType>
+
+    <route id="boulevard_east" edges="972346400#0 972346400#0-AddedOffRampEdge 1271161796 733634237#0 733634237#3 733634237#5 733634237#6-AddedOnRampEdge 733634237#6 566316427#0 1355155057#0 1353956803#0 721139475#0"/>
+
+    <flow id="boulevard_traffic" route="boulevard_east" begin="0" end="600" vehsPerHour="1200" departLane="random" departSpeed="max"/>
+
+    <vehicle id="ambulance_0" type="ambulance" route="boulevard_east" depart="300" departLane="best" departSpeed="max"/>
+</routes>

@@ -35,4 +35,33 @@ docker run --rm -v atlas-flutter-3.50.0:/sdk -v "$PWD:/w" -w /w ghcr.io/cirrusla
 ```
 
 The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`.
+
+## Driving Mode (S4PT-65)
+
+The app opens on the Driving Mode screen: one large button ("Sürüş Modunu Başlat" /
+"Sürüş Modunu Bitir"), the connection status and the time of the last position sent. No
+coordinates are shown.
+
+- On the first start the app registers itself with `POST /drivers` and keeps the driver
+  token in the phone's secure storage (`flutter_secure_storage`). No account, name or phone
+  number is needed.
+- While Driving Mode is on, the latest GPS position is sent every 5 s on the WebSocket
+  `/ws/driver` (I6, `contracts/schemas/i6-driver-location.schema.json`). If the socket
+  drops, the app reconnects after 1, 2, 4 … at most 30 s and sends the positions by
+  `POST /location` in the meantime. Ending Driving Mode sends `driving_mode_off`, which
+  deletes the position on the backend, and stops the GPS (FR-29).
+- On Android a foreground service with the notification "ATLAS Sürüş Modu açık" keeps the
+  positions coming while the screen is locked. iOS has the location texts and the
+  `location` background mode in `Info.plist`, but it has not been built or tried yet (no
+  Mac in the team, SR-11).
+- The code: `lib/driving/` (controller and screen), `lib/location/`, `lib/net/` (socket and
+  `POST /location`), `lib/driver/` (registration), `lib/config.dart`.
+
+The backend addresses are set at build time. The defaults reach `docker compose up` on the
+development machine from the Android emulator; debug builds allow plain `http`/`ws` for
+this. For the demo behind Caddy:
+
+```bash
+flutter run --dart-define=BACKEND_URL=https://<domain>/api --dart-define=DRIVER_SOCKET_URL=wss://<domain>/ws/driver
+```
 `pubspec.lock` is the lock file; always commit it together with `pubspec.yaml`.
