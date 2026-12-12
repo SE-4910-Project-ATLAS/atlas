@@ -20,9 +20,14 @@ def _load(name: str) -> dict:
     return json.loads((SCHEMA_DIR / name).read_text(encoding="utf-8"))
 
 
-_SCHEMAS = [_load("common.schema.json"), _load("i2-event.schema.json")]
+_SCHEMAS = [
+    _load("common.schema.json"),
+    _load("i2-event.schema.json"),
+    _load("i3-camera-status.schema.json"),
+]
 _REGISTRY = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in _SCHEMAS)
 I2_VALIDATOR = Draft202012Validator(_SCHEMAS[1], registry=_REGISTRY)
+I3_VALIDATOR = Draft202012Validator(_SCHEMAS[2], registry=_REGISTRY)
 
 
 def frame_at(seconds: float, camera_id: str = "izum-001") -> Frame:
