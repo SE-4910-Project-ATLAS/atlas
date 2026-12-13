@@ -9,7 +9,16 @@ import '../location/location_source.dart';
 import '../net/driver_socket.dart';
 import '../net/location_http.dart';
 
-enum DrivingState { off, connecting, connected, reconnecting, noPermission }
+enum DrivingState {
+  off,
+  connecting,
+  connected,
+  reconnecting,
+  noPermission,
+
+  /// Starting failed on the phone itself (e.g. the location service threw).
+  failed,
+}
 
 /// Driving Mode (S4PT-65; I6, FR-29, NFR-17, NFR-21).
 ///
@@ -49,7 +58,9 @@ class DrivingModeController extends ChangeNotifier {
   DateTime? get lastSent => _lastSent;
 
   bool get isOn =>
-      _state != DrivingState.off && _state != DrivingState.noPermission;
+      _state != DrivingState.off &&
+      _state != DrivingState.noPermission &&
+      _state != DrivingState.failed;
 
   StreamSubscription<Fix>? _fixes;
   Fix? _latest;
@@ -67,7 +78,15 @@ class DrivingModeController extends ChangeNotifier {
     if (isOn) return;
     final run = ++_run;
     _setState(DrivingState.connecting);
-    if (!await _location.ensurePermission()) {
+    final bool permitted;
+    try {
+      permitted = await _location.ensurePermission();
+    } catch (_) {
+      // Without this the screen would stay on "Bağlanıyor" with no reason given.
+      if (run == _run) _setState(DrivingState.failed);
+      return;
+    }
+    if (!permitted) {
       if (run == _run) _setState(DrivingState.noPermission);
       return;
     }

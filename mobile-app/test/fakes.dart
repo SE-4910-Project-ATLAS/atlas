@@ -11,11 +11,17 @@ class FakeLocationSource implements LocationSource {
   FakeLocationSource({this.permission = true});
 
   bool permission;
+
+  /// Thrown by [ensurePermission], as a broken location plugin would.
+  Object? error;
   final _fixes = StreamController<Fix>.broadcast();
   bool get listening => _fixes.hasListener;
 
   @override
-  Future<bool> ensurePermission() async => permission;
+  Future<bool> ensurePermission() async {
+    if (error case final e?) throw e;
+    return permission;
+  }
 
   @override
   Stream<Fix> fixes() => _fixes.stream;

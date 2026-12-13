@@ -55,6 +55,7 @@ class _DrivingModeScreenState extends State<DrivingModeScreen> {
     DrivingState.connected => 'Bağlı',
     DrivingState.reconnecting => 'Yeniden bağlanıyor',
     DrivingState.noPermission => 'Konum izni yok',
+    DrivingState.failed => 'Başlatılamadı',
   };
 
   @override
@@ -77,7 +78,8 @@ class _DrivingModeScreenState extends State<DrivingModeScreen> {
                   label: Text(statusText(_controller.state)),
                   backgroundColor: switch (_controller.state) {
                     DrivingState.connected => colors.primaryContainer,
-                    DrivingState.noPermission => colors.errorContainer,
+                    DrivingState.noPermission ||
+                    DrivingState.failed => colors.errorContainer,
                     _ => colors.surfaceContainerHighest,
                   },
                 ),

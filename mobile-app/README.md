@@ -42,14 +42,17 @@ The app opens on the Driving Mode screen: one large button ("Sürüş Modunu Ba�
 "Sürüş Modunu Bitir"), the connection status and the time of the last position sent. No
 coordinates are shown.
 
-- On the first start the app registers itself with `POST /drivers` and keeps the driver
-  token in the phone's secure storage (`flutter_secure_storage`). No account, name or phone
-  number is needed.
+- The first time Driving Mode is started, the app registers itself with `POST /drivers`
+  and keeps the driver token in the phone's secure storage (`flutter_secure_storage`). No
+  account, name or phone number is needed.
 - While Driving Mode is on, the latest GPS position is sent every 5 s on the WebSocket
   `/ws/driver` (I6, `contracts/schemas/i6-driver-location.schema.json`). If the socket
   drops, the app reconnects after 1, 2, 4 … at most 30 s and sends the positions by
   `POST /location` in the meantime. Ending Driving Mode sends `driving_mode_off`, which
   deletes the position on the backend, and stops the GPS (FR-29).
+- If starting fails on the phone itself (for example the location service throws), the
+  status shows "Başlatılamadı" and the start button comes back, instead of staying on
+  "Bağlanıyor".
 - On Android a foreground service with the notification "ATLAS Sürüş Modu açık" keeps the
   positions coming while the screen is locked. iOS has the location texts and the
   `location` background mode in `Info.plist`, but it has not been built or tried yet (no

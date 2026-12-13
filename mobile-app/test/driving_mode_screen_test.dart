@@ -104,4 +104,17 @@ void main() {
     expect(find.text('Konum izni yok'), findsOneWidget);
     expect(find.text('Sürüş Modunu Başlat'), findsOneWidget);
   });
+
+  testWidgets('when starting fails: Başlatılamadı and the start button', (
+    tester,
+  ) async {
+    location.error = StateError('no plugin');
+    await show(tester);
+
+    await tester.tap(find.text('Sürüş Modunu Başlat'));
+    await tester.pump();
+
+    expect(find.text('Başlatılamadı'), findsOneWidget);
+    expect(find.text('Sürüş Modunu Başlat'), findsOneWidget);
+  });
 }
