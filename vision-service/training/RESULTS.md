@@ -386,7 +386,9 @@ Held-out test2–test8, audited (139 ambulance videos, 51 without; Section 6.6):
   combination tried): Turkish night ambulance data is being recorded at two İBB
   hospital cameras (ibb-s713 for training, ibb-s552 kept for test9).
 - Small ambulances (< ~64 px wide) are rarely recognised (2 of 24 on the test frames);
-  the İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement).
+  the İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement). Training
+  with low-resolution copies, a larger crop or a larger classifier did not help on the
+  held-out sets (Section 9.1).
 - Night scenes with strong glare: the vehicle detector sometimes gives no box.
 - Test labels were checked only where a model alarmed (Section 6), so missed passages
   outside the labels stay unknown.
@@ -408,13 +410,81 @@ checked by eye, paired bootstrap). Details in RESEARCH.md.
 Lessons: one training run per data change is not enough (two runs of the same data
 differ by ±2 alarms), and a rule change is judged on passages, not on tracks.
 
+### 9.1 Small ambulances and time to alarm (S4PT-67, 12.12.2026; not adopted)
+The İZUM stream is about 240x180 at about 5 fps and its picture refreshes only about every
+30 s, so ambulances there are small and blurred. `--degrade-width 240` of
+`atlas_training.tracks` and `atlas_training.diagnose` shrinks every frame to 240 px wide
+and scales it back up, to simulate the resolution of this stream on the existing videos. Three changes were
+tried against v5g (the S4PT-52 classifier the task compares with), each with two training
+seeds, chosen on the development set (9 videos, 16 passages), the Sarıyer camera (0.88 h,
+no ambulance) and the hard-track benchmark only:
+
+- A: larger crop, v5g at 320 px instead of 224 px (inference only: the training crops
+  are stored at 224 px, so a 320 px retrain would learn from enlarged crops);
+- B: larger classifier, YOLO11m-cls on the v5g crops;
+- C: low-resolution training data, v5g crops plus 20 162 copies shrunk to 16–64 px and
+  scaled back (`atlas_training.lowres --min-px 16 --max-px 64`), YOLO11s-cls.
+
+v5g run again on this machine finds 13/16 development passages, not 14/16: one passage
+(42 s in CnPH_c3RuG0) is held back by the place memory at radius 0.5 by a small
+difference in position; the classifier scores are the same. All numbers below come from
+the same machine.
+
+| Development / Sarıyer | passages full | false spans full | passages 240 px | false spans 240 px | Sarıyer alarms full / 240 px |
+| --- | --- | --- | --- | --- | --- |
+| v5g | 13/16 | 13 | 10/16 | 15 | 0 / 1 |
+| A (v5g at 320 px) | 11/16 | 6 | 11/16 | 9 | – |
+| B seed 42 / 7 | 12/16 / 12/16 | 5 / 4 | 11/16 / 11/16 | 10 / 10 | – |
+| C seed 42 / 7 | 13/16 / 13/16 | 6 / 13 | 11/16 / 12/16 | 17 / 17 | 5 / 0, 1 / 2 |
+| C, both seeds averaged | 13/16 | 7 | 11/16 | 16 | 0 / 0 |
+
+On the development frames at 240 px, ambulances 64–100 px wide that get a vehicle box
+and p >= 0.5: v5g 11/21, C 13/21 and 17/21, B 4/21 and 6/21, A 5/21; 40–64 px wide:
+2–4 of 24 for every model. On the benchmark (full-resolution crops, so it does not test
+the low-resolution case) no candidate beat v5g (recall of ambulance tracks 0.79 for v5g,
+0.64–0.75 for the others, 28 ambulance and 123 other tracks; only B seed 7 is lower with
+an interval that excludes 0).
+
+A and B lose development passages at full resolution and were dropped. Each C seed alone
+raises Sarıyer false alarms at full resolution; their average does not, keeps 13/16 at
+full resolution and finds 11/16 instead of 10/16 at 240 px, so it was chosen and applied
+once to the held-out sets, with v5g run the same way.
+
+| Held-out (test2 + test3, audited labels) | v5g full | C avg full | v5g 240 px | C avg 240 px |
+| --- | --- | --- | --- | --- |
+| Ambulance videos found | 32/34 | 31/34 | 30/34 | 30/34 |
+| Passages found | 52/70 | 53/70 | 51/70 | 51/70 |
+| Alarms on an ambulance | 52/61 | 53/62 | 51/60 | 51/57 |
+| Ambulance-free videos with an alarm | 5/15 | 2/15 | 3/15 | 2/15 |
+| Time to alarm, median / p90 / max | 0.36 / 6.5 / 21.9 s | 0.88 / 8.9 / 21.9 s | 0.44 / 5.9 / 25.9 s | 0.32 / 6.6 / 44.6 s |
+| İzmir day (2.5 h), alarms after the eye check | 3, all real ambulances | 2: a city bus (false) and one unchecked; the 3 ambulances missed | – | – |
+
+**Decision: v5g stays.** On test2 and test3 the averaged C model trades one ambulance
+video for fewer alarms on ambulance-free videos, all within the intervals, and it does
+not find more passages at 240 px (51/70 for both), so the development gain did not
+hold. On the real İzmir camera it misses the three ambulances v5g found and raises a
+known false alarm. İzmir night was not run (stopped to finish the task). The averaged
+model would also run two classifiers per crop (about 7 ms more per frame on the RTX 4070
+of Section 10, estimated, not measured).
+
+Time to alarm (from the first labelled frame of a passage to the first alarm in it,
+`atlas_training.report`): with v5g on test2 + test3, median 0.36 s, 90 % of found
+passages within 6.5 s, longest 21.9 s; the per-video list is printed by the report.
+Slow passages are far or partly hidden ambulances that need several frames before the
+track's mean passes 0.7.
+
+Small ambulances remain the limit on the İZUM stream: at 240 px only about 1 in 8 ambulances
+40–64 px wide is recognised, and the 30 s picture refresh means a passing ambulance may be seen
+in only one or two frames, fewer than the 5 crops the rule needs. Real İZUM clips
+(izum-001/002, S4PT-51) were not available for this task; they are the next test.
+
 ## 10. Processing speed
 RTX 4070 Laptop, 1080p night traffic video, about 10 vehicles per frame: 23 ms per frame
 (reading 1.9, vehicle detector and tracker 12.9, crop 1.4, classifier 6.8), about 44
 frames/s for one stream (NFR-02: >= 5 per stream). The decision needs >= 5 frames read
 at 12.5/s, so a clearly visible ambulance is confirmed about 0.4–1 s after it appears;
-far or partly hidden ambulances take longer (time to alarm on the test videos not yet
-measured). Sending the notification is outside this task.
+far or partly hidden ambulances take longer (on test2 + test3 with v5g: median 0.36 s,
+p90 6.5 s, longest 21.9 s; Section 9.1). Sending the notification is outside this task.
 
 ## 11. Reproduce
 Commands, configuration files (dataset versions, seeds) and every tool are in README.md.
