@@ -9,7 +9,9 @@ RESEARCH.md); this tool never searches over rules, so the held-out numbers stay 
 Recall is the share of ambulance videos with at least one passage found; precision is the
 share of alarm spans that fall on a labelled passage (found passages / (found + false
 spans)); false alarms per hour come from the unlabelled camera recordings, with a 95 %
-Poisson upper bound. Intervals are 95 % Wilson intervals.
+Poisson upper bound. Intervals are 95 % Wilson intervals. The time to alarm is the time
+from the start of a labelled passage (the ambulance's first appearance) to the first alarm
+in it, per video and over all passages found (S4PT-67).
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+
+import numpy as np
 
 from .metrics import false_alarm_upper_bound, wilson_interval
 from .rules import score_rule
@@ -72,6 +76,31 @@ def reviewed_false_alarms(runs: dict, review: Path, tolerance: float = 2.0) -> d
     return out
 
 
+def time_to_alarm(delays_by_video: dict[str, list[float]], events_by_video: dict[str, int]) -> dict:
+    """Seconds from the first appearance of an ambulance to the alarm.
+
+    `delays_by_video` holds, per video, the delay of every passage found (score_video's
+    "delays_s"); `events_by_video` the number of labelled passages. Videos without an
+    ambulance are left out. A video with an ambulance but no alarm is None in "per_video"
+    and is not counted in the median, p90 and maximum, which are over the passages found;
+    "passages_found" / "passages" shows how many are missing."""
+    per_video, delays, passages = {}, [], 0
+    for name, n in events_by_video.items():
+        if not n:
+            continue
+        found = delays_by_video.get(name, [])
+        per_video[name] = found[0] if found else None
+        delays += found
+        passages += n
+
+    out = {"per_video": per_video, "passages_found": len(delays), "passages": passages,
+           "median_s": None, "p90_s": None, "max_s": None}
+    if delays:
+        out.update(median_s=round(float(np.median(delays)), 2), p90_s=round(float(np.percentile(delays, 90)), 2),
+                   max_s=round(float(max(delays)), 2))
+    return out
+
+
 def summarise(r: dict) -> dict:
     alarms_true, alarms_false = r["found"], r["false_spans"]
     out = {
@@ -85,6 +114,10 @@ def summarise(r: dict) -> dict:
         out["false_alarms"] = [r["fa_spans"], round(r["fa_hours"], 2), r["fa_spans"] / r["fa_hours"],
                                false_alarm_upper_bound(r["fa_spans"], r["fa_hours"])]
     out["per_run"] = r["per_run"]
+    labelled = {name: run for name, run in r["per_run"].items() if "events" in run}
+    if labelled:
+        out["time_to_alarm"] = time_to_alarm({n: run["delays_s"] for n, run in labelled.items()},
+                                             {n: run["events"] for n, run in labelled.items()})
     return out
 
 
@@ -112,6 +145,12 @@ def main() -> None:
             k, n, lo, hi = s["precision_alarms"]
             print(f"alarms on an ambulance {k}/{n} ({lo:.0%}-{hi:.0%}), "
                   f"ambulance-free videos with an alarm {s['negative_videos_with_alarm'][0]}/{s['negative_videos_with_alarm'][1]}")
+            t = s.get("time_to_alarm")
+            if t:
+                print(f"time to alarm over {t['passages_found']}/{t['passages']} passages found: median {t['median_s']} s, "
+                      f"p90 {t['p90_s']} s, max {t['max_s']} s")
+                for video, delay in sorted(t["per_video"].items()):
+                    print(f"  {video}: {'missed' if delay is None else f'{delay} s'}")
         else:
             a, h, rate, up = s["false_alarms"]
             print(f"alarm spans {a} in {h} h = {rate:.2f}/h (95 % upper bound {up:.2f}/h), before the eye check")

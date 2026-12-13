@@ -8,6 +8,10 @@ the COCO detector boxes it as a car/bus/truck (IoU >= --iou) at each --imgsz, an
 classifier's p(ambulance) on the detector's crop and on the labelled box's own crop. A
 low p on the labelled crop means the classifier is the problem; a missing detector box
 with a high p on the labelled crop means the detector is.
+
+With --degrade-width 240 every frame is first shrunk to 240 px wide and enlarged back, to
+see what is lost on a low-resolution camera such as the İZUM stream (S4PT-67). Box widths
+are still given in the original frame's pixels.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from . import config as cfg
 from .crops import VEHICLE_CLASSES, square_crop
 from .evaluate import class_index
 from .metrics import box_iou
+from .tracks import prepare_frame
 
 BUCKETS = ((0, 40), (40, 64), (64, 100), (100, 200), (200, 10**6))
 NIGHT_V = 70  # mean HSV value of the frame below which it counts as night
@@ -45,6 +50,8 @@ def main() -> None:
     parser.add_argument("--pad", type=float, default=0.2)
     parser.add_argument("--size", type=int, default=224)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--degrade-width", type=int, default=None,
+                        help="shrink every frame to this width and enlarge it back, e.g. 240 for the İZUM stream")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
@@ -67,7 +74,7 @@ def main() -> None:
         image_path = next((args.split / "images").glob(label.stem + ".*"), None)
         if image_path is None:
             continue
-        image = cv2.imread(str(image_path))
+        image = prepare_frame(cv2.imread(str(image_path)), args.degrade_width)
         h, w = image.shape[:2]
         gt = labelled_boxes(label, w, h)
         if not len(gt):
@@ -85,7 +92,7 @@ def main() -> None:
             it = iter(p_det)
             found[size] = [next(it) if j >= 0 else None for j in best]
         for k, b in enumerate(gt):
-            row = {"frame": label.stem, "clip": label.stem.rsplit("_f", 1)[0], "width": round(float(b[2] - b[0]), 1),
+            row = {"degrade_width": args.degrade_width, "frame": label.stem, "clip": label.stem.rsplit("_f", 1)[0], "width": round(float(b[2] - b[0]), 1),
                    "night": night, "p_gt": round(p_gt[k], 4)}
             for size in args.imgsz:
                 row[f"det_{size}"] = found[size][k] is not None
