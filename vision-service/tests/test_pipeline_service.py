@@ -6,7 +6,15 @@ from fastapi.testclient import TestClient
 import app.main as main
 from app.pipeline.service import start_pipeline
 from app.pipeline.sink import MemorySink
-from tests.pipeline_helpers import I2_VALIDATOR, ScriptedClassifier, ScriptedTracker, vehicle
+from app.pipeline.status import StatusPublisher
+from tests.pipeline_helpers import (
+    I2_VALIDATOR,
+    I3_VALIDATOR,
+    ScriptedClassifier,
+    ScriptedTracker,
+    vehicle,
+)
+from tests.test_pipeline_status import FakeRedis
 
 
 class FakeModels:
@@ -46,6 +54,20 @@ def test_the_cameras_of_the_file_run_and_publish(tmp_path):
     assert runner.wait(20)
     assert len(sink.events) == 1
     I2_VALIDATOR.validate(sink.events[0])
+
+
+# Tests: FR-02 rev 1
+def test_the_camera_status_is_published_while_the_cameras_run(tmp_path):
+    env = {"ATLAS_CAMERAS_FILE": str(write_cameras(tmp_path)), "ATLAS_MODELS_DIR": "m"}
+    client = FakeRedis()
+    status = StatusPublisher(client)
+    runner = start_pipeline(
+        env, make_models=lambda *args: FakeModels(), sink=MemorySink(), status=status
+    )
+    assert runner.wait(20)  # also stops the publisher after sending what waits
+    # A recorded file is online from its first frame; its end is not a failure (no offline).
+    assert client.statuses() == [("recorded-test", "online")]
+    I3_VALIDATOR.validate(client.messages()[0])
 
 
 def test_the_models_get_the_folder_and_the_device(tmp_path):

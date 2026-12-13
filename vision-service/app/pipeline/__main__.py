@@ -5,7 +5,8 @@
 
 A `file` camera is replayed at real-time speed and the run ends with the file; a stream
 runs until Ctrl+C or --max-seconds. Events go to the Redis stream atlas:events
-(--redis-url, or REDIS_URL) and/or to a JSON Lines file (--events-file).
+(--redis-url, or REDIS_URL) and/or to a JSON Lines file (--events-file). With Redis, the
+camera status changes go to atlas:camera-status (I3).
 """
 
 import argparse
@@ -21,6 +22,7 @@ from app.pipeline.events import run_id_now
 from app.pipeline.runner import PipelineRunner
 from app.pipeline.settings import PipelineSettings
 from app.pipeline.sink import EventSink, FanOutSink, JsonLinesSink, RedisStreamSink, RetryingSink
+from app.pipeline.status import StatusPublisher
 
 
 def build_sink(redis_url: str | None, events_file: Path | None) -> EventSink:
@@ -80,7 +82,11 @@ def main(argv: list[str] | None = None) -> int:
             beacon=beacon,
         )
 
-    runner = PipelineRunner(cameras, make_pipeline, build_sink(args.redis_url, args.events_file))
+    # The camera status (I3) goes to Redis only; a run with --events-file alone has none.
+    status = StatusPublisher.from_url(args.redis_url) if args.redis_url else None
+    runner = PipelineRunner(
+        cameras, make_pipeline, build_sink(args.redis_url, args.events_file), status=status
+    )
     runner.start()
     try:
         runner.wait(args.max_seconds)
