@@ -280,8 +280,9 @@ The licences were taken from the Model & Dataset Research page (12.11.2026).
 - Small ambulances (40-64 px wide) are still rarely recognised (6 of 24 development
   frames with v5g); a third of them are not boxed by the vehicle detector at all.
   Low-resolution training copies, a 320 px crop and YOLO11m-cls were tried in S4PT-67 and
-  not adopted (RESULTS.md 9.1). The İZUM stream (about 240x180, picture refreshed about
-  every 30 s) is in this range; `--degrade-width 240` simulates its resolution.
+  not adopted (RESULTS.md 9.1). The low-resolution İZUM stream (about 240x180) is in this
+  range; `--degrade-width 240` simulates its resolution. On the S4PT-51 recordings that
+  stream repeated the same picture 99–100 % of the time; use the high-resolution stream.
 - Clip-level tests are Turkish news, security-camera and phone videos, not the pilot
   cameras; the false-alarm recordings are one İzmir square camera and one Sariyer camera.
 

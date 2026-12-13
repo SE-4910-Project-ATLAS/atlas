@@ -386,9 +386,10 @@ Held-out test2–test8, audited (139 ambulance videos, 51 without; Section 6.6):
   combination tried): Turkish night ambulance data is being recorded at two İBB
   hospital cameras (ibb-s713 for training, ibb-s552 kept for test9).
 - Small ambulances (< ~64 px wide) are rarely recognised (2 of 24 on the test frames);
-  the İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement). Training
-  with low-resolution copies, a larger crop or a larger classifier did not help on the
-  held-out sets (Section 9.1).
+  the low-resolution İZUM stream (~5 fps, 240x180) is in this range (S4PT-50 measurement).
+  Training with low-resolution copies, a larger crop or a larger classifier did not help
+  on the held-out sets (Section 9.1). On the S4PT-51 recordings this low-resolution stream
+  repeated the same picture 99–100 % of the time; the high-resolution stream did not.
 - Night scenes with strong glare: the vehicle detector sometimes gives no box.
 - Test labels were checked only where a model alarmed (Section 6), so missed passages
   outside the labels stay unknown.
@@ -411,8 +412,9 @@ Lessons: one training run per data change is not enough (two runs of the same da
 differ by ±2 alarms), and a rule change is judged on passages, not on tracks.
 
 ### 9.1 Small ambulances and time to alarm (S4PT-67, 12.12.2026; not adopted)
-The İZUM stream is about 240x180 at about 5 fps and its picture refreshes only about every
-30 s, so ambulances there are small and blurred. `--degrade-width 240` of
+No change to the final system (v5u, Section 5); the experiments compare with v5g as the
+task asks. The low-resolution İZUM stream is about 240x180 at about 5 fps (S4PT-50), so
+ambulances there are small and blurred. `--degrade-width 240` of
 `atlas_training.tracks` and `atlas_training.diagnose` shrinks every frame to 240 px wide
 and scales it back up, to simulate the resolution of this stream on the existing videos. Three changes were
 tried against v5g (the S4PT-52 classifier the task compares with), each with two training
@@ -459,7 +461,7 @@ once to the held-out sets, with v5g run the same way.
 | Time to alarm, median / p90 / max | 0.36 / 6.5 / 21.9 s | 0.88 / 8.9 / 21.9 s | 0.44 / 5.9 / 25.9 s | 0.32 / 6.6 / 44.6 s |
 | İzmir day (2.5 h), alarms after the eye check | 3, all real ambulances | 2: a city bus (false) and one unchecked; the 3 ambulances missed | – | – |
 
-**Decision: v5g stays.** On test2 and test3 the averaged C model trades one ambulance
+**Decision: not adopted; no change to the final system (v5u).** Compared with v5g on test2 and test3, the averaged C model trades one ambulance
 video for fewer alarms on ambulance-free videos, all within the intervals, and it does
 not find more passages at 240 px (51/70 for both), so the development gain did not
 hold. On the real İzmir camera it misses the three ambulances v5g found and raises a
@@ -474,9 +476,26 @@ Slow passages are far or partly hidden ambulances that need several frames befor
 track's mean passes 0.7.
 
 Small ambulances remain the limit on the İZUM stream: at 240 px only about 1 in 8 ambulances
-40–64 px wide is recognised, and the 30 s picture refresh means a passing ambulance may be seen
-in only one or two frames, fewer than the 5 crops the rule needs. Real İZUM clips
-(izum-001/002, S4PT-51) were not available for this task; they are the next test.
+40–64 px wide is recognised.
+
+**İZUM picture freezes (measured for the review, 13.12.2026).** On the S4PT-51 recordings
+(izum-001 and izum-002, 29.11 night and 30.11 day; blurred clips, only change counts
+kept), one sample per second, a sample counts as unchanged when the 64x48 grey picture
+differs from the previous one by less than 1 grey level on average:
+
+| İZUM stream | Sampled | Unchanged samples | Longest unchanged | Frames received |
+| --- | --- | --- | --- | --- |
+| Low resolution (240x180 izum-001, 240x135 izum-002) | 137 min | 99–100 % | 300 s (a whole clip) | 3.5–7.1 /s |
+| High resolution (704x576 izum-001, 800x480 izum-002) | 121 min | 0–4 % | 5 s | 3.3–4.8 /s |
+
+Frames keep arriving at about 5 per second (as S4PT-50 measured), but on the low-resolution
+stream they repeat the same picture: it changed about 19 times per hour, so a passing
+ambulance is most likely not seen at all. The earlier note of "about 30 s" (S4PT-51) understated
+this. Two days of recordings are not enough to say how often the cameras send the
+low-resolution stream; for the İzmir pilot the high-resolution stream has to be used,
+and the stream size should be checked at run time. The detector has not been run on the
+izum-001/002 clips yet (they were used in S4PT-61); that is the
+follow-up test in Sprint 6.
 
 ## 10. Processing speed
 RTX 4070 Laptop, 1080p night traffic video, about 10 vehicles per frame: 23 ms per frame
