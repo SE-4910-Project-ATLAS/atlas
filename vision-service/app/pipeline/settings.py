@@ -26,6 +26,9 @@ class PipelineSettings:
     beacon_share: float = 0.2
     beacon_min_frames: int = 3
     beacon_last: int = 25
+    # Livery gate (S4PT-69): p(ambulance) is set to 0 for a daylight crop whose centre is
+    # more than this share strongly yellow (taxis); None turns the gate off.
+    livery_gate: float | None = 0.10
     # Vehicle detector and crop classifier (the chain of atlas_training.tracks).
     det_conf: float = 0.1
     det_imgsz: int = 960

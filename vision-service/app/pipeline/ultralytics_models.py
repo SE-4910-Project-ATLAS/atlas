@@ -7,7 +7,10 @@ service and its tests run without them.
 Weights folder (ATLAS_MODELS_DIR, default `models/` next to the working directory):
 
     yolo11s.pt              COCO vehicle detector (Ultralytics download, see README)
-    ambulance-classifier.pt the trained crop classifier (S4PT-52, crops_v5g, best.pt)
+    ambulance-classifier.pt the trained crop classifier (S4PT-69: v5u, best.pt of seed 0)
+    ambulance-classifier-2.pt, ambulance-classifier-3.pt
+                            optional, more seeds of the same classifier (v5u: seeds 1
+                            and 2); p(ambulance) is the mean of all of them
     beacon-classifier.pt    beacon on/off of the crop (S4PT-68, beacon_v2_crop, best.pt);
                             optional: without it FR-08 is not applied (see beacon())
 """
@@ -20,11 +23,13 @@ from typing import Any
 import numpy as np
 
 from app.pipeline.crops import square_crop
+from app.pipeline.livery import not_turkish
 from app.pipeline.models import Box, TrackedVehicle
 from app.pipeline.settings import PipelineSettings
 
 DETECTOR_FILE = "yolo11s.pt"
 CLASSIFIER_FILE = "ambulance-classifier.pt"
+CLASSIFIER_SEEDS_GLOB = "ambulance-classifier-*.pt"
 BEACON_FILE = "beacon-classifier.pt"
 TRACKER_FILE = Path(__file__).with_name("bytetrack.yaml")
 VEHICLE_CLASSES = [2, 5, 7]  # COCO car, bus, truck
@@ -68,12 +73,26 @@ class UltralyticsTracker:
 
 
 class UltralyticsClassifier:
-    """One classifier shared by all cameras; calls are taken one at a time."""
+    """The crop classifier, shared by all cameras; calls are taken one at a time.
 
-    def __init__(self, model: Any, settings: PipelineSettings, device: str | None) -> None:
-        self._model, self._settings, self._device = model, settings, device
-        self._ambulance = class_index(model.names, "ambulance")
+    With several models (seeds of the same classifier) p(ambulance) is the mean of their
+    probabilities, as the chosen system v5u is judged (S4PT-69, RESULTS.md 6.5). With
+    `settings.livery_gate` set, a daylight crop too yellow for a Turkish ambulance gets 0.
+    """
+
+    def __init__(
+        self, model: Any | Sequence[Any], settings: PipelineSettings, device: str | None
+    ) -> None:
+        models = list(model) if isinstance(model, list | tuple) else [model]
+        if not models:
+            raise ValueError("at least one classifier is needed")
+        self._models, self._settings, self._device = models, settings, device
+        self._ambulance = [class_index(m.names, "ambulance") for m in models]
         self._lock = threading.Lock()
+
+    @property
+    def members(self) -> int:
+        return len(self._models)
 
     def ambulance_scores(self, image: np.ndarray, boxes: Sequence[Box]) -> list[float]:
         if not boxes:
@@ -85,8 +104,16 @@ class UltralyticsClassifier:
             cv2.resize(square_crop(image, b, self._settings.crop_pad), (size, size)) for b in boxes
         ]
         with self._lock:
-            results = self._model.predict(crops, imgsz=size, device=self._device, verbose=False)
-        return [float(r.probs.data[self._ambulance].item()) for r in results]
+            totals = [0.0] * len(crops)
+            for model, index in zip(self._models, self._ambulance, strict=True):
+                results = model.predict(crops, imgsz=size, device=self._device, verbose=False)
+                for k, r in enumerate(results):
+                    totals[k] += float(r.probs.data[index].item())
+        scores = [t / len(self._models) for t in totals]
+        gate = self._settings.livery_gate
+        if gate is None:
+            return scores
+        return [0.0 if not_turkish(c, gate) else p for p, c in zip(scores, crops, strict=True)]
 
 
 class UltralyticsBeaconClassifier:
@@ -132,7 +159,10 @@ class UltralyticsModels:
 
         self._yolo, self._detector_path = YOLO, detector
         self._settings, self._device = settings, device
-        self._classifier = UltralyticsClassifier(YOLO(str(classifier)), settings, device)
+        seeds = sorted(models_dir.glob(CLASSIFIER_SEEDS_GLOB))
+        self._classifier = UltralyticsClassifier(
+            [YOLO(str(path)) for path in [classifier, *seeds]], settings, device
+        )
         beacon = models_dir / BEACON_FILE
         self._beacon = (
             UltralyticsBeaconClassifier(YOLO(str(beacon)), settings, device)

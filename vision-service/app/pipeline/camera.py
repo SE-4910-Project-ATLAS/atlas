@@ -51,6 +51,9 @@ class CameraPipeline:
         self._run_id = run_id
         self.frames_seen = 0
         self.frames_processed = 0
+        # Tracks confirmed by the last processed frame, before the beacon check (FR-08):
+        # lets an evaluation count the alarms with and without the beacon check in one run.
+        self.last_confirmations: list[Any] = []
 
     def process(self, frame: Frame) -> list[dict[str, Any]]:
         """The events confirmed by this frame (usually none)."""
@@ -63,6 +66,7 @@ class CameraPipeline:
         scores = self._classifier.ambulance_scores(frame.image, [v.box for v in vehicles])
         self._rate.note_scores(now, max(scores, default=0.0))
         confirmations = self._decider.update(now, vehicles, scores)
+        self.last_confirmations = list(confirmations)
         if self._beacon is None:
             return [self._event(frame, c.track_id, c.confidence, None) for c in confirmations]
 

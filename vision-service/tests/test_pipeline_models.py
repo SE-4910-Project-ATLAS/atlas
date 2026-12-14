@@ -166,3 +166,60 @@ def test_beacon_classifier_gives_p_on_per_box():
 
 def test_the_beacon_weights_are_optional():
     assert BEACON_FILE == "beacon-classifier.pt"
+
+
+class SeedClassifier:
+    names = {0: "ambulance", 1: "other"}
+
+    def __init__(self, p):
+        self.p, self.calls = p, 0
+
+    def predict(self, crops, **options):
+        self.calls += 1
+        p = self.p
+
+        class Result:
+            probs = type("P", (), {"data": [Tensor(p), Tensor(1 - p)]})()
+
+        return [Result() for _ in crops]
+
+
+def test_several_seeds_give_the_mean_of_their_probabilities():
+    seeds = [SeedClassifier(0.9), SeedClassifier(0.6), SeedClassifier(0.3)]
+    classifier = UltralyticsClassifier(seeds, PipelineSettings(), None)
+    scores = classifier.ambulance_scores(np.zeros((100, 200, 3), np.uint8), [(10, 20, 50, 60)])
+    assert scores == [pytest.approx(0.6)]
+    assert classifier.members == 3 and all(s.calls == 1 for s in seeds)
+
+
+def yellow_image():
+    image = np.full((100, 200, 3), (0, 200, 230), np.uint8)  # BGR: strong daylight yellow
+    return image
+
+
+def test_the_livery_gate_sets_a_yellow_daylight_crop_to_zero():
+    classifier = UltralyticsClassifier([SeedClassifier(0.95)], PipelineSettings(), None)
+    assert classifier.ambulance_scores(yellow_image(), [(10, 20, 50, 60)]) == [0.0]
+
+
+def test_the_livery_gate_keeps_white_and_dark_crops_and_can_be_turned_off():
+    from dataclasses import replace
+
+    white = np.full((100, 200, 3), 230, np.uint8)
+    classifier = UltralyticsClassifier([SeedClassifier(0.95)], PipelineSettings(), None)
+    assert classifier.ambulance_scores(white, [(10, 20, 50, 60)]) == [0.95]
+    # Night: yellow under sodium light with many dark pixels is not gated.
+    night = yellow_image()
+    night[:, :, :] = (0, 40, 46)
+    night[40:60, 20:40] = (0, 200, 230)
+    assert classifier.ambulance_scores(night, [(10, 20, 50, 60)]) == [0.95]
+    off = UltralyticsClassifier(
+        [SeedClassifier(0.95)], replace(PipelineSettings(), livery_gate=None), None
+    )
+    assert off.ambulance_scores(yellow_image(), [(10, 20, 50, 60)]) == [0.95]
+
+
+def test_the_gate_is_the_one_of_the_training_tools():
+    from app.pipeline import livery
+
+    assert livery.YELLOW_GATE == 0.10 and livery.DARK_LIMIT == 0.10
