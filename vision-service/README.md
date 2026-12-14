@@ -85,8 +85,15 @@ the same folder under other names):
 | File | What | From |
 | --- | --- | --- |
 | `yolo11s.pt` | COCO vehicle detector | the Ultralytics release (`training/atlas_training/download.py` fetches it into `training/weights/`) |
-| `ambulance-classifier.pt` | crop classifier `crops_v5g` | `training/runs/cls/crops_v5g/weights/best.pt` of the S4PT-52 author, renamed |
+| `ambulance-classifier.pt` | crop classifier `crops_v5u` (seed 0) | `training/runs/cls/crops_v5u/weights/best.pt` of the S4PT-69 author, renamed |
+| `ambulance-classifier-2.pt`, `ambulance-classifier-3.pt` | seeds 1 and 2 of `crops_v5u` | `training/runs/cls/crops_v5u_s1/` and `crops_v5u_s2/`, `weights/best.pt`, renamed |
 | `beacon-classifier.pt` | beacon on/off classifier `beacon_v2_crop` | `training/runs/cls/beacon_v2_crop/weights/best.pt` of the S4PT-68 author, renamed |
+
+p(ambulance) of a vehicle is the mean of all `ambulance-classifier*.pt` in the folder (the
+chosen system of S4PT-69 is the mean of the three v5u seeds; with only the first file the
+service runs one seed). Then the livery gate sets it to 0 for a daylight crop that is too
+yellow for a Turkish ambulance (taxis; `app/pipeline/livery.py`, `livery_gate` in
+`PipelineSettings`).
 
 Without `beacon-classifier.pt` the pipeline still runs, but it logs a warning that FR-08 is
 not applied: every confirmed ambulance is sent and `beacon_confidence` is `null`. This
@@ -116,6 +123,25 @@ docker compose exec redis redis-cli XRANGE atlas:events - +
 
 `--device cuda:0` or `--device cpu` chooses the processor; without it PyTorch uses the GPU
 if there is one.
+
+### Run it on many recorded clips, in recording time (S4PT-89)
+
+To count alarms per camera on blurred recordings, the clips do not have to be replayed in
+real time:
+
+```bash
+training/.venv/Scripts/python -m app.pipeline.recorded D:/atlas-recordings/ibb-s269_*.mp4 \
+    --models-dir models --device 0 --out D:/atlas-runs/ibb-s269
+```
+
+The clips of each camera (id = file name before the first `_`, or `--camera`) go through one
+pipeline in the order of their start, with the frame times of the recording (sidecar start
+plus position in the clip), so the place memory and the beacon vote carry over between
+clips as in the service. `--out` (outside Git) gets `alarms.jsonl` (one line per confirmed
+track: clip, second, mean p, beacon confidence, `event` if it is sent or `no_beacon` if
+FR-08 holds it back), `alarms/<n>.jpg` (the frame with the box, for the eye check) and
+`summary.json` (hours and alarms per camera). About 15 times faster than real time on an
+RTX 4070 Laptop GPU.
 
 ### Run it in Docker
 
