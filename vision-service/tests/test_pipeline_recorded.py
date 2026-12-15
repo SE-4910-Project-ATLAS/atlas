@@ -63,6 +63,18 @@ def test_an_ambulance_track_is_one_alarm_with_its_clip_second_and_image(tmp_path
     assert result.frames_seen == 40
 
 
+# Tests: FR-06 rev 1
+def test_a_skipped_frame_does_not_repeat_the_last_confirmation(tmp_path):
+    # At 30 fps the pipeline reads at most 12.5 frames a second; the frames it skips right
+    # after a confirmation must not count that confirmation again.
+    clip = write_clip(tmp_path, "ibb-s1_a", 4, fps=30, start=START)
+    tracker = RememberingTracker(ScriptedTracker(lambda n: [vehicle(7)]))
+    run = pipeline(tracker, ScriptedClassifier(lambda b: 0.9), ScriptedBeacon(lambda n, b: 0.1))
+    result = run_camera(collect([clip])["ibb-s1"], run, tracker, None, [0])
+    assert result.frames_processed < result.frames_seen
+    assert len(result.alarms) == 1
+
+
 # Tests: FR-08 rev 1
 def test_without_a_lit_beacon_the_alarm_is_counted_but_not_sent(tmp_path):
     clip = write_clip(tmp_path, "ibb-s1_a", 4, start=START)

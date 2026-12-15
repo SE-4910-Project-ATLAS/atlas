@@ -51,13 +51,15 @@ class CameraPipeline:
         self._run_id = run_id
         self.frames_seen = 0
         self.frames_processed = 0
-        # Tracks confirmed by the last processed frame, before the beacon check (FR-08):
-        # lets an evaluation count the alarms with and without the beacon check in one run.
+        # Tracks confirmed by the last frame (none when it was skipped), before the beacon
+        # check (FR-08): lets an evaluation count the alarms with and without the beacon
+        # check in one run.
         self.last_confirmations: list[Any] = []
 
     def process(self, frame: Frame) -> list[dict[str, Any]]:
         """The events confirmed by this frame (usually none)."""
         self.frames_seen += 1
+        self.last_confirmations = []
         now = frame.timestamp.timestamp()
         if not self._rate.due(now):
             return []
