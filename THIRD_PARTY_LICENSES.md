@@ -17,7 +17,7 @@ downloaded on the first run.
 | --- | --- | --- | --- |
 | [Ultralytics YOLO11](https://docs.ultralytics.com/) (library) | `vision-service/training/`, vision service | AGPL-3.0 (or the paid Ultralytics Enterprise licence) | – |
 | YOLO11s vehicle detector, pre-trained on COCO | vision service (S4PT-52, S4PT-61) | AGPL-3.0 (Ultralytics weights); COCO annotations CC BY 4.0, the COCO images keep the terms of their Flickr owners | No, downloaded from Ultralytics |
-| Ambulance crop classifier v5g (YOLO11s-cls, fine-tuned by us) | vision service (S4PT-52, S4PT-61) | AGPL-3.0 | No: partly trained on YouTube crops (see "Open question" below) |
+| Ambulance crop classifier v5u, three seeds (YOLO11s-cls, fine-tuned by us; replaces v5g in the service since S4PT-89) | vision service (S4PT-69, S4PT-89) | AGPL-3.0 | No: partly trained on YouTube crops (see "Open question" below) |
 | Beacon crop classifier `beacon_v2_crop` (YOLO11s-cls, fine-tuned by us) | vision service (S4PT-68) | AGPL-3.0 | No: trained on YouTube crops only |
 | [RF-DETR Nano](https://github.com/roboflow/rf-detr), COCO "person" (ONNX file from open-image-models) | recording tool, blurring (S4PT-51) | Apache-2.0 | No, downloaded from upstream |
 | YOLOv9 tiny 384 plate detector (ONNX file from [open-image-models](https://github.com/ankandrew/open-image-models)) | recording tool, blurring (S4PT-51) | No licence stated for the weights; treated as GPL-3.0 (upstream YOLOv9). GPL-3.0 can be combined with AGPL-3.0 (section 13 of both licences). | No, downloaded from upstream |
