@@ -7,7 +7,14 @@ import numpy as np
 import pytest
 
 from app.pipeline.camera import CameraPipeline
-from app.pipeline.recorded import RememberingTracker, collect, run_camera
+from app.pipeline.recorded import (
+    RememberingTracker,
+    collect,
+    livery_gate,
+    run_camera,
+    run_record,
+)
+from app.pipeline.settings import PipelineSettings
 from tests.pipeline_helpers import ScriptedBeacon, ScriptedClassifier, ScriptedTracker, vehicle
 
 cv2 = pytest.importorskip("cv2")
@@ -118,3 +125,20 @@ def test_a_clip_without_sidecar_starts_where_the_previous_one_ended(tmp_path):
     run = CameraPipeline("cam-1", tracker, ScriptedClassifier(lambda b: 0.9), run_id="recorded")
     result = run_camera(collect([a, b])["cam-1"], run, tracker, None, [0])
     assert result.seconds == pytest.approx(3.8, abs=0.01)
+
+
+def test_the_livery_gate_option_takes_a_share_or_off():
+    import argparse
+
+    assert livery_gate("0.2") == 0.2 and livery_gate("OFF") is None
+    for wrong in ["1.5", "yellow"]:
+        with pytest.raises(argparse.ArgumentTypeError):
+            livery_gate(wrong)
+
+
+def test_the_summary_records_the_weights_and_settings_of_the_run():
+    record = run_record({"ambulance-classifier.pt": "abc123def456"}, PipelineSettings())
+    assert record["models"] == {"ambulance-classifier.pt": "abc123def456"}
+    assert record["settings"]["livery_gate"] == 0.10
+    assert record["settings"]["threshold"] == 0.7
+    json.dumps(record)  # it goes into summary.json

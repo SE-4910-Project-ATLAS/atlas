@@ -89,9 +89,10 @@ the same folder under other names):
 | `ambulance-classifier-2.pt`, `ambulance-classifier-3.pt` | seeds 1 and 2 of `crops_v5u` | `training/runs/cls/crops_v5u_s1/` and `crops_v5u_s2/`, `weights/best.pt`, renamed |
 | `beacon-classifier.pt` | beacon on/off classifier `beacon_v2_crop` | `training/runs/cls/beacon_v2_crop/weights/best.pt` of the S4PT-68 author, renamed |
 
-p(ambulance) of a vehicle is the mean of all `ambulance-classifier*.pt` in the folder (the
-chosen system of S4PT-69 is the mean of the three v5u seeds; with only the first file the
-service runs one seed). Then the livery gate sets it to 0 for a daylight crop that is too
+p(ambulance) of a vehicle is the mean of `ambulance-classifier.pt` and every
+`ambulance-classifier-<n>.pt` in the folder (the chosen system of S4PT-69 is the mean of
+the three v5u seeds; with only the first file the service runs one seed). Other names, such
+as a backup `ambulance-classifier-old.pt`, are left out with a warning. Then the livery gate sets it to 0 for a daylight crop that is too
 yellow for a Turkish ambulance (taxis; `app/pipeline/livery.py`, `livery_gate` in
 `PipelineSettings`).
 
@@ -140,8 +141,11 @@ plus position in the clip), so the place memory and the beacon vote carry over b
 clips as in the service. `--out` (outside Git) gets `alarms.jsonl` (one line per confirmed
 track: clip, second, mean p, beacon confidence, `event` if it is sent or `no_beacon` if
 FR-08 holds it back), `alarms/<n>.jpg` (the frame with the box, for the eye check) and
-`summary.json` (hours and alarms per camera). About 15 times faster than real time on an
-RTX 4070 Laptop GPU.
+`summary.json` (`run`: the weights with the first 12 digits of their SHA-256 and every
+pipeline setting; `cameras`: hours, frames and alarms per camera). `--livery-gate off` (or
+another share) runs the same clips without the gate, to report its effect. On an RTX 4070
+Laptop GPU about 3 times faster than real time on the 10 fps İBB clips and 5 times on 30
+fps clips.
 
 ### Run it in Docker
 

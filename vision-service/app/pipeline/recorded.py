@@ -22,7 +22,12 @@ Written to --out (outside Git; recordings and images are never committed):
   (`event`: it would be sent; `no_beacon`: confirmed, but its beacons were never on, so the
   service sends nothing, FR-08).
 - `alarms/<n>.jpg`: the frame of each alarm with the box drawn, for the eye check.
-- `summary.json`: hours, frames, alarms with and without the beacon check, per camera.
+- `summary.json`: `run`, the weights (file name and SHA-256 prefix) and every pipeline
+  setting the numbers were made with; `cameras`, the hours, frames and alarms with and
+  without the beacon check of each camera.
+
+--livery-gate sets the livery gate share (default 0.10) or turns the gate off (`off`), to
+report the alarms with and without it on the same clips.
 """
 
 import argparse
@@ -30,7 +35,7 @@ import json
 import logging
 import sys
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -231,6 +236,24 @@ def _save_image(path: Path, image: Any, box: Box) -> None:
     cv2.imwrite(str(path), marked)
 
 
+def livery_gate(value: str) -> float | None:
+    """--livery-gate: a share between 0 and 1, or `off`."""
+    if value.lower() == "off":
+        return None
+    try:
+        share = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number or 'off': {value}") from None
+    if not 0.0 <= share <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be between 0 and 1: {value}")
+    return share
+
+
+def run_record(files: dict[str, str], settings: PipelineSettings) -> dict[str, Any]:
+    """What a run was made with: the weights and all pipeline settings."""
+    return {"models": files, "settings": asdict(settings)}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("clips", nargs="+", type=Path)
@@ -238,12 +261,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device", default=None)
     parser.add_argument("--camera", help="camera id for all clips (default: from the file name)")
     parser.add_argument("--out", type=Path, required=True, help="output folder, outside Git")
+    parser.add_argument(
+        "--livery-gate",
+        type=livery_gate,
+        default=PipelineSettings().livery_gate,
+        help="yellow share of the livery gate, or 'off' (default %(default)s)",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     from app.pipeline.ultralytics_models import UltralyticsModels
 
-    settings = PipelineSettings()
+    settings = replace(PipelineSettings(), livery_gate=args.livery_gate)
     models = UltralyticsModels(args.models_dir, settings, args.device)
     beacon = beacon_of(models)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -265,7 +294,8 @@ def main(argv: list[str] | None = None) -> int:
                 lines.write(json.dumps(alarm) + "\n")
             summaries.append(result.summary())
             logger.info("%s", json.dumps(summaries[-1]))
-    (args.out / "summary.json").write_text(json.dumps(summaries, indent=2), encoding="utf-8")
+    summary = {"run": run_record(models.files, settings), "cameras": summaries}
+    (args.out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return 0
 
 

@@ -10,11 +10,16 @@ Weights folder (ATLAS_MODELS_DIR, default `models/` next to the working director
     ambulance-classifier.pt the trained crop classifier (S4PT-69: v5u, best.pt of seed 0)
     ambulance-classifier-2.pt, ambulance-classifier-3.pt
                             optional, more seeds of the same classifier (v5u: seeds 1
-                            and 2); p(ambulance) is the mean of all of them
+                            and 2); p(ambulance) is the mean of all of them. Only
+                            files named with a number join the mean: a backup such as
+                            ambulance-classifier-old.pt is left out, with a warning
     beacon-classifier.pt    beacon on/off of the crop (S4PT-68, beacon_v2_crop, best.pt);
                             optional: without it FR-08 is not applied (see beacon())
 """
 
+import hashlib
+import logging
+import re
 import threading
 from collections.abc import Sequence
 from pathlib import Path
@@ -30,9 +35,35 @@ from app.pipeline.settings import PipelineSettings
 DETECTOR_FILE = "yolo11s.pt"
 CLASSIFIER_FILE = "ambulance-classifier.pt"
 CLASSIFIER_SEEDS_GLOB = "ambulance-classifier-*.pt"
+CLASSIFIER_SEED_NAME = re.compile(r"ambulance-classifier-(\d+)\.pt")
 BEACON_FILE = "beacon-classifier.pt"
 TRACKER_FILE = Path(__file__).with_name("bytetrack.yaml")
 VEHICLE_CLASSES = [2, 5, 7]  # COCO car, bus, truck
+
+logger = logging.getLogger(__name__)
+
+
+def seed_files(models_dir: Path) -> list[Path]:
+    """The extra seeds of the classifier, in the order of their number. Other files that
+    match the glob (a backup, a copy) are left out with a warning, so they never join the
+    mean without notice."""
+    seeds = []
+    for path in models_dir.glob(CLASSIFIER_SEEDS_GLOB):
+        match = CLASSIFIER_SEED_NAME.fullmatch(path.name)
+        if match:
+            seeds.append((int(match.group(1)), path))
+        else:
+            logger.warning("Ignored %s: seed files are named ambulance-classifier-<n>.pt", path)
+    return [path for _, path in sorted(seeds)]
+
+
+def file_digest(path: Path) -> str:
+    """First 12 hex digits of the SHA-256 of a weights file, to trace a result to it."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()[:12]
 
 
 def class_index(names: dict[int, str], wanted: str) -> int:
@@ -159,11 +190,14 @@ class UltralyticsModels:
 
         self._yolo, self._detector_path = YOLO, detector
         self._settings, self._device = settings, device
-        seeds = sorted(models_dir.glob(CLASSIFIER_SEEDS_GLOB))
+        seeds = seed_files(models_dir)
         self._classifier = UltralyticsClassifier(
             [YOLO(str(path)) for path in [classifier, *seeds]], settings, device
         )
         beacon = models_dir / BEACON_FILE
+        loaded = [detector, classifier, *seeds] + ([beacon] if beacon.is_file() else [])
+        # The weights this pipeline runs on (name: SHA-256 prefix), for reports.
+        self.files = {path.name: file_digest(path) for path in loaded}
         self._beacon = (
             UltralyticsBeaconClassifier(YOLO(str(beacon)), settings, device)
             if beacon.is_file()

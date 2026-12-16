@@ -223,3 +223,28 @@ def test_the_gate_is_the_one_of_the_training_tools():
     from app.pipeline import livery
 
     assert livery.YELLOW_GATE == 0.10 and livery.DARK_LIMIT == 0.10
+
+
+def test_only_numbered_seed_files_join_the_mean(tmp_path, caplog):
+    from app.pipeline.ultralytics_models import seed_files
+
+    for name in [
+        "ambulance-classifier-10.pt",
+        "ambulance-classifier-2.pt",
+        "ambulance-classifier-old.pt",
+    ]:
+        (tmp_path / name).write_bytes(b"w")
+    assert [p.name for p in seed_files(tmp_path)] == [
+        "ambulance-classifier-2.pt",
+        "ambulance-classifier-10.pt",
+    ]
+    assert "ambulance-classifier-old.pt" in caplog.text
+
+
+def test_a_weights_file_is_traced_by_its_digest(tmp_path):
+    from app.pipeline.ultralytics_models import file_digest
+
+    (tmp_path / "a.pt").write_bytes(b"one")
+    (tmp_path / "b.pt").write_bytes(b"two")
+    assert len(file_digest(tmp_path / "a.pt")) == 12
+    assert file_digest(tmp_path / "a.pt") != file_digest(tmp_path / "b.pt")
