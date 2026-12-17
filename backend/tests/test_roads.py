@@ -47,6 +47,12 @@ def test_one_way_streets_have_one_edge_in_their_direction() -> None:
     assert edges == {(10, 1, 2), (11, 2, 1), (12, 1, 2), (13, 1, 2), (14, 1, 2), (14, 2, 1)}
 
 
+def test_edges_keep_the_road_class_of_their_way() -> None:
+    data = {"elements": [node(1, 27.100, 38.4), node(2, 27.101, 38.4), way(10, [1, 2])]}
+
+    assert {e.highway for e in edges_from_overpass(data)} == {"residential"}
+
+
 def test_edge_geometry_follows_the_direction_and_length_is_in_metres() -> None:
     data = {"elements": [node(1, 27.100, 38.4), node(2, 27.110, 38.4), way(10, [1, 2])]}
 

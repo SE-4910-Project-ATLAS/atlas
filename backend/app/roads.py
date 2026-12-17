@@ -41,6 +41,7 @@ class Edge:
     target: int
     coords: tuple[tuple[float, float], ...]  # (lon, lat) from source to target
     length_m: float
+    highway: str = ""  # OSM road class, e.g. primary or residential
 
 
 def overpass_query(south: float, west: float, north: float, east: float) -> str:
@@ -89,7 +90,9 @@ def edges_from_overpass(data: dict) -> list[Edge]:
     edges: list[Edge] = []
     for way in ways:
         refs = [n for n in way["nodes"] if n in nodes]
-        forward, backward = _directions(way.get("tags", {}))
+        tags = way.get("tags", {})
+        forward, backward = _directions(tags)
+        highway = tags.get("highway", "")
         start = 0
         for i in range(1, len(refs)):
             # A way is cut where another way meets it (a junction) and at its end.
@@ -102,9 +105,9 @@ def edges_from_overpass(data: dict) -> list[Edge]:
             if length <= 0:
                 continue
             if forward:
-                edges.append(Edge(way["id"], part[0], part[-1], coords, length))
+                edges.append(Edge(way["id"], part[0], part[-1], coords, length, highway))
             if backward:
-                edges.append(Edge(way["id"], part[-1], part[0], coords[::-1], length))
+                edges.append(Edge(way["id"], part[-1], part[0], coords[::-1], length, highway))
     return edges
 
 
@@ -114,14 +117,15 @@ def store_edges(conn: psycopg.Connection, edges: list[Edge]) -> None:
         conn.execute("TRUNCATE road_edges RESTART IDENTITY")
         with conn.cursor() as cur:
             cur.executemany(
-                "INSERT INTO road_edges (osm_way_id, source, target, length_m, geom) "
-                "VALUES (%s, %s, %s, %s, ST_GeomFromText(%s, 4326))",
+                "INSERT INTO road_edges (osm_way_id, source, target, length_m, highway, geom) "
+                "VALUES (%s, %s, %s, %s, %s, ST_GeomFromText(%s, 4326))",
                 [
                     (
                         e.osm_way_id,
                         e.source,
                         e.target,
                         e.length_m,
+                        e.highway,
                         "LINESTRING(" + ",".join(f"{x} {y}" for x, y in e.coords) + ")",
                     )
                     for e in edges
