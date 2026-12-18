@@ -108,3 +108,22 @@ def test_storing_the_pilot_cameras_again_changes_nothing_else(db) -> None:
     # A camera that is not in the list is left as it is, including "not measured".
     row = db.execute("SELECT delivers_frames FROM cameras WHERE id = 'izum-001'").fetchone()
     assert row == (None,)
+
+
+# Tests: FR-15 rev 1
+def test_replace_removes_the_cameras_that_are_not_in_the_file(db) -> None:
+    db.execute(
+        "INSERT INTO cameras (id, name, geom, view_bearing) "
+        "VALUES ('izum-001', 'Göztepe', ST_SetSRID(ST_MakePoint(27.095, 38.399), 4326), 90)"
+    )
+
+    removed = store_cameras(db, read_cameras(PILOT_CAMERAS), replace=True)
+
+    assert removed == 1
+    ids = {row[0] for row in db.execute("SELECT id FROM cameras")}
+    assert ids == {c.id for c in read_cameras(PILOT_CAMERAS)}
+
+
+def test_replace_with_an_empty_list_is_refused(db) -> None:
+    with pytest.raises(ValueError, match="empty"):
+        store_cameras(db, [], replace=True)

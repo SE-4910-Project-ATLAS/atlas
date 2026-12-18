@@ -23,9 +23,11 @@ OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 
 # Pilot area (S4PT-79): the corridors I1 + I5 (DEÜ Hospital, Balçova → Mustafa Kemal Sahil
 # Blv → Konak → Tepecik EAH) and the backup I8 (Alsancak Gar → Gazi Blv → Konak) of the Pilot
-# Routes decision, one box around both, with about 1 km to spare; south,west,north,east.
+# Routes decision, one box around both; south,west,north,east. About 1 km to spare in the
+# north and east, 2 km or more in the west and south, where I1 starts at the DEÜ Hospital
+# (Balçova / İnciraltı), so that the first streets of the route are inside.
 # The first pilot area (S4PT-63) was Konak alone, "38.395,27.070,38.425,27.145".
-PILOT_BBOX = "38.385,27.035,38.450,27.170"
+PILOT_BBOX = "38.370,27.000,38.450,27.170"
 
 # Roads that cars drive on. Service roads, tracks and paths are left out.
 DRIVABLE = (

@@ -38,8 +38,9 @@ add a new file; never edit a migration that is already on `main`.
 **Road network (FR-15).** Import the roads of the pilot corridors from OpenStreetMap through
 the Overpass API. The pilot area (S4PT-79) is one box around the İzmir corridors I1 + I5
 (DEÜ Hospital, Balçova → Mustafa Kemal Sahil Blv → Konak → Tepecik EAH) and I8 (Alsancak Gar
-→ Gazi Blv → Konak) of the Pilot Routes decision: bounding box `38.385,27.035,38.450,27.170`
-(south,west,north,east). It replaces the first pilot area, Konak alone (S4PT-63). An
+→ Gazi Blv → Konak) of the Pilot Routes decision: bounding box `38.370,27.000,38.450,27.170`
+(south,west,north,east; at least 2 km of margin in the west and south, where I1 starts at the DEÜ
+Hospital). It replaces the first pilot area, Konak alone (S4PT-63). An
 import replaces the roads stored before:
 
 ```bash
@@ -60,7 +61,10 @@ left out and stored as NULL when the camera never delivered a picture). `deliver
 says whether the camera delivered frames in the stream measurements of S4PT-73: 10 of the 19
 did. A camera that did not stays in the table with `delivers_frames = false` and is not
 removed; NULL means not measured. The file has no stream addresses and can be committed.
-Cameras that are not in the file are left as they are. Check the list again before the pilot.
+Cameras that are not in the file are left as they are, so on a database that already holds
+the test cameras of S4PT-63 (`izum-001` to `izum-003`) they would show up next to the pilot
+cameras on the map: `python -m app.cameras --replace` removes every camera that is not in
+the file. Check the list again before the pilot.
 
 **Driver positions (FR-14).** `app.zone.save_position` keeps only the latest position of
 each driver in `driver_positions`; a new position overwrites the old one.

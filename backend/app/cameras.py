@@ -2,6 +2,7 @@
 
     python -m app.cameras                the cameras of the pilot corridors
     python -m app.cameras cameras.toml   another file
+    python -m app.cameras --replace      also remove the cameras that are not in the file
 
 The pilot cameras are in `app/data/pilot_cameras.toml`.
 
@@ -18,6 +19,8 @@ their position and the compass direction they look in. It holds no stream addres
     delivers_frames = true     # frames in the S4PT-73 measurements; left out when not measured
 
 A camera that delivered no frames stays in the table with `delivers_frames = false`.
+Cameras that are not in the file are left as they are, unless `--replace` is given (for
+example to remove the test cameras izum-001 to izum-003 of S4PT-63).
 """
 
 import argparse
@@ -68,8 +71,14 @@ def read_cameras(path: Path) -> list[Camera]:
     return cameras
 
 
-def store_cameras(conn: psycopg.Connection, cameras: list[Camera]) -> None:
-    """Insert or update the cameras; cameras not in the list are left as they are."""
+def store_cameras(conn: psycopg.Connection, cameras: list[Camera], replace: bool = False) -> int:
+    """Insert or update the cameras and return how many other cameras were removed.
+
+    Cameras that are not in the list are left as they are, unless `replace` is true: then
+    they are removed (their stored camera status stays; it is only shown for known cameras).
+    """
+    if replace and not cameras:
+        raise ValueError("--replace with an empty camera list would remove every camera")
     with conn.transaction(), conn.cursor() as cur:
         cur.executemany(
             """
@@ -80,6 +89,10 @@ def store_cameras(conn: psycopg.Connection, cameras: list[Camera]) -> None:
             """,
             [(c.id, c.name, c.lon, c.lat, c.view_bearing, c.delivers_frames) for c in cameras],
         )
+        if not replace:
+            return 0
+        cur.execute("DELETE FROM cameras WHERE id <> ALL(%s)", ([c.id for c in cameras],))
+        return cur.rowcount
 
 
 def main() -> None:
@@ -91,6 +104,11 @@ def main() -> None:
         default=PILOT_CAMERAS,
         help="camera file (default: the pilot corridors, app/data/pilot_cameras.toml)",
     )
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="also remove the cameras that are not in the file (the S4PT-63 test cameras)",
+    )
     args = parser.parse_args()
 
     from app.db import connect, migrate
@@ -98,9 +116,12 @@ def main() -> None:
     loaded = read_cameras(args.file)
     with connect() as connection:
         migrate(connection)
-        store_cameras(connection, loaded)
+        removed = store_cameras(connection, loaded, args.replace)
     without_frames = sum(1 for c in loaded if c.delivers_frames is False)
-    print(f"Stored {len(loaded)} cameras ({without_frames} marked as delivering no frames)")
+    message = f"Stored {len(loaded)} cameras ({without_frames} marked as delivering no frames)"
+    if args.replace:
+        message += f"; removed {removed} other cameras"
+    print(message)
 
 
 if __name__ == "__main__":
