@@ -35,13 +35,15 @@ add a new file; never edit a migration that is already on `main`.
 
 ## Road network, cameras and driver selection (S4PT-63)
 
-**Road network (FR-15).** Import the roads of the pilot area from OpenStreetMap through
-the Overpass API. The pilot area is Konak, İzmir, around the İZUM cameras: bounding box
-`38.395,27.070,38.425,27.145` (south,west,north,east; about 9,500 directed edges). An
+**Road network (FR-15).** Import the roads of the pilot corridors from OpenStreetMap through
+the Overpass API. The pilot area (S4PT-79) is one box around the İzmir corridors I1 + I5
+(DEÜ Hospital, Balçova → Mustafa Kemal Sahil Blv → Konak → Tepecik EAH) and I8 (Alsancak Gar
+→ Gazi Blv → Konak) of the Pilot Routes decision: bounding box `38.385,27.035,38.450,27.170`
+(south,west,north,east). It replaces the first pilot area, Konak alone (S4PT-63). An
 import replaces the roads stored before:
 
 ```bash
-python -m app.roads                                   # the pilot area
+python -m app.roads                                   # the pilot corridors
 python -m app.roads --bbox 38.40,27.10,38.42,27.13    # another area
 ```
 
@@ -49,9 +51,16 @@ The public Overpass server is often busy; the import then waits and tries again,
 `--overpass-url` selects another server. Every street is stored as directed edges, one
 per direction in which cars may drive (`oneway`, roundabouts and motorways respected).
 
-**Cameras.** `python -m app.cameras <file.toml>` stores the cameras with their position
-and the compass direction they look in, by the same `id` as the vision service camera
-list (format in `app/cameras.py`). This file has no stream addresses and can be committed.
+**Cameras.** `python -m app.cameras` stores the 19 cameras of the pilot corridors from
+`app/data/pilot_cameras.toml`; `python -m app.cameras <file.toml>` stores another file. A
+camera has the same `id` as in the vision service camera list (the source and the number of
+the İZUM list, for example `izum-k54`), its position and the compass direction it looks in
+(`view_bearing`, read once from one picture in S4PT-73, accurate to one of 8 compass points;
+left out and stored as NULL when the camera never delivered a picture). `delivers_frames`
+says whether the camera delivered frames in the stream measurements of S4PT-73: 10 of the 19
+did. A camera that did not stays in the table with `delivers_frames = false` and is not
+removed; NULL means not measured. The file has no stream addresses and can be committed.
+Cameras that are not in the file are left as they are. Check the list again before the pilot.
 
 **Driver positions (FR-14).** `app.zone.save_position` keeps only the latest position of
 each driver in `driver_positions`; a new position overwrites the old one.
@@ -123,7 +132,7 @@ code is in `app/dashboard_api.py`; passwords and tokens in `app/auth.py`.
 | Request | What it does |
 | --- | --- |
 | `POST /login` `{"username", "password"}` | `{"token", "expires_at"}`; 401 for a wrong username or password (the answer does not say which) |
-| `GET /cameras` with `Authorization: Bearer <token>` | Every camera with `lat`, `lon`, `view_bearing` and its latest `status` (`online`, `offline`, or `null` until the vision service reported it) and `status_ts` |
+| `GET /cameras` with `Authorization: Bearer <token>` | Every camera with `lat`, `lon`, `view_bearing` (`null` when not known) and its latest `status` (`online`, `offline`, or `null` until the vision service reported it) and `status_ts` |
 | WebSocket `/ws/operator` | The first message must be `{"schema_version": 1, "msg": "auth", "token": "<JWT>"}` within 5 s, otherwise the socket is closed with code `4001`. Then the backend sends the current status of every camera as `camera_status` messages, followed by every newer status the event consumer stores. When the token expires the socket is closed with `4001`. |
 
 - **Operator accounts (FR-34).** There is no sign-up page; the team creates the accounts:

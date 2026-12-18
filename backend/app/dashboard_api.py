@@ -57,7 +57,7 @@ class CameraOut(BaseModel):
     name: str
     lat: float
     lon: float
-    view_bearing: float
+    view_bearing: float | None  # null when the viewing direction is not known
     status: str | None  # online / offline; null until the vision service reported it
     status_ts: str | None
 

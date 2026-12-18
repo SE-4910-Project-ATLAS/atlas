@@ -186,6 +186,23 @@ def test_cameras_come_with_position_and_latest_status(api_db) -> None:
     ]
 
 
+# Tests: FR-35 rev 1
+def test_a_camera_with_an_unknown_viewing_direction_has_a_null_bearing(api_db) -> None:
+    """S4PT-79: cameras that never delivered a picture have no viewing direction."""
+    api_db.execute(
+        "INSERT INTO cameras (id, name, geom, delivers_frames) "
+        "VALUES ('izum-k16', 'Bahçelerarası Köprü', "
+        "ST_SetSRID(ST_MakePoint(27.0515, 38.3956), 4326), false)"
+    )
+
+    response = client.get("/cameras", headers={"Authorization": f"Bearer {token()}"})
+
+    assert response.status_code == 200
+    by_id = {camera["id"]: camera for camera in response.json()}
+    assert by_id["izum-k16"]["view_bearing"] is None
+    assert by_id["izum-001"]["view_bearing"] == 90.0
+
+
 # WebSocket
 
 
