@@ -30,7 +30,10 @@ function popupContent(camera) {
     : '';
   details.textContent = `${camera.id} · ${STATUS_LABELS[statusOf(camera)]}${since}`;
   const view = document.createElement('div');
-  view.textContent = `Looks toward ${Math.round(camera.view_bearing)}°`;
+  view.textContent =
+    camera.view_bearing == null
+      ? 'Viewing direction not known'
+      : `Looks toward ${Math.round(camera.view_bearing)}°`;
   root.append(title, details, view);
   return root;
 }

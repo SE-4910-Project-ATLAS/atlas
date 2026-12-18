@@ -1,0 +1,174 @@
+# Cameras of the pilot corridors I1 + I5 and I8 in İzmir (S4PT-79).
+#
+# Source: the Pilot Routes decision of 2026-12-06 (positions, camera ids) and the stream
+# measurements and viewing directions of S4PT-73 (12-13.12.2026). The ids are the source and
+# the number of the İZUM list, for example izum-k54. There are no stream addresses here: they
+# stay in the vision service's cameras.local.toml, so this file can be committed.
+#
+# view_bearing: degrees clockwise from north, read once from one picture of the camera, so
+#   accurate to about one of the 8 compass points (N 0, NE 45, E 90, SE 135, S 180, SW 225,
+#   W 270, NW 315). Left out where the camera never delivered a picture (unknown).
+# delivers_frames: did the camera deliver frames in at least one measurement of S4PT-73?
+#   false cameras stay in the table. Check the list again before the pilot.
+
+# I1, I5 and I8
+[[camera]]
+id = "izum-k54"
+name = "KONAK PİER"
+lat = 38.42231
+lon = 27.13118
+view_bearing = 45
+delivers_frames = true
+
+# I5; delivered frames on 12.12 but not on 13.12
+[[camera]]
+id = "izum-k52"
+name = "ÇANKAYA"
+lat = 38.42259
+lon = 27.13769
+view_bearing = 180
+delivers_frames = true
+
+# I5
+[[camera]]
+id = "izum-k62"
+name = "BASMANE KAVŞAĞI"
+lat = 38.42191
+lon = 27.14359
+delivers_frames = false
+
+# I5
+[[camera]]
+id = "izum-k68"
+name = "TEPECIK KAVSAGI"
+lat = 38.42222
+lon = 27.15298
+view_bearing = 90
+delivers_frames = true
+
+# I5
+[[camera]]
+id = "izum-k69"
+name = "ESREFPASA HAST. KAVSAGI"
+lat = 38.42319
+lon = 27.16143
+view_bearing = 270
+delivers_frames = true
+
+# I1
+[[camera]]
+id = "izum-k16"
+name = "BAHÇELERARASI KÖPRÜ"
+lat = 38.39561
+lon = 27.05148
+delivers_frames = false
+
+# I1
+[[camera]]
+id = "izum-k9"
+name = "BAHÇELERARASI"
+lat = 38.40244
+lon = 27.06892
+delivers_frames = false
+
+# I1; about 4 fps
+[[camera]]
+id = "izum-k97"
+name = "MARINA KAVSAGI"
+lat = 38.40362
+lon = 27.07075
+view_bearing = 225
+delivers_frames = true
+
+# I1
+[[camera]]
+id = "izum-k25"
+name = "MKSB"
+lat = 38.4017
+lon = 27.07459
+delivers_frames = false
+
+# I1
+[[camera]]
+id = "izum-k19"
+name = "GÜZELYALI"
+lat = 38.40035
+lon = 27.07811
+delivers_frames = false
+
+# I1
+[[camera]]
+id = "izum-k20"
+name = "GÖZTEPE"
+lat = 38.39953
+lon = 27.09036
+delivers_frames = false
+
+# I1
+[[camera]]
+id = "izum-k111"
+name = "KÜÇÜKYALI"
+lat = 38.40244
+lon = 27.09434
+delivers_frames = false
+
+# I1; delivered nothing on 12.12, worked on 13.12
+[[camera]]
+id = "izum-k113"
+name = "KARATAŞ"
+lat = 38.41054
+lon = 27.11915
+view_bearing = 45
+delivers_frames = true
+
+# I8
+[[camera]]
+id = "izum-k60"
+name = "ALSANCAK GAR"
+lat = 38.43965
+lon = 27.14722
+view_bearing = 135
+delivers_frames = true
+
+# I8
+[[camera]]
+id = "izum-k59"
+name = "TEKEL MEYDANI"
+lat = 38.43645
+lon = 27.14704
+view_bearing = 225
+delivers_frames = true
+
+# I8; its list entry has the same stream address as K58, probably a list error
+[[camera]]
+id = "izum-k57"
+name = "ŞAİR EŞREF BULVARI"
+lat = 38.4318
+lon = 27.14294
+delivers_frames = false
+
+# I8
+[[camera]]
+id = "izum-k56"
+name = "MONTRÖ MEYDANI"
+lat = 38.42796
+lon = 27.14126
+delivers_frames = false
+
+# I8
+[[camera]]
+id = "izum-k55"
+name = "CUMHURİYET MEYDANI"
+lat = 38.42917
+lon = 27.13457
+view_bearing = 90
+delivers_frames = true
+
+# I8
+[[camera]]
+id = "izum-k66"
+name = "GÜMRÜK BORSA"
+lat = 38.42455
+lon = 27.13416
+view_bearing = 0
+delivers_frames = true
