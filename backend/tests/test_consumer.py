@@ -128,6 +128,69 @@ def test_a_newer_camera_status_is_sent_to_the_dashboards(redis_url, streams, com
     assert received == [live.camera_status_message("izum-002", "offline", status["ts"])]
 
 
+def received_by_dashboard(redis_url: str, read) -> list:
+    """Run `read(consumer)` and return what an open /ws/operator connection would get."""
+    received = []
+
+    async def steps(consumer: Consumer) -> None:
+        subscription = live.hub.subscribe()
+        try:
+            await read(consumer)
+            await asyncio.sleep(0)  # let the hub's call_soon_threadsafe callbacks run
+            while not subscription.queue.empty():
+                received.append(subscription.queue.get_nowait())
+        finally:
+            live.hub.unsubscribe(subscription)
+
+    run(redis_url, steps)
+    return received
+
+
+# Tests: FR-36 rev 1, NFR-18 rev 1
+def test_a_new_event_is_sent_to_the_dashboards_as_one_alert_card(
+    redis_url, streams, committed_db
+) -> None:
+    """S4PT-77: one alert_card per new incident; a repeated event sends nothing more."""
+    message = event()
+    late = event(age_s=15)
+    add(streams, events.EVENTS_STREAM, message)
+    add(streams, events.EVENTS_STREAM, message | {"speed": 60.0})  # the same event again
+    add(streams, events.EVENTS_STREAM, late)
+
+    received = received_by_dashboard(redis_url, Consumer.read_new)
+
+    assert received == [
+        live.alert_card_message(message, late=False),
+        live.alert_card_message(late, late=True),
+    ]
+    assert received[0]["event_id"] == message["event_id"]
+    assert received[1]["late"] is True
+
+
+# Tests: FR-36 rev 1
+def test_a_stored_snapshot_is_sent_to_the_dashboards(redis_url, streams, committed_db) -> None:
+    """S4PT-77: snapshot_ready for a linked snapshot; nothing for an unknown event."""
+    message = event(snapshot_id=None)
+    stored = {
+        "schema_version": 1,
+        "msg": "snapshot_stored",
+        "event_id": message["event_id"],
+        "snapshot_id": str(uuid.uuid4()),
+        "ts": iso(datetime.now(UTC)),
+    }
+    unknown = stored | {"event_id": str(uuid.uuid4())}
+    add(streams, events.EVENTS_STREAM, message)
+    add(streams, events.EVENTS_STREAM, stored)
+    add(streams, events.EVENTS_STREAM, unknown)
+
+    received = received_by_dashboard(redis_url, Consumer.read_new)
+
+    assert received == [
+        live.alert_card_message(message, late=False),
+        live.snapshot_ready_message(stored),
+    ]
+
+
 def test_unacknowledged_event_is_processed_after_a_restart(
     redis_url, streams, committed_db
 ) -> None:

@@ -51,8 +51,17 @@ npm run dev        # http://localhost:5173
   The first WebSocket message is the token (`auth`); the connection reconnects on its own
   with a growing delay (1 s up to 15 s). A status only replaces one with an older `ts`, so
   the order in which REST and WebSocket answers arrive does not matter.
+- **Alert cards (FR-36, S4PT-77).** Each new incident arrives over `/ws/operator` as an
+  `alert_card` and is shown above the camera list, newest first: the vehicle (or the kind of
+  incident), the camera, the time, the lanes if known, and whether the snapshot is stored
+  yet. A new emergency-vehicle card plays a short sound (Web Audio, no sound file) and puts
+  a thick ring around its camera on the map for 10 minutes. Late cards (older than 10 s when
+  the backend received them, D1) are grey and say that no driver alert was sent. After the
+  login and after every reconnect the backend sends the cards of the last 24 hours again;
+  they are kept once per `event_id`, and a card older than 30 s plays no sound.
 - **Source code (AGPL-3.0).** The footer links to the repository, as the licence decision
   requires for users who reach ATLAS over a network.
 
-Not in this version: the summary tiles for active drivers and incidents today (FR-35) and the
-alert cards (FR-36) come with the alert work.
+Not in this version: the summary tiles for active drivers and incidents today (FR-35), the
+number of alerted drivers and the warning zone (FR-38, with S4PT-75), and the incident
+details with the snapshot (FR-37); the vision service does not store snapshots yet (FR-05).
