@@ -137,7 +137,7 @@ code is in `app/dashboard_api.py`; passwords and tokens in `app/auth.py`.
 | --- | --- |
 | `POST /login` `{"username", "password"}` | `{"token", "expires_at"}`; 401 for a wrong username or password (the answer does not say which) |
 | `GET /cameras` with `Authorization: Bearer <token>` | Every camera with `lat`, `lon`, `view_bearing` (`null` when not known) and its latest `status` (`online`, `offline`, or `null` until the vision service reported it) and `status_ts` |
-| WebSocket `/ws/operator` | The first message must be `{"schema_version": 1, "msg": "auth", "token": "<JWT>"}` within 5 s, otherwise the socket is closed with code `4001`. Then the backend sends the current status of every camera as `camera_status` messages, followed by every newer status the event consumer stores. When the token expires the socket is closed with `4001`. |
+| WebSocket `/ws/operator` | The first message must be `{"schema_version": 1, "msg": "auth", "token": "<JWT>"}` within 5 s, otherwise the socket is closed with code `4001`. Then the backend sends the current status of every camera as `camera_status` messages and the `alert_card` of the incidents of the last 24 hours (at most 50, oldest first), followed by every newer camera status, an `alert_card` for each new incident and a `snapshot_ready` when the snapshot of an incident is stored later (S4PT-77). A repeated event (same `event_id`) sends no second card. When the token expires the socket is closed with `4001`. |
 
 - **Operator accounts (FR-34).** There is no sign-up page; the team creates the accounts:
 
