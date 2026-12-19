@@ -75,9 +75,7 @@ def start_pipeline(
             beacon=beacon,
         )
 
-    runner = PipelineRunner(
-        cameras, make_pipeline, sink, status=status, density_sink=density_sink
-    )
+    runner = PipelineRunner(cameras, make_pipeline, sink, status=status, density_sink=density_sink)
     runner.start()
     logger.info("Pipeline started for %d camera(s)", len(cameras))
     return runner
