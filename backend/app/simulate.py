@@ -17,7 +17,15 @@ from datetime import UTC, datetime, timedelta
 
 import psycopg
 
-from app.zone import DEFAULT_LENGTH_M, MAX_AGE_S, RoadGraph, build_zone, select_drivers
+from app.zone import (
+    DEFAULT_LENGTH_M,
+    MAIN_ROADS_B_PLUS,
+    MAX_AGE_S,
+    SIDE_ROAD_M,
+    RoadGraph,
+    build_zone,
+    select_drivers,
+)
 
 PREFIX = "sim-"
 
@@ -81,6 +89,17 @@ def main() -> None:
     parser.add_argument("--lon", type=float, required=True)
     parser.add_argument("--heading", type=float, required=True, help="degrees from north")
     parser.add_argument("--zone", type=float, default=DEFAULT_LENGTH_M, help="zone length (m)")
+    parser.add_argument(
+        "--main-roads",
+        nargs="?",
+        const=",".join(MAIN_ROADS_B_PLUS),
+        default="",
+        help="zone option B+: OSM road classes followed after the first junction, comma "
+        "separated; alone: primary, secondary, tertiary and higher (default: option A)",
+    )
+    parser.add_argument(
+        "--side-road", type=float, default=SIDE_ROAD_M, help="B+: metres of side roads (m)"
+    )
     parser.add_argument("--drivers", type=int, default=2000)
     parser.add_argument("--radius", type=float, default=2000, help="metres around the event")
     parser.add_argument("--runs", type=int, default=20, help="selections to time")
@@ -98,10 +117,14 @@ def main() -> None:
             return
         place_drivers(conn, args.lon, args.lat, args.drivers, args.radius, args.seed)
         graph = RoadGraph.load(conn)
+        main_roads = tuple(c for c in args.main_roads.split(",") if c)
         times, selected, parts = [], [], []
         for _ in range(args.runs):
             started = time.perf_counter()
-            parts = build_zone(conn, graph, args.lon, args.lat, args.heading, args.zone)
+            parts = build_zone(
+                conn, graph, args.lon, args.lat, args.heading, args.zone,
+                main_roads, args.side_road,
+            )  # fmt: skip
             selected = select_drivers(conn, parts)
             times.append((time.perf_counter() - started) * 1000)
     if not parts:

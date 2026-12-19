@@ -6,10 +6,16 @@ at a junction is followed, a U-turn is not (also not across a divided road). A d
 when their latest position (not older than 30 s, D2) lies on the zone and their heading
 matches the direction of the edge they are on, so drivers behind the vehicle or in the
 opposite lane are not selected (FR-16).
+
+Option B+ of the Warning Zone Width decision (S4PT-87) is a setting, `main_roads`: after the
+first junction the zone only follows roads of these OSM classes and the road the vehicle is
+on, plus the last `side_m` metres of the side roads that lead into a junction of the zone.
+An empty `main_roads` is option A, the default until the A vs B+ measurements are in.
 """
 
 import heapq
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -21,6 +27,14 @@ MATCH_DISTANCE_M = 25.0  # how far from the road centre line a position may be (
 MAX_HEADING_DIFF = 60.0  # degrees between a heading and the road direction
 MAX_TURN_DEG = 135.0  # a sharper turn at a junction is a U-turn and is not part of the zone
 SHORT_EDGE_M = 50.0  # shorter edges (e.g. between two carriageways) keep the direction
+DEFAULT_MAIN_ROADS: tuple[str, ...] = ()  # option A: every road is followed
+# Option B+: primary, secondary, tertiary and higher, with their link roads.
+MAIN_ROADS_B_PLUS = tuple(
+    f"{c}{link}"
+    for c in ("motorway", "trunk", "primary", "secondary", "tertiary")
+    for link in ("", "_link")
+)
+SIDE_ROAD_M = 100.0  # B+: how much of a side road leading into the zone is in it
 
 # Direction of an edge at the fraction `f` of its length, in degrees clockwise from north.
 _BEARING_AT = """
@@ -56,6 +70,8 @@ class _Edge:
     end_bearing: float | None  # direction where it ends
     start: tuple[float, float]  # (lon, lat) where it starts
     end: tuple[float, float]  # (lon, lat) where it ends
+    osm_way_id: int = 0
+    highway: str = ""  # OSM road class
 
 
 def _turn(a: float | None, b: float | None) -> float:
@@ -80,8 +96,10 @@ class RoadGraph:
     def __init__(self, edges: list[_Edge]) -> None:
         self.edges = {e.id: e for e in edges}
         self.outgoing: dict[int, list[_Edge]] = {}
+        self.incoming: dict[int, list[_Edge]] = {}
         for e in edges:
             self.outgoing.setdefault(e.source, []).append(e)
+            self.incoming.setdefault(e.target, []).append(e)
 
     @classmethod
     def load(cls, conn: psycopg.Connection) -> RoadGraph:
@@ -92,11 +110,11 @@ class RoadGraph:
                 degrees(ST_Azimuth(ST_PointN(geom, ST_NPoints(geom) - 1)::geography,
                                    ST_EndPoint(geom)::geography)),
                 ST_X(ST_StartPoint(geom)), ST_Y(ST_StartPoint(geom)),
-                ST_X(ST_EndPoint(geom)), ST_Y(ST_EndPoint(geom))
+                ST_X(ST_EndPoint(geom)), ST_Y(ST_EndPoint(geom)), osm_way_id, highway
             FROM road_edges
             """
         )
-        return cls([_Edge(*r[:6], start=(r[6], r[7]), end=(r[8], r[9])) for r in rows])
+        return cls([_Edge(*r[:6], (r[6], r[7]), (r[8], r[9]), r[10], r[11]) for r in rows])
 
     # Implements: FR-15 rev 1, FR-16 rev 1
     def walk(
@@ -106,6 +124,8 @@ class RoadGraph:
         length_m: float,
         origin: tuple[float, float] | None = None,
         heading: float | None = None,
+        main_roads: tuple[str, ...] = DEFAULT_MAIN_ROADS,
+        side_m: float = SIDE_ROAD_M,
     ) -> list[ZonePart]:
         """The zone: `length_m` metres of road ahead of `fraction` of edge `edge_id`.
 
@@ -119,8 +139,18 @@ class RoadGraph:
         the line through the vehicle at right angles to its heading: an edge that crosses
         the line is cut there and not followed further. So the zone cannot go round a block
         and come back behind the vehicle (FR-16: drivers behind it are not warned).
+
+        With `main_roads` (option B+), only edges of these road classes or of the vehicle's
+        own OSM way are followed, and the last `side_m` metres of the other roads that lead
+        into a junction of the zone are added.
         """
         first = self.edges[edge_id]
+
+        def followed(e: _Edge) -> bool:
+            # shortcut: "the road the vehicle is on" is its OSM way; a street split into
+            # several ways drops out at the split; match on the `name` tag if that matters.
+            return not main_roads or e.highway in main_roads or e.osm_way_id == first.osm_way_id
+
         ahead = first.length_m * (1 - fraction)
         end = min(1.0, fraction + length_m / first.length_m)
         parts = {first.id: ZonePart(first.id, fraction, end)}
@@ -133,7 +163,7 @@ class RoadGraph:
                 continue
             done.add(via)
             for e in self.outgoing.get(self.edges[via].target, []):
-                if _turn(travel, e.start_bearing) > MAX_TURN_DEG:
+                if not followed(e) or _turn(travel, e.start_bearing) > MAX_TURN_DEG:
                     continue
                 end = min(1.0, (length_m - dist) / e.length_m)
                 crosses = False
@@ -149,7 +179,36 @@ class RoadGraph:
                 if dist + e.length_m < length_m and not crosses:
                     direction = e.end_bearing if e.length_m >= SHORT_EDGE_M else travel
                     heapq.heappush(queue, (dist + e.length_m, e.id, direction))
+        if main_roads:
+            junctions = {self.edges[p.edge_id].target for p in parts.values() if p.end >= 1.0}
+            self._add_side_roads(parts, junctions, side_m, followed)
         return list(parts.values())
+
+    def _add_side_roads(
+        self,
+        parts: dict[int, ZonePart],
+        junctions: set[int],
+        side_m: float,
+        followed: Callable[[_Edge], bool],
+    ) -> None:
+        """Add the last `side_m` metres of the side roads that lead into `junctions` (B+)."""
+        # (node, metres still to add before it, node we came from), walking against traffic.
+        stack: list[tuple[int, float, int | None]] = [(n, side_m, None) for n in junctions]
+        best: dict[int, float] = {}
+        while stack:
+            node, left, came_from = stack.pop()
+            if best.get(node, 0.0) >= left:
+                continue
+            best[node] = left
+            for e in self.incoming.get(node, []):
+                if followed(e) or e.source == came_from:  # a main road, or a U-turn
+                    continue
+                start = max(0.0, 1 - left / e.length_m)
+                if e.id in parts:
+                    start = min(start, parts[e.id].start)
+                parts[e.id] = ZonePart(e.id, start, 1.0)
+                if e.length_m < left:
+                    stack.append((e.source, left - e.length_m, node))
 
 
 def locate(
@@ -180,10 +239,19 @@ def build_zone(
     lat: float,
     heading: float,
     length_m: float = DEFAULT_LENGTH_M,
+    main_roads: tuple[str, ...] = DEFAULT_MAIN_ROADS,
+    side_m: float = SIDE_ROAD_M,
 ) -> list[ZonePart]:
-    """The warning zone ahead of a vehicle at (lon, lat) driving with `heading` (FR-15)."""
+    """The warning zone ahead of a vehicle at (lon, lat) driving with `heading` (FR-15).
+
+    `main_roads` empty: option A; MAIN_ROADS_B_PLUS: option B+ (see `RoadGraph.walk`).
+    """
     start = locate(conn, lon, lat, heading)
-    return graph.walk(*start, length_m, origin=(lon, lat), heading=heading) if start else []
+    if not start:
+        return []
+    return graph.walk(
+        *start, length_m, origin=(lon, lat), heading=heading, main_roads=main_roads, side_m=side_m
+    )
 
 
 # Implements: FR-16 rev 1
