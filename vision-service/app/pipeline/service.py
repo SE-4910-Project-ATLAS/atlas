@@ -12,7 +12,7 @@ from app.pipeline.camera import CameraPipeline
 from app.pipeline.events import run_id_now
 from app.pipeline.runner import PipelineRunner
 from app.pipeline.settings import PipelineSettings
-from app.pipeline.sink import EventSink, RedisStreamSink, RetryingSink
+from app.pipeline.sink import DENSITY_STREAM, EventSink, RedisStreamSink, RetryingSink
 from app.pipeline.status import StatusPublisher
 
 logger = logging.getLogger(__name__)
@@ -34,13 +34,15 @@ def start_pipeline(
     make_models: Callable[[Path, PipelineSettings, str | None], Any] = _real_models,
     sink: EventSink | None = None,
     status: StatusPublisher | None = None,
+    density_sink: EventSink | None = None,
 ) -> PipelineRunner | None:
     """Start the cameras of the camera file, or return None if no camera file is set.
 
     A configured pipeline that cannot start (no Redis address, weights missing, camera id
     not allowed) raises, so that the container stops with the reason instead of running
-    without detection. With Redis, the events go to `atlas:events` (I2) and the camera
-    status changes to `atlas:camera-status` (I3); tests pass `sink` (and `status`) instead.
+    without detection. With Redis, the events go to `atlas:events` (I2), the camera status
+    changes to `atlas:camera-status` (I3) and the traffic density to `atlas:density` (I3b);
+    tests pass `sink` (and `status`, `density_sink`) instead.
     """
     env = os.environ if env is None else env
     if not env.get(CAMERAS_FILE_ENV):
@@ -54,6 +56,7 @@ def start_pipeline(
             raise ValueError(f"{REDIS_URL_ENV} is not set: events cannot be published")
         sink = RetryingSink(RedisStreamSink.from_url(redis_url))
         status = StatusPublisher.from_url(redis_url)
+        density_sink = RetryingSink(RedisStreamSink.from_url(redis_url, DENSITY_STREAM))
 
     settings = PipelineSettings()
     models = make_models(
@@ -72,7 +75,9 @@ def start_pipeline(
             beacon=beacon,
         )
 
-    runner = PipelineRunner(cameras, make_pipeline, sink, status=status)
+    runner = PipelineRunner(
+        cameras, make_pipeline, sink, status=status, density_sink=density_sink
+    )
     runner.start()
     logger.info("Pipeline started for %d camera(s)", len(cameras))
     return runner

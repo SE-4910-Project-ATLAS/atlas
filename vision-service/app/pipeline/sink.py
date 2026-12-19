@@ -1,4 +1,6 @@
-"""Where the events go: the Redis stream atlas:events (I2), or a file for tests and clips."""
+"""Where the events go: the Redis stream atlas:events (I2), or a file for tests and clips.
+
+The traffic density (I3b) uses the same sinks with the stream atlas:density (S4PT-81)."""
 
 import json
 import logging
@@ -11,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 STREAM = "atlas:events"
 STREAM_MAXLEN = 10_000  # as in contracts/README.md: XADD atlas:events MAXLEN ~ 10000
+DENSITY_STREAM = "atlas:density"  # I3b: one message per camera and minute
 
 
 def encode(event: dict[str, Any]) -> str:
@@ -28,10 +31,10 @@ class RedisStreamSink:
         self._client, self._stream, self._maxlen = client, stream, maxlen
 
     @classmethod
-    def from_url(cls, url: str) -> RedisStreamSink:
+    def from_url(cls, url: str, stream: str = STREAM) -> RedisStreamSink:
         import redis
 
-        return cls(redis.Redis.from_url(url))
+        return cls(redis.Redis.from_url(url), stream)
 
     def publish(self, event: dict[str, Any]) -> None:
         self._client.xadd(

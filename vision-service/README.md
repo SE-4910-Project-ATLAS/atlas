@@ -211,6 +211,40 @@ stream back with:
 docker compose exec redis redis-cli XRANGE atlas:camera-status - +
 ```
 
+### Traffic density (S4PT-81, HLF-3)
+
+From the tracked vehicles the service reports, for each camera and minute, an I3b message
+(`contracts/schemas/i3b-density.schema.json`) on the Redis stream `atlas:density`:
+
+- `vehicle_count` (FR-09): every track is counted once, in the minute in which it has been
+  seen in 3 processed frames, so a detection of one or two frames is not counted. A
+  vehicle whose track is lost and found again gets a new track id and is counted again, so
+  the count can be a little high in dense traffic.
+- `relative_speed`: how fast the tracked vehicles move in the image, in box heights per
+  second (the movement of the box centre between a track's first and last frame of the
+  minute, divided by its box height). A far vehicle moves fewer pixels but has a smaller
+  box, so the value depends little on the distance; it can be compared between minutes of
+  one camera, not between cameras. A vehicle that stands still gives about 0.
+- `avg_speed_kmh` and `congestion` (FR-10) are `null`: km/h needs a calibration of each
+  camera (image distances to metres), and the level needs km/h and the free-flow speed.
+- `observed_s`: the seconds of the minute with processed frames (pauses of more than 2 s
+  are not counted), so a minute in which the stream dropped can be recognised. A minute
+  without any frame gives no message; the open minute is sent when the camera stops.
+
+The message of a minute is sent with the first frame of the next minute (NFR-07: at least
+every 60 s). The minutes are aligned to the clock, so all cameras report the same minutes.
+On a recorded clip, `--density-file density.jsonl` writes the messages to a file, for
+example to compare the counts with a manual count of the clip (NFR-06: ±10 %):
+
+```bash
+training/.venv/Scripts/python -m app.pipeline --config cameras.local.toml \
+    --camera recorded-example --models-dir models --events-file events.jsonl \
+    --density-file density.jsonl
+```
+
+The backend does not read `atlas:density` yet; storing it and the heat map (FR-40) come
+later.
+
 ### Load test (NFR-02, SR-02)
 
 `app.pipeline.loadtest` runs many streams at once and reports the processed frames per
@@ -233,8 +267,9 @@ the Standards & Special Requirements page. CPU and RAM are those of the service 
 ### Tests
 
 The tests of the pipeline use stand-ins for the models, so they run without PyTorch or
-weights. They check every published event against `contracts/schemas/i2-event.schema.json`
-and every camera status against `i3-camera-status.schema.json` (this is why `contracts/**`
+weights. They check every published event against `contracts/schemas/i2-event.schema.json`,
+every camera status against `i3-camera-status.schema.json` and every density message
+against `i3b-density.schema.json` (this is why `contracts/**`
 is in the path filter of the vision job in CI). A test with a
 real Redis runs if a `redis-server` program is installed and is skipped otherwise.
 

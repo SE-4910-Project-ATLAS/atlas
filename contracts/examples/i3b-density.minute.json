@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "camera_id": "izum-k54",
+  "ts": "2026-12-19T10:15:00.000Z",
+  "interval_s": 60,
+  "observed_s": 59.8,
+  "vehicle_count": 23,
+  "relative_speed": 0.84,
+  "avg_speed_kmh": null,
+  "congestion": null
+}

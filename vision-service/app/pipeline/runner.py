@@ -22,6 +22,7 @@ class CameraStats:
     frames_seen: int = 0
     frames_processed: int = 0
     events: int = 0
+    density: int = 0  # I3b messages
     errors: int = 0
     seconds: float = 0.0  # time between the first and the last frame
 
@@ -40,10 +41,12 @@ class PipelineRunner:
         *,
         make_reader: Callable[..., Any] = CameraReader,
         status: StatusPublisher | None = None,
+        density_sink: EventSink | None = None,
     ) -> None:
         self._cameras = list(cameras)
         self._make_pipeline, self._sink, self._make_reader = make_pipeline, sink, make_reader
         self._status = status  # publishes the camera status changes (I3), if given
+        self._density_sink = density_sink  # gets the traffic density (I3b), if given
         self._readers: list[Any] = []
         self._threads: list[threading.Thread] = []
         self._stats = {c.camera_id: CameraStats(c.camera_id) for c in self._cameras}
@@ -105,6 +108,8 @@ class PipelineRunner:
                 logger.warning(
                     "Camera %s: frame failed (%s)", camera.camera_id, type(error).__name__
                 )
+                # An interval that ended with this frame is still complete.
+                self._publish_density(stats, pipeline.last_density)
                 continue
             stats.frames_seen, stats.frames_processed = (
                 pipeline.frames_seen,
@@ -114,3 +119,14 @@ class PipelineRunner:
                 self._sink.publish(event)
                 stats.events += 1
                 logger.info("Camera %s: ambulance event %s", camera.camera_id, event["event_id"])
+            self._publish_density(stats, pipeline.last_density)
+        # The stream or the file ended: the interval that was still open (S4PT-81).
+        self._publish_density(stats, pipeline.flush_density())
+
+    # Implements: NFR-07 rev 1
+    def _publish_density(self, stats: CameraStats, messages: list[dict[str, Any]]) -> None:
+        if self._density_sink is None:
+            return
+        for message in messages:
+            self._density_sink.publish(message)
+            stats.density += 1
