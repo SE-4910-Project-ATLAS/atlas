@@ -18,6 +18,10 @@ class CameraStatus(StrEnum):
     OFFLINE = "offline"
 
 
+# Two points (x, y), each a fraction of the image width and height (0 to 1).
+type CountLine = tuple[tuple[float, float], tuple[float, float]]
+
+
 @dataclass(frozen=True)
 class CameraConfig:
     camera_id: str
@@ -25,6 +29,9 @@ class CameraConfig:
     # Stream address, or the path of the video file. Never log this value:
     # stream addresses must not appear in logs or in Git.
     url: str
+    # Counting line of the traffic density (S4PT-81): two points (x, y) as fractions of the
+    # image width and height. A vehicle is counted when it crosses it. None: every track.
+    count_line: CountLine | None = None
 
 
 @dataclass(frozen=True)

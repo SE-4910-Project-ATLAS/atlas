@@ -42,7 +42,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from app.ingest.models import Frame
+from app.ingest.config import parse_count_line
+from app.ingest.models import CountLine, Frame
 from app.pipeline.beacon import beacon_of
 from app.pipeline.camera import CameraPipeline
 from app.pipeline.models import Box, TrackedVehicle, VehicleTracker
@@ -256,6 +257,16 @@ def livery_gate(value: str) -> float | None:
     return share
 
 
+def count_line_arg(value: str) -> CountLine:
+    try:
+        x1, y1, x2, y2 = (float(v) for v in value.split(","))
+        line = parse_count_line([[x1, y1], [x2, y2]], "--count-line")
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("expected x1,y1,x2,y2 between 0 and 1") from error
+    assert line is not None
+    return line
+
+
 def run_record(files: dict[str, str], settings: PipelineSettings) -> dict[str, Any]:
     """What a run was made with: the weights and all pipeline settings."""
     return {"models": files, "settings": asdict(settings)}
@@ -273,6 +284,12 @@ def main(argv: list[str] | None = None) -> int:
         type=livery_gate,
         default=PipelineSettings().livery_gate,
         help="yellow share of the livery gate, or 'off' (default %(default)s)",
+    )
+    parser.add_argument(
+        "--count-line",
+        type=count_line_arg,
+        help="counting line of the density as fractions of the image: x1,y1,x2,y2 "
+        "(default: every track is counted)",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -298,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
                 settings,
                 run_id="recorded",
                 beacon=beacon,
+                count_line=args.count_line,
             )
             result = run_camera(clips, pipeline, tracker, args.out, counter)
             for alarm in result.alarms:

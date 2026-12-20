@@ -93,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     run_id = run_id_now()
     beacon = beacon_of(models)
 
+    count_lines = {c.camera_id: c.count_line for c in cameras}
+
     def make_pipeline(camera_id: str) -> CameraPipeline:
         return CameraPipeline(
             camera_id,
@@ -101,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             settings,
             run_id=run_id,
             beacon=beacon,
+            count_line=count_lines.get(camera_id),
         )
 
     # The camera status (I3) goes to Redis only; a run with --events-file alone has none.

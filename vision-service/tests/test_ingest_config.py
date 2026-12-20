@@ -74,6 +74,24 @@ def test_invalid_files(tmp_path, text, message):
         load_cameras(write(tmp_path, text))
 
 
+def test_reads_the_counting_line(tmp_path):
+    base = '[[camera]]\nid = "a"\ntype = "file"\nurl = "x"\n'
+    (camera,) = load_cameras(write(tmp_path, base + "count_line = [[0, 0.7], [0.5, 0.75]]\n"))
+    assert camera.count_line == ((0.0, 0.7), (0.5, 0.75))
+    (camera,) = load_cameras(write(tmp_path, base))
+    assert camera.count_line is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["[[0, 0.7]]", "[[0, 0.7], [1.2, 0.7]]", "[[0, 0.7], [0, 0.7]]", '[["a", 0], [1, 1]]'],
+)
+def test_invalid_counting_lines(tmp_path, line):
+    text = f'[[camera]]\nid = "a"\ntype = "file"\nurl = "x"\ncount_line = {line}\n'
+    with pytest.raises(ValueError, match="count_line"):
+        load_cameras(write(tmp_path, text))
+
+
 def test_error_message_does_not_contain_the_address(tmp_path):
     secret = "http://secret-camera.invalid/stream"
     path = write(tmp_path, f'[[camera]]\nid = "a"\ntype = "ftp"\nurl = "{secret}"\n')

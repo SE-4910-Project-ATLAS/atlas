@@ -5,7 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from app.ingest.models import Frame
+from app.ingest.models import CountLine, Frame
 from app.pipeline.beacon import BeaconVote
 from app.pipeline.decision import FORGET_AFTER_S, TrackDecider
 from app.pipeline.density import DensityCounter
@@ -37,6 +37,7 @@ class CameraPipeline:
         *,
         run_id: str,
         beacon: BeaconClassifier | None = None,
+        count_line: CountLine | None = None,
     ) -> None:
         check_camera_id(camera_id)
         self._camera_id = camera_id
@@ -50,7 +51,7 @@ class CameraPipeline:
         self._waiting: dict[int, float] = {}  # confirmed, beacons off: track -> mean p(ambulance)
         self._last_cleanup = 0.0
         self._run_id = run_id
-        self._density = DensityCounter(camera_id)
+        self._density = DensityCounter(camera_id, count_line=count_line)
         self.frames_seen = 0
         self.frames_processed = 0
         # I3b messages of the intervals that ended with the last frame (S4PT-81).
@@ -70,7 +71,8 @@ class CameraPipeline:
             return []
         self.frames_processed += 1
         vehicles = self._tracker.track(frame.image)
-        self.last_density = self._density.update(frame.timestamp, vehicles)
+        height, width = frame.image.shape[:2]
+        self.last_density = self._density.update(frame.timestamp, vehicles, (width, height))
         scores = self._classifier.ambulance_scores(frame.image, [v.box for v in vehicles])
         self._rate.note_scores(now, max(scores, default=0.0))
         confirmations = self._decider.update(now, vehicles, scores)

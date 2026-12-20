@@ -109,3 +109,44 @@ def test_flush_gives_the_open_interval_once() -> None:
 def test_the_camera_id_must_be_allowed_in_messages() -> None:
     with pytest.raises(ValueError):
         DensityCounter("İzum K54")
+
+
+SIZE = (1000, 500)  # width, height of the frames in the counting line tests
+ACROSS = ((0.5, 0.0), (0.5, 1.0))  # a vertical line through the middle: x = 500 px
+
+
+def run_sized(counter: DensityCounter, frames: dict[float, list[TrackedVehicle]]) -> list[dict]:
+    messages = []
+    for seconds in sorted(frames):
+        messages += counter.update(at(seconds), frames[seconds], SIZE)
+    return messages + counter.flush()
+
+
+# Tests: FR-09 rev 1, NFR-06 rev 1
+def test_with_a_counting_line_only_vehicles_crossing_it_are_counted() -> None:
+    frames = {}
+    for t in every(0.2, 0, 10):
+        vehicles = [box_at(1, 380 + 30 * t), box_at(2, 200)]  # 1 crosses x = 500, 2 is parked
+        # Track 3 crosses, is lost and found again as track 4 on the other side.
+        vehicles.append(box_at(3, 440 + 30 * t) if t < 5 else box_at(4, 440 + 30 * t))
+        frames[t] = vehicles
+    (message,) = run_sized(DensityCounter("izum-k54", count_line=ACROSS), frames)
+    assert message["vehicle_count"] == 2
+    # The speed is the mean of the counted vehicles (1 box height per second); the parked
+    # vehicle is left out.
+    assert message["relative_speed"] == pytest.approx(1.0, abs=0.01)
+
+
+# Tests: FR-09 rev 1
+def test_a_vehicle_passing_beside_the_end_of_the_line_is_not_counted() -> None:
+    short = ((0.5, 0.0), (0.5, 0.1))  # from y = 0 to y = 50 px; the boxes end at y = 80
+    frames = {t: [box_at(1, 380 + 30 * t)] for t in every(0.2, 0, 10)}
+    (message,) = run_sized(DensityCounter("izum-k54", count_line=short), frames)
+    assert message["vehicle_count"] == 0
+    assert message["relative_speed"] is None
+
+
+def test_a_counting_line_needs_the_frame_size() -> None:
+    counter = DensityCounter("izum-k54", count_line=ACROSS)
+    with pytest.raises(ValueError, match="frame size"):
+        counter.update(at(0), [box_at(1, 100)])

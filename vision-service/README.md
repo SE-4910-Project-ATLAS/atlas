@@ -217,13 +217,18 @@ docker compose exec redis redis-cli XRANGE atlas:camera-status - +
 From the tracked vehicles the service reports, for each camera and minute, an I3b message
 (`contracts/schemas/i3b-density.schema.json`) on the Redis stream `atlas:density`:
 
-- `vehicle_count` (FR-09): every track is counted once, in the minute in which it has been
-  seen in 3 processed frames, so a detection of one or two frames is not counted. A
-  vehicle whose track is lost and found again gets a new track id and is counted again, so
-  the count can be a little high in dense traffic.
-- `relative_speed`: how fast the tracked vehicles move in the image, in box heights per
-  second (the movement of the box centre between a track's first and last frame of the
-  minute, divided by its box height). A far vehicle moves fewer pixels but has a smaller
+- `vehicle_count` (FR-09): the vehicles that crossed the camera's counting line in the
+  minute. The line is `count_line` of the camera entry (`cameras.example.toml`): two
+  points as fractions of the image, drawn across the lanes of the road segment. Each track
+  is counted once, when the bottom centre of its box crosses the line between two
+  processed frames. Without a line every track seen in 3 processed frames is counted,
+  which counts parked vehicles, side roads and a vehicle whose track is lost and found
+  again under a new id too: on a blurred İBB clip (ibb-003, 30.11.2026, 12:23–12:24 UTC)
+  that gave 111 vehicles where about 42 passed on the road by eye. A camera used for the
+  density therefore needs a line.
+- `relative_speed`: how fast the tracked vehicles (with a line: the counted ones) move in
+  the image, in box heights per second (the movement of the box centre between a track's
+  first and last frame of the minute, divided by its box height). A far vehicle moves fewer pixels but has a smaller
   box, so the value depends little on the distance; it can be compared between minutes of
   one camera, not between cameras. A vehicle that stands still gives about 0.
 - `avg_speed_kmh` and `congestion` (FR-10) are `null`: km/h needs a calibration of each
@@ -237,7 +242,8 @@ every 60 s). The minutes are aligned to the clock, so all cameras report the sam
 To compare the counts with a count by eye on a recorded clip (NFR-06: ±10 %), use
 `python -m app.pipeline.recorded` (above): it writes `density.jsonl` to `--out`, with the
 minutes in recording time, so a minute of the file is a minute of the clip (second in the
-clip = `ts` minus the clip start minus 60 s). `python -m app.pipeline` with a `file` camera
+clip = `ts` minus the clip start minus 60 s); `--count-line x1,y1,x2,y2` sets the
+counting line. `python -m app.pipeline` with a `file` camera
 uses the time of the run instead: on a computer slower than real time a minute of the run
 covers less than a minute of the clip. There `--density-file density.jsonl` writes the
 messages to a file.

@@ -65,6 +65,8 @@ def start_pipeline(
     run_id = run_id_now()
     beacon = beacon_of(models)
 
+    count_lines = {c.camera_id: c.count_line for c in cameras}
+
     def make_pipeline(camera_id: str) -> CameraPipeline:
         return CameraPipeline(
             camera_id,
@@ -73,6 +75,7 @@ def start_pipeline(
             settings,
             run_id=run_id,
             beacon=beacon,
+            count_line=count_lines.get(camera_id),
         )
 
     runner = PipelineRunner(cameras, make_pipeline, sink, status=status, density_sink=density_sink)

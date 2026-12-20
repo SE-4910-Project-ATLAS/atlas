@@ -9,7 +9,7 @@ import os
 import tomllib
 from pathlib import Path
 
-from app.ingest.models import CameraConfig, SourceType
+from app.ingest.models import CameraConfig, CountLine, SourceType
 
 CAMERAS_FILE_ENV = "ATLAS_CAMERAS_FILE"
 
@@ -51,6 +51,28 @@ def load_cameras(path: str | os.PathLike[str] | None = None) -> list[CameraConfi
         if not url or not isinstance(url, str):
             raise ValueError(f"Camera '{camera_id}': 'url' is missing")
 
-        cameras.append(CameraConfig(camera_id, parsed_type, url))
+        count_line = parse_count_line(entry.get("count_line"), f"Camera '{camera_id}'")
+        cameras.append(CameraConfig(camera_id, parsed_type, url, count_line))
 
     return cameras
+
+
+def parse_count_line(value: object, where: str) -> CountLine | None:
+    """`[[x1, y1], [x2, y2]]` as fractions of the image (0 to 1), or None if not given."""
+    if value is None:
+        return None
+    message = f"{where}: 'count_line' must be two points [[x1, y1], [x2, y2]] between 0 and 1"
+    if not isinstance(value, list | tuple) or len(value) != 2:
+        raise ValueError(message)
+    points = []
+    for point in value:
+        if not isinstance(point, list | tuple) or len(point) != 2:
+            raise ValueError(message)
+        if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in point):
+            raise ValueError(message)
+        if not all(0 <= v <= 1 for v in point):
+            raise ValueError(message)
+        points.append((float(point[0]), float(point[1])))
+    if points[0] == points[1]:
+        raise ValueError(message)
+    return (points[0], points[1])
