@@ -22,6 +22,8 @@ Written to --out (outside Git; recordings and images are never committed):
   (`event`: it would be sent; `no_beacon`: confirmed, but its beacons were never on, so the
   service sends nothing, FR-08).
 - `alarms/<n>.jpg`: the frame of each alarm with the box drawn, for the eye check.
+- `density.jsonl`: the traffic density (I3b, S4PT-81) of each camera and minute of recording
+  time, for example to compare the vehicle count of a minute with a count by eye.
 - `summary.json`: `run`, the weights (file name and SHA-256 prefix) and every pipeline
   setting the numbers were made with; `cameras`, the hours, frames and alarms with and
   without the beacon check of each camera.
@@ -66,6 +68,7 @@ class CameraResult:
     frames_seen: int = 0
     frames_processed: int = 0
     alarms: list[dict[str, Any]] = field(default_factory=list)
+    density: list[dict[str, Any]] = field(default_factory=list)  # I3b messages
 
     def summary(self) -> dict[str, Any]:
         events = sum(a["kind"] == "event" for a in self.alarms)
@@ -78,6 +81,7 @@ class CameraResult:
             "frames_processed": self.frames_processed,
             "alarms_without_beacon_check": len(self.alarms),
             "alarms_with_beacon_check": events,
+            "density_messages": len(self.density),
         }
 
 
@@ -143,6 +147,7 @@ def frames_of(clip: Clip, begin: datetime):
         capture.release()
 
 
+# Implements: FR-09 rev 1
 def run_camera(
     clips: list[Clip],
     pipeline: CameraPipeline,
@@ -161,6 +166,7 @@ def run_camera(
             last_second = second
             frame = Frame(clip.camera_id, moment, image)
             events = pipeline.process(frame)
+            result.density.extend(pipeline.last_density)
             confirmed = pipeline.last_confirmations
             if not confirmed and not events:
                 continue
@@ -192,6 +198,7 @@ def run_camera(
         result.clips += 1
         result.seconds += duration
         clock = begin + timedelta(seconds=duration)
+    result.density.extend(pipeline.flush_density())
     result.frames_seen = pipeline.frames_seen
     result.frames_processed = pipeline.frames_processed
     return result
@@ -278,7 +285,10 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     counter = [0]
     summaries = []
-    with (args.out / "alarms.jsonl").open("w", encoding="utf-8") as lines:
+    with (
+        (args.out / "alarms.jsonl").open("w", encoding="utf-8") as lines,
+        (args.out / "density.jsonl").open("w", encoding="utf-8") as density,
+    ):
         for camera_id, clips in collect(args.clips, args.camera).items():
             tracker = RememberingTracker(models.tracker())
             pipeline = CameraPipeline(
@@ -292,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
             result = run_camera(clips, pipeline, tracker, args.out, counter)
             for alarm in result.alarms:
                 lines.write(json.dumps(alarm) + "\n")
+            for message in result.density:
+                density.write(json.dumps(message) + "\n")
             summaries.append(result.summary())
             logger.info("%s", json.dumps(summaries[-1]))
     summary = {"run": run_record(models.files, settings), "cameras": summaries}

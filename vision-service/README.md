@@ -141,8 +141,9 @@ plus position in the clip), so the place memory and the beacon vote carry over b
 clips as in the service. `--out` (outside Git) gets `alarms.jsonl` (one line per confirmed
 track: clip, second, mean p, beacon confidence, `event` if it is sent or `no_beacon` if
 FR-08 holds it back), `alarms/<n>.jpg` (the frame with the box, for the eye check) and
-`summary.json` (`run`: the weights with the first 12 digits of their SHA-256 and every
-pipeline setting; `cameras`: hours, frames and alarms per camera). `--livery-gate off` (or
+`density.jsonl` (the traffic density of each minute, I3b, S4PT-81) and `summary.json`
+(`run`: the weights with the first 12 digits of their SHA-256 and every pipeline setting;
+`cameras`: hours, frames, alarms and density messages per camera). `--livery-gate off` (or
 another share) runs the same clips without the gate, to report its effect. On an RTX 4070
 Laptop GPU about 3 times faster than real time on the 10 fps İBB clips and 5 times on 30
 fps clips.
@@ -233,14 +234,13 @@ From the tracked vehicles the service reports, for each camera and minute, an I3
 
 The message of a minute is sent with the first frame of the next minute (NFR-07: at least
 every 60 s). The minutes are aligned to the clock, so all cameras report the same minutes.
-On a recorded clip, `--density-file density.jsonl` writes the messages to a file, for
-example to compare the counts with a manual count of the clip (NFR-06: ±10 %):
-
-```bash
-training/.venv/Scripts/python -m app.pipeline --config cameras.local.toml \
-    --camera recorded-example --models-dir models --events-file events.jsonl \
-    --density-file density.jsonl
-```
+To compare the counts with a count by eye on a recorded clip (NFR-06: ±10 %), use
+`python -m app.pipeline.recorded` (above): it writes `density.jsonl` to `--out`, with the
+minutes in recording time, so a minute of the file is a minute of the clip (second in the
+clip = `ts` minus the clip start minus 60 s). `python -m app.pipeline` with a `file` camera
+uses the time of the run instead: on a computer slower than real time a minute of the run
+covers less than a minute of the clip. There `--density-file density.jsonl` writes the
+messages to a file.
 
 The backend does not read `atlas:density` yet; storing it and the heat map (FR-40) come
 later.
