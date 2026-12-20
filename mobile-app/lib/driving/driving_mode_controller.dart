@@ -18,6 +18,10 @@ enum DrivingState {
 
   /// Starting failed on the phone itself (e.g. the location service threw).
   failed,
+
+  /// The position stream broke during a drive (e.g. the location service was switched
+  /// off). Driving Mode is off; the driver can start it again (S4PT-78).
+  locationLost,
 }
 
 /// Driving Mode (S4PT-65; I6, FR-29, NFR-17, NFR-21).
@@ -60,7 +64,8 @@ class DrivingModeController extends ChangeNotifier {
   bool get isOn =>
       _state != DrivingState.off &&
       _state != DrivingState.noPermission &&
-      _state != DrivingState.failed;
+      _state != DrivingState.failed &&
+      _state != DrivingState.locationLost;
 
   StreamSubscription<Fix>? _fixes;
   Fix? _latest;
@@ -94,7 +99,7 @@ class DrivingModeController extends ChangeNotifier {
     _fixes = _location.fixes().listen((fix) {
       _latest = fix;
       _latestAt = _now();
-    });
+    }, onError: (Object _) => _onPositionError(run));
     _ticker = Timer.periodic(interval, (_) => _send());
     _retryWait = firstRetry;
     await _connect(run);
@@ -106,6 +111,19 @@ class DrivingModeController extends ChangeNotifier {
       _setState(DrivingState.off);
       return;
     }
+    await _shutDown(DrivingState.off);
+  }
+
+  /// The position stream failed while driving (S4PT-78): stop the ticker and the GPS,
+  /// tell the server that no positions follow, and leave Driving Mode on "Konum kapalı"
+  /// so the driver can start it again.
+  Future<void> _onPositionError(int run) async {
+    if (run != _run || !isOn) return;
+    await _shutDown(DrivingState.locationLost);
+  }
+
+  /// Ends the run: timers and GPS stop, the socket gets `driving_mode_off` and is closed.
+  Future<void> _shutDown(DrivingState finalState) async {
     _run++;
     _ticker?.cancel();
     _retry?.cancel();
@@ -116,7 +134,7 @@ class DrivingModeController extends ChangeNotifier {
     _latestAt = null;
     final connection = _connection;
     _connection = null;
-    _setState(DrivingState.off);
+    _setState(finalState);
     unawaited(fixes?.cancel()); // stops the GPS
     if (connection != null) {
       connection.send({
