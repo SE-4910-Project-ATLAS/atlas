@@ -238,3 +238,60 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+/* Alert cards (S4PT-77, FR-36) above the camera list */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.alerts {
+  padding: 0.75rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.alerts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.alert-card {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-left: 5px solid #bf3989;
+  border-radius: 6px;
+}
+
+.alert-card.alert-late {
+  border-left-color: var(--unknown);
+}
+
+.alert-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.alert-title time,
+.alert-details,
+.alert-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.alert-note {
+  font-style: italic;
+}
+
+.side .camera-list {
+  flex: 1;
+}

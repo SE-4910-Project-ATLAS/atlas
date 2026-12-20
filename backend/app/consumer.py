@@ -132,17 +132,28 @@ class Consumer:
                     self._last_try = time.monotonic()  # retry retry_pending_s from now
                     self._count("error")
                     return "error"
-                if outcome == "camera status stored":
-                    # Live update for the dashboards (S4PT-66, FR-35); only a newer status.
-                    live.hub.publish(
-                        live.camera_status_message(
-                            message["camera_id"], message["status"], message["ts"]
-                        )
-                    )
+                self._publish(outcome, message)
         await self.redis.xack(stream, GROUP, entry_id)
         self._count(outcome)
         log.info("%s %s: %s", stream, entry_id, outcome)
         return outcome
+
+    # Implements: FR-35 rev 1, FR-36 rev 1, NFR-18 rev 1
+    @staticmethod
+    def _publish(outcome: str, message: dict) -> None:
+        """Live updates for the open dashboards, right after the change is stored.
+
+        Only a new incident gets an alert card; a repeated event (same event_id) updates the
+        incident but sends nothing, so the dashboard does not play the alert sound again.
+        """
+        if outcome == "camera status stored":  # only a newer status (S4PT-66)
+            live.hub.publish(
+                live.camera_status_message(message["camera_id"], message["status"], message["ts"])
+            )
+        elif outcome in ("event stored", "event stored (late)"):  # S4PT-77
+            live.hub.publish(live.alert_card_message(message, late=outcome.endswith("(late)")))
+        elif outcome == "snapshot linked":
+            live.hub.publish(live.snapshot_ready_message(message))
 
     def _store(self, stream: str, message: dict, received_at: datetime) -> str:
         if self.conn is None or self.conn.closed:

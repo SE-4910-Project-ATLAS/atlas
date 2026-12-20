@@ -2,7 +2,9 @@
 
 Every authenticated `/ws/operator` connection subscribes to the hub; `hub.publish(...)`
 hands a message to all of them. The event consumer publishes a `camera_status` message
-each time it stores a newer camera status (app/consumer.py).
+each time it stores a newer camera status, an `alert_card` for each new incident and a
+`snapshot_ready` when the snapshot of an incident is stored later (app/consumer.py,
+S4PT-77).
 
 `publish` may be called from any thread: each subscription keeps the event loop of its
 connection and gets the message through `call_soon_threadsafe`. A connection that cannot
@@ -91,4 +93,37 @@ def camera_status_message(camera_id: str, status: str, ts: str) -> dict:
         "camera_id": camera_id,
         "status": status,
         "ts": ts,
+    }
+
+
+# Implements: FR-36 rev 1
+def alert_card_message(event: dict, late: bool, snapshot_id: str | None = None) -> dict:
+    """The I9 `alert_card` of an incident, from its I2 `event` message.
+
+    `late` is the flag the backend stored with the incident (D1). `snapshot_id` replaces the
+    one of the message when the snapshot was linked later (snapshot_stored).
+    """
+    return {
+        "schema_version": 1,
+        "msg": "alert_card",
+        "event_id": event["event_id"],
+        "type": event["type"],
+        "vehicle_type": event["vehicle_type"],
+        "camera_id": event["camera_id"],
+        "ts": event["ts"],
+        "late": late,
+        "lanes": event["lanes"],
+        "snapshot_id": snapshot_id or event["snapshot_id"],
+    }
+
+
+# Implements: FR-36 rev 1
+def snapshot_ready_message(stored: dict) -> dict:
+    """The I9 `snapshot_ready` for an I2 `snapshot_stored` message whose incident is known."""
+    return {
+        "schema_version": 1,
+        "msg": "snapshot_ready",
+        "event_id": stored["event_id"],
+        "snapshot_id": stored["snapshot_id"],
+        "ts": stored["ts"],
     }

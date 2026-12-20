@@ -30,25 +30,31 @@ function popupContent(camera) {
     : '';
   details.textContent = `${camera.id} · ${STATUS_LABELS[statusOf(camera)]}${since}`;
   const view = document.createElement('div');
-  view.textContent = `Looks toward ${Math.round(camera.view_bearing)}°`;
+  view.textContent =
+    camera.view_bearing == null
+      ? 'Viewing direction not known'
+      : `Looks toward ${Math.round(camera.view_bearing)}°`;
   root.append(title, details, view);
   return root;
 }
 
-function markerStyle(camera) {
+const ALERT_COLOR = '#bf3989'; // ring around a camera with a recent alert card (FR-36)
+
+function markerStyle(camera, alerted) {
   return {
-    radius: 9,
-    color: '#ffffff',
-    weight: 2,
+    radius: alerted ? 13 : 9,
+    color: alerted ? ALERT_COLOR : '#ffffff',
+    weight: alerted ? 5 : 2,
     fillColor: STATUS_COLORS[statusOf(camera)],
     fillOpacity: 1,
   };
 }
 
-// Implements: FR-35 rev 1
-// Live map of the cameras: one marker per camera, coloured by its status. Markers are
-// updated in place, so an open popup stays open when a status changes.
-export default function CameraMap({ cameras }) {
+// Implements: FR-35 rev 1, FR-36 rev 1
+// Live map of the cameras: one marker per camera, coloured by its status, with a thick ring
+// when the camera has a recent emergency-vehicle alert (`alerted`, a Set of camera ids).
+// Markers are updated in place, so an open popup stays open when a status changes.
+export default function CameraMap({ cameras, alerted }) {
   const containerRef = useRef(null);
   // The Leaflet map, its markers by camera id, and whether the view was fitted to them.
   const leafletRef = useRef({ map: null, markers: new Map(), fitted: false });
@@ -84,8 +90,13 @@ export default function CameraMap({ cameras }) {
         markers.set(camera.id, marker);
       }
       marker.setLatLng([camera.lat, camera.lon]);
-      marker.setStyle(markerStyle(camera));
-      const label = `${camera.name}: ${STATUS_LABELS[statusOf(camera)]}`;
+      const isAlerted = alerted.has(camera.id);
+      marker.setStyle(markerStyle(camera, isAlerted));
+      if (isAlerted) {
+        marker.bringToFront();
+      }
+      const alertText = isAlerted ? ' · Alert' : '';
+      const label = `${camera.name}: ${STATUS_LABELS[statusOf(camera)]}${alertText}`;
       if (marker.getTooltip()) {
         marker.setTooltipContent(label);
       } else {
@@ -104,7 +115,7 @@ export default function CameraMap({ cameras }) {
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
       leaflet.fitted = true;
     }
-  }, [cameras]);
+  }, [cameras, alerted]);
 
   return <div ref={containerRef} className="camera-map" aria-label="Camera map" />;
 }

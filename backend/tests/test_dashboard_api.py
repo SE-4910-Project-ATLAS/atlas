@@ -1,12 +1,13 @@
 """Login, cameras and /ws/operator of the dashboard API (S4PT-66, Definition of Done).
 
-Needs DATABASE_URL. The tables operators, cameras and camera_status are emptied before and
-after each test, because the API opens its own database connections.
+Needs DATABASE_URL. The tables operators, cameras, camera_status and incidents are emptied
+before and after each test, because the API opens its own database connections.
 """
 
 import json
 import threading
 import time
+import uuid
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -56,7 +57,7 @@ def api_db():
     with connect() as conn:
         migrate(conn)
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("TRUNCATE operators, cameras, camera_status")
+        conn.execute("TRUNCATE operators, cameras, camera_status, incidents")
         operators.create(conn, "operator1", PASSWORD)
         conn.execute(
             """
@@ -66,7 +67,7 @@ def api_db():
             """
         )
         yield conn
-        conn.execute("TRUNCATE operators, cameras, camera_status")
+        conn.execute("TRUNCATE operators, cameras, camera_status, incidents")
 
 
 def set_status(conn: psycopg.Connection, camera_id: str, status: str, ts: datetime) -> None:
@@ -186,6 +187,23 @@ def test_cameras_come_with_position_and_latest_status(api_db) -> None:
     ]
 
 
+# Tests: FR-35 rev 1
+def test_a_camera_with_an_unknown_viewing_direction_has_a_null_bearing(api_db) -> None:
+    """S4PT-79: cameras that never delivered a picture have no viewing direction."""
+    api_db.execute(
+        "INSERT INTO cameras (id, name, geom, delivers_frames) "
+        "VALUES ('izum-k16', 'Bahçelerarası Köprü', "
+        "ST_SetSRID(ST_MakePoint(27.0515, 38.3956), 4326), false)"
+    )
+
+    response = client.get("/cameras", headers={"Authorization": f"Bearer {token()}"})
+
+    assert response.status_code == 200
+    by_id = {camera["id"]: camera for camera in response.json()}
+    assert by_id["izum-k16"]["view_bearing"] is None
+    assert by_id["izum-001"]["view_bearing"] == 90.0
+
+
 # WebSocket
 
 
@@ -251,6 +269,64 @@ def test_socket_sends_the_current_status_and_then_live_changes(api_db) -> None:
         threading.Thread(target=live.hub.publish, args=(change,)).start()
 
         assert ws.receive_json() == change
+
+
+EXAMPLES = SCHEMAS.parent / "examples"
+
+
+def example_event(**changes) -> dict:
+    message = json.loads((EXAMPLES / "i2-event.emergency_vehicle.json").read_text("utf-8"))
+    return message | changes
+
+
+def add_incident(conn: psycopg.Connection, message: dict) -> None:
+    """Store an incident as the event consumer does; an event this old is stored late (D1)."""
+    from app import events
+
+    events.store_event(conn, message, received_at=datetime.now(UTC))
+
+
+# Tests: FR-36 rev 1
+def test_alert_card_messages_match_the_contract() -> None:
+    """S4PT-77: the alert_card and snapshot_ready the backend builds are valid I9 messages."""
+    validator = i9_validator()
+    stalled = example_event(type="stalled_vehicle", vehicle_type=None, lanes=[2])
+    for message in (
+        live.alert_card_message(example_event(), late=False),
+        live.alert_card_message(example_event(snapshot_id=None), late=True),
+        live.alert_card_message(stalled, late=False, snapshot_id=None),
+        live.snapshot_ready_message(
+            json.loads((EXAMPLES / "i2-event.snapshot_stored.json").read_text("utf-8"))
+        ),
+    ):
+        assert validator.is_valid(message), message
+
+
+# Tests: FR-36 rev 1
+def test_socket_sends_the_alert_cards_of_the_last_24_hours(api_db) -> None:
+    """S4PT-77: after a page load or a reconnect the recent cards are shown again."""
+    now = datetime.now(UTC)
+    old = example_event(event_id=str(uuid.uuid4()), ts=live.utc_iso(now - timedelta(hours=25)))
+    first = example_event(
+        event_id=str(uuid.uuid4()), ts=live.utc_iso(now - timedelta(hours=2)), snapshot_id=None
+    )
+    second = example_event(event_id=str(uuid.uuid4()), ts=live.utc_iso(now - timedelta(minutes=5)))
+    for message in (old, second, first):
+        add_incident(api_db, message)
+    snapshot_id = str(uuid.uuid4())  # stored later: only in the snapshot_id column
+    api_db.execute(
+        "UPDATE incidents SET snapshot_id = %s WHERE event_id = %s",
+        (snapshot_id, first["event_id"]),
+    )
+
+    with client.websocket_connect("/ws/operator") as ws:
+        ws.send_json(auth_message(token()))
+        cards = [ws.receive_json(), ws.receive_json()]
+
+    assert cards == [
+        live.alert_card_message(first, late=True, snapshot_id=snapshot_id),
+        live.alert_card_message(second, late=True),
+    ]
 
 
 def test_socket_is_closed_with_4001_when_the_token_expires(api_db, monkeypatch) -> None:

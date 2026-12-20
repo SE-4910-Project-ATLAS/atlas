@@ -10,8 +10,10 @@ in logs: REST requests send it in the Authorization header, the WebSocket in its
 message. Without a valid `auth` message within 5 s the backend closes the socket with code
 4001. Right after `auth` the backend sends the current status of every camera, so a change
 between the REST request and the WebSocket is not missed; the dashboard keeps the status
-with the newest `ts`. When the token expires the socket is closed with 4001 as well, and the
-dashboard asks the operator to log in again.
+with the newest `ts`. Then it sends the `alert_card` of the incidents of the last 24 hours
+(at most 50, oldest first), so the cards are there after a page load or a reconnect too
+(S4PT-77); the dashboard keeps one card per `event_id`. When the token expires the socket
+is closed with 4001 as well, and the dashboard asks the operator to log in again.
 """
 
 import contextlib
@@ -37,6 +39,8 @@ UNAUTHORIZED = 4001  # WebSocket close code for a missing, invalid or expired to
 TRY_AGAIN_LATER = 1013  # the dashboard could not keep up; it reconnects
 
 I9_SCHEMA = "i9-dashboard-messages"
+RECENT_CARDS_HOURS = 24  # alert cards sent after `auth` (S4PT-77)
+RECENT_CARDS_LIMIT = 50
 
 
 # REST
@@ -57,7 +61,7 @@ class CameraOut(BaseModel):
     name: str
     lat: float
     lon: float
-    view_bearing: float
+    view_bearing: float | None  # null when the viewing direction is not known
     status: str | None  # online / offline; null until the vision service reported it
     status_ts: str | None
 
@@ -146,7 +150,7 @@ async def operator_socket(websocket: WebSocket) -> None:
     subscription = live.hub.subscribe()
     log.info("operator %s connected to /ws/operator", username)
     try:
-        for message in await anyio.to_thread.run_sync(_current_camera_statuses):
+        for message in await anyio.to_thread.run_sync(_current_state):
             await websocket.send_json(message)
         await _serve(websocket, subscription, expires)
     except WebSocketDisconnect:
@@ -185,13 +189,34 @@ async def _authenticate(websocket: WebSocket) -> tuple[str, datetime] | None:
     return username, expires
 
 
-def _current_camera_statuses() -> list[dict]:
+# Implements: FR-35 rev 1, FR-36 rev 1
+def _current_state() -> list[dict]:
+    """The status of every camera, then the alert cards of the recent incidents."""
     with connect() as conn:
         rows = conn.execute("SELECT camera_id, status, ts FROM camera_status ORDER BY camera_id")
-        return [
+        messages = [
             live.camera_status_message(camera_id, camera_status, live.utc_iso(ts))
             for camera_id, camera_status, ts in rows
         ]
+        # The stored I2 message keeps the snapshot_id it arrived with; a snapshot linked
+        # later (snapshot_stored) is only in the snapshot_id column.
+        rows = conn.execute(
+            """
+            SELECT message, late, snapshot_id::text FROM (
+                SELECT message, late, snapshot_id, ts FROM incidents
+                WHERE ts > now() - make_interval(hours => %s)
+                ORDER BY ts DESC
+                LIMIT %s
+            ) AS recent
+            ORDER BY ts
+            """,
+            (RECENT_CARDS_HOURS, RECENT_CARDS_LIMIT),
+        )
+        messages += [
+            live.alert_card_message(message, late, snapshot_id)
+            for message, late, snapshot_id in rows
+        ]
+    return messages
 
 
 async def _serve(websocket: WebSocket, subscription: live.Subscription, expires: datetime) -> None:
