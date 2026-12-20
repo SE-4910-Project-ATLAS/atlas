@@ -67,7 +67,7 @@ Zone option B+ (Warning Zone Width decision, S4PT-87) is the `main_roads` settin
 first junction the zone only follows these OpenStreetMap road classes and the road the
 vehicle is on, plus the last 100 m (`side_m`) of the side roads that lead into one of its
 junctions. Empty (the default) is option A, every road. B+ needs the road class of each edge,
-so import the roads again after migration `005_road_class.sql`.
+so import the roads again after migration `006_road_class.sql`.
 
 **Simulated drivers.** Places drivers on the roads around an example event (half against
 the road direction, 10 % with an old position), then times the zone and the selection
