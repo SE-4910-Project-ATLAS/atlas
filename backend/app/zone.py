@@ -13,13 +13,20 @@ on, plus the last `side_m` metres of the side roads that lead into a junction of
 An empty `main_roads` is option A, the default until the A vs B+ measurements are in.
 """
 
+# The SUMO simulation (S4PT-88) walks the zone with RoadGraph on Python 3.12, without
+# psycopg: so annotations stay strings and psycopg is only imported for type checking.
+from __future__ import annotations
+
 import heapq
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from typing import TYPE_CHECKING
 
-import psycopg
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    import psycopg
 
 DEFAULT_LENGTH_M = 1000.0  # FR-15: about 1 km by default
 MAX_AGE_S = 30.0  # D2: positions older than this are not selected
