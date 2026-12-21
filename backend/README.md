@@ -76,6 +76,12 @@ on that zone whose heading matches the direction of the road they are on and who
 position is at most 30 s old (D2). Drivers behind the vehicle, in the opposite lane or with
 an older position are not selected.
 
+Zone option B+ (Warning Zone Width decision, S4PT-87) is the `main_roads` setting: after the
+first junction the zone only follows these OpenStreetMap road classes and the road the
+vehicle is on, plus the last 100 m (`side_m`) of the side roads that lead into one of its
+junctions. Empty (the default) is option A, every road. B+ needs the road class of each edge,
+so import the roads again after migration `006_road_class.sql`.
+
 **Simulated drivers.** Places drivers on the roads around an example event (half against
 the road direction, 10 % with an old position), then times the zone and the selection
 (budget 0.2 s, NFR-09). Simulated drivers have ids starting with `sim-`; `--clear` removes
@@ -83,6 +89,7 @@ them.
 
 ```bash
 python -m app.simulate --lat 38.41 --lon 27.12 --heading 90 --drivers 2000
+python -m app.simulate --lat 38.41 --lon 27.12 --heading 90 --main-roads   # option B+
 ```
 
 ## Event consumer (S4PT-62)

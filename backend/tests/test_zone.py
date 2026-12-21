@@ -17,7 +17,7 @@ import pytest
 
 from app.cameras import read_cameras, store_cameras
 from app.roads import edges_from_overpass, store_edges
-from app.zone import RoadGraph, build_zone, save_position, select_drivers
+from app.zone import MAIN_ROADS_B_PLUS, RoadGraph, build_zone, save_position, select_drivers
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
 VEHICLE = (27.1025, 38.400, 90.0)  # lon, lat, heading east
@@ -124,6 +124,47 @@ def _store(db, nodes: dict[int, tuple[float, float]], ways: list[tuple[list[int]
         for k, (ns, ow) in enumerate(ways)
     ]
     store_edges(db, edges_from_overpass({"elements": elements}))
+
+
+def _side_street_drivers(db) -> None:
+    driver(db, "ahead", 27.106, 38.400, 90)
+    driver(db, "one-way-in-near", 27.104, 38.4005, 180)  # 55 m before the main road
+    driver(db, "one-way-in-deep", 27.104, 38.4015, 180)  # 166 m before it
+    driver(db, "cross-street-toward-near", 27.110, 38.4007, 180)  # 78 m, from the north
+    driver(db, "cross-street-from-south-near", 27.110, 38.3993, 0)  # 78 m, from the south
+    driver(db, "cross-street-toward-deep", 27.110, 38.402, 180)  # 222 m
+    driver(db, "cross-street-away", 27.110, 38.402, 0)  # turned off the main road
+    driver(db, "one-way-out", 27.108, 38.4015, 0)
+
+
+# Tests: FR-15 rev 1, FR-16 rev 1
+def test_b_plus_warns_the_last_part_of_side_streets_leading_into_the_zone(db, roads) -> None:
+    _side_street_drivers(db)
+
+    zone = build_zone(db, roads, *VEHICLE, main_roads=MAIN_ROADS_B_PLUS)
+
+    assert select_drivers(db, zone, now=NOW) == [
+        "ahead", "cross-street-from-south-near", "cross-street-toward-near", "one-way-in-near",
+    ]  # fmt: skip
+
+
+# Tests: FR-15 rev 1
+def test_an_empty_list_of_road_classes_is_the_zone_of_option_a(db, roads) -> None:
+    _side_street_drivers(db)
+
+    zone = build_zone(db, roads, *VEHICLE, main_roads=())
+
+    assert select_drivers(db, zone, now=NOW) == ["ahead", "cross-street-away", "one-way-out"]
+
+
+# Tests: FR-15 rev 1
+def test_b_plus_follows_the_road_the_vehicle_is_on_whatever_its_class(db, roads) -> None:
+    driver(db, "same-street-past-the-main-road", 27.110, 38.398, 180)
+    driver(db, "main-road-east", 27.112, 38.400, 90)
+
+    zone = build_zone(db, roads, 27.110, 38.403, 180, main_roads=MAIN_ROADS_B_PLUS)
+
+    assert select_drivers(db, zone, now=NOW) == ["main-road-east", "same-street-past-the-main-road"]
 
 
 # Tests: FR-15 rev 1
