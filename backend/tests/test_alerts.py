@@ -212,18 +212,39 @@ def test_a_repeated_event_alerts_new_drivers_in_the_zone_but_nobody_twice(db) ->
     ]
 
 
-def test_a_driver_without_an_open_socket_is_logged_and_not_alerted_again(db, caplog) -> None:
+# Tests: FR-17 rev 1
+def test_an_undelivered_alert_is_logged_and_sent_on_the_next_repeat(db, caplog) -> None:
     add_roads_and_camera(db)
-    driver(db, "offline", 27.106)
+    driver(db, "reconnecting", 27.106)
     hub = FakeHub()
+    alerter = Alerter(hub=hub)
     message = stored(db, event())
 
     with caplog.at_level(logging.INFO, logger="atlas.alerts"):
-        assert Alerter(hub=hub).dispatch(db, message) == []
-
-    assert delivery(db, message["event_id"], "offline") == (False, None, None)
+        assert alerter.dispatch(db, message) == []
+    assert delivery(db, message["event_id"], "reconnecting") == (False, None, None)
     assert "has no open socket" in caplog.text
     assert "38.4" not in caplog.text and "27.1" not in caplog.text  # no position (NFR-21)
+
+    hub.open.add("reconnecting")  # the app is back
+    assert alerter.dispatch(db, stored(db, message | {"speed": 50.0})) == ["reconnecting"]
+    assert delivery(db, message["event_id"], "reconnecting")[0] is True
+    assert alerter.dispatch(db, stored(db, message | {"speed": 55.0})) == []  # not twice
+    assert hub.messages("alert") == [("reconnecting", message["event_id"])]
+
+
+def test_an_undelivered_alert_is_not_sent_after_the_incident_was_cleared(db) -> None:
+    add_roads_and_camera(db)
+    driver(db, "offline", 27.106)
+    hub = FakeHub()
+    alerter = Alerter(hub=hub, idle_timeout_s=0, clearance_s=0)
+    last = datetime.now(UTC)
+    message = stored(db, event(), received_at=last)
+    alerter.dispatch(db, message)
+    alerter.clear_ended(db, now=last + timedelta(seconds=1))
+
+    hub.open.add("offline")
+    assert alerter.dispatch(db, message) == []
 
 
 def test_without_a_direction_the_camera_viewing_direction_is_used(db) -> None:
@@ -282,7 +303,9 @@ def test_ack_is_stored_once_and_keeps_the_first_time(db) -> None:
 # all_clear
 
 
-# Tests: FR-19 rev 1, NFR-24 rev 1
+# Tests: FR-19 rev 1
+# Also the "never too early" part of NFR-24. Its "at most 30 s after the vehicle has passed"
+# is not met yet (known limit until HLF-9, see app/alerts.py), so there is no NFR-24 note.
 def test_all_clear_is_sent_only_after_idle_timeout_and_clearance(db) -> None:
     add_roads_and_camera(db)
     driver(db, "online", 27.106)
@@ -347,6 +370,21 @@ def test_a_closing_old_socket_does_not_remove_the_new_socket_of_the_driver() -> 
         return received
 
     assert asyncio.run(main()) == [{"msg": "alert"}]
+
+
+def test_a_socket_too_far_behind_refuses_the_message_and_is_closed() -> None:
+    hub = live.DriverHub()
+
+    async def main() -> None:
+        connection = hub.register("slow", max_queued=2)
+        assert hub.send("slow", {"n": 1}) and hub.send("slow", {"n": 2})
+        assert not hub.send("slow", {"n": 3})  # refused: the row stays not delivered
+        assert connection.closing and not hub.send("slow", {"n": 4})
+        await asyncio.sleep(0)
+        received = [await connection.get() for _ in range(3)]
+        assert received == [{"n": 1}, {"n": 2}, live.CLOSE_SLOW]
+
+    asyncio.run(main())
 
 
 # /ws/driver: the alert reaches the app and its ack is stored
@@ -482,6 +520,43 @@ def test_the_consumer_alerts_the_drivers_of_a_new_event(api_db, redis_url, strea
 
     assert consumer.outcomes == {"event stored": 1}
     assert hub.messages("alert") == [("ahead", message["event_id"])]
+
+
+# Tests: FR-18 rev 1
+def test_alerts_are_sent_only_after_their_rows_are_committed(api_db) -> None:
+    add_roads_and_camera(api_db)
+    driver(api_db, "ahead", 27.106)
+    message = stored(api_db, event())
+    seen = []
+
+    class CheckingHub(FakeHub):
+        def send(self, driver_id, msg):  # another connection sees only committed rows
+            seen.append(delivery(api_db, msg["event_id"], driver_id))
+            return super().send(driver_id, msg)
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        assert Alerter(hub=CheckingHub({"ahead"})).dispatch(conn, message) == ["ahead"]
+        assert conn.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+
+    assert seen == [(False, None, None)]
+    assert delivery(api_db, message["event_id"], "ahead") == (True, None, None)
+
+
+def test_a_failed_record_sends_nothing(db) -> None:
+    add_roads_and_camera(db)
+    driver(db, "ahead", 27.106)
+    hub = FakeHub({"ahead"})
+
+    class Broken(Alerter):
+        def _record(self, conn, event):
+            super()._record(conn, event)
+            raise psycopg.errors.SerializationFailure("commit failed")
+
+    message = stored(db, event())
+    with pytest.raises(psycopg.errors.SerializationFailure):
+        Broken(hub=hub).dispatch(db, message)
+    assert hub.sent == []
+    assert delivery(db, message["event_id"], "ahead") is None  # rolled back
 
 
 def test_an_error_while_alerting_does_not_stop_the_consumer(

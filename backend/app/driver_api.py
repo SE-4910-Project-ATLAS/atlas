@@ -53,6 +53,7 @@ AUTH_TIMEOUT_S = 5.0  # I6 `auth`, as on /ws/operator
 UNAUTHORIZED = 4001  # WebSocket close code for a missing, invalid or expired token
 POLICY_VIOLATION = 1008  # too many invalid messages
 INTERNAL_ERROR = 1011  # a position could not be stored (database down); the app reconnects
+TRY_AGAIN_LATER = 1013  # the socket fell too far behind with I7 messages; the app reconnects
 MAX_INVALID_MESSAGES = 20
 MAX_MESSAGE_LENGTH = 8192  # an I6 message is a few hundred bytes
 MAX_POSITION_AGE = timedelta(seconds=60)
@@ -273,6 +274,10 @@ async def _run_tasks(
             with contextlib.suppress(RuntimeError, WebSocketDisconnect):  # the client left
                 while True:
                     message = await connection.get()
+                    if message is live.CLOSE_SLOW:
+                        log.info("driver %s: socket too slow for its messages", driver_id)
+                        await _close(websocket, TRY_AGAIN_LATER, "Too slow")
+                        break
                     await websocket.send_text(json.dumps(message, ensure_ascii=False))
             group.cancel_scope.cancel()
 

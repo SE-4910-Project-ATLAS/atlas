@@ -7,6 +7,14 @@ them the I7 `alert` over their open /ws/driver socket (FR-17). Every alert is re
 `alert_deliveries`, one row per incident and driver, so a driver is never alerted twice for
 the same incident (part of FR-18), and the app's `ack` is stored there (D3).
 
+Order. The rows are committed first and the messages are sent after the commit, so a failed
+commit never leaves a driver with an alert that has no row (which a repeat would send again).
+An alert that could not be handed to the driver's socket (no socket, or its queue is full)
+keeps `delivered = false` and is sent again on the next repeat of the event. A crash between
+the commit and `delivered = true` can therefore send one alert twice; the app ignores a
+repeated event_id (I7). `delivered` means "handed to the socket"; the ack (`acked_at`) is
+the proof that the app got it.
+
 Vehicle position. An I2 event has no coordinates: the vehicle is placed at its camera, with
 the event's `direction`, or the camera's `view_bearing` when the direction is unknown
 (Pilot Routes decision, 06.12.2026).
@@ -17,6 +25,10 @@ for `idle_timeout_s` (the vehicle has left the camera's view); `clearance_s` lat
 for the vehicle to drive through the zone, every driver alerted for it gets `all_clear`.
 A repeated event (same event_id) updates the incident and so starts both waits again. Both
 times are long on purpose: an early all-clear is the failure NFR-24 forbids.
+
+Known limit (NFR-24). NFR-24 also asks for the all-clear at most 30 s after the vehicle has
+passed. With the defaults the all-clear can come about 4 min after that (60 s + 180 s from
+the last update), so this part of NFR-24 is not met until the vehicle is followed (HLF-9).
 
 Not handled yet: FCM for drivers without an open socket (I8; such a driver is logged),
 moving the zone with the vehicle (rest of FR-18) and configurable templates (FR-48).
@@ -131,10 +143,44 @@ class Alerter:
         """Alert the drivers in the zone of a stored event; return the drivers alerted now.
 
         Called for a new event and for every repeat of it, so a driver who has entered the
-        zone since the last message is alerted too, but nobody twice (alert_deliveries).
+        zone since the last message is alerted too, and a driver whose alert was not
+        delivered is tried again, but nobody gets a delivered alert twice (alert_deliveries).
         Anything that is not an alert (late, not an emergency vehicle, unknown camera, not on
-        the road network) is logged and skipped.
+        the road network) is logged and skipped. The rows are committed before the alerts are
+        sent (see the module docstring); `conn` must not be inside a transaction.
         """
+        with conn.transaction():
+            pending = self._record(conn, event)
+        if not pending:
+            return []
+        message = check(alert_message(event))
+        event_id = event["event_id"]
+        alerted = []
+        for driver_id in pending:
+            if self.hub.send(driver_id, message):
+                alerted.append(driver_id)
+            else:
+                log.info(
+                    "event %s: driver %s has no open socket or a full queue, alert not "
+                    "delivered; tried again on the next repeat (FCM fallback is a later issue)",
+                    event_id,
+                    driver_id,
+                )
+        if alerted:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE alert_deliveries SET delivered = true "
+                    "WHERE event_id = %s AND driver_id = ANY(%s)",
+                    (event_id, alerted),
+                )
+        log.info(
+            "event %s: %d drivers to alert, %d alerted now", event_id, len(pending), len(alerted)
+        )
+        return alerted
+
+    def _record(self, conn: psycopg.Connection, event: dict) -> list[str]:
+        """Record the alert for the drivers in the zone; return those to send it to now: new
+        drivers and drivers whose earlier alert was not delivered."""
         event_id = event["event_id"]
         if event["type"] != EMERGENCY_VEHICLE:
             log.info("event %s: %s alerts are not built yet (HLF-4)", event_id, event["type"])
@@ -164,57 +210,47 @@ class Alerter:
             )
             return []
         selected = zone.select_drivers(conn, parts, max_age_s=self.max_age_s)
-        message = check(alert_message(event))
-        alerted = []
+        pending = []
         for driver_id in selected:
-            new = conn.execute(
+            row = conn.execute(
                 """
                 INSERT INTO alert_deliveries (event_id, driver_id, sent_at, delivered)
                 VALUES (%s, %s, now(), false)
-                ON CONFLICT (event_id, driver_id) DO NOTHING
+                ON CONFLICT (event_id, driver_id) DO UPDATE SET sent_at = now()
+                WHERE NOT alert_deliveries.delivered AND alert_deliveries.cleared_at IS NULL
                 RETURNING 1
                 """,
                 (event_id, driver_id),
             ).fetchone()
-            if new is None:
-                continue  # already alerted for this incident (FR-18)
-            if self.hub.send(driver_id, message):
-                conn.execute(
-                    "UPDATE alert_deliveries SET delivered = true "
-                    "WHERE event_id = %s AND driver_id = %s",
-                    (event_id, driver_id),
-                )
-                alerted.append(driver_id)
-            else:
-                log.info(
-                    "event %s: driver %s has no open socket, alert not delivered "
-                    "(FCM fallback is a later issue)",
-                    event_id,
-                    driver_id,
-                )
-        log.info(
-            "event %s: %d drivers in the zone, %d alerted now",
-            event_id,
-            len(selected),
-            len(alerted),
-        )
-        return alerted
+            if row is not None:  # None: already delivered for this incident (FR-18)
+                pending.append(driver_id)
+        if len(pending) < len(selected):
+            log.info(
+                "event %s: %d of %d drivers in the zone already alerted",
+                event_id,
+                len(selected) - len(pending),
+                len(selected),
+            )
+        return pending
 
     # Implements: FR-19 rev 1
     def clear_ended(self, conn: psycopg.Connection, now: datetime | None = None) -> list[str]:
         """Send all_clear for the incidents that ended at least clearance_s ago; return
-        their event_ids."""
+        their event_ids. `cleared_at` is committed before the messages are sent, so an
+        all_clear is never sent twice; `conn` must not be inside a transaction."""
         now = now or datetime.now(UTC)
         due = now - timedelta(seconds=self.idle_timeout_s + self.clearance_s)
-        rows = conn.execute(
-            """
-            UPDATE alert_deliveries d SET cleared_at = %s
-            FROM incidents i
-            WHERE i.event_id = d.event_id AND d.cleared_at IS NULL AND i.last_received_at <= %s
-            RETURNING d.event_id::text, d.driver_id, d.delivered
-            """,
-            (now, due),
-        ).fetchall()
+        with conn.transaction():
+            rows = conn.execute(
+                """
+                UPDATE alert_deliveries d SET cleared_at = %s
+                FROM incidents i
+                WHERE i.event_id = d.event_id AND d.cleared_at IS NULL
+                    AND i.last_received_at <= %s
+                RETURNING d.event_id::text, d.driver_id, d.delivered
+                """,
+                (now, due),
+            ).fetchall()
         cleared: dict[str, None] = {}
         for event_id, driver_id, delivered in rows:
             cleared[event_id] = None
@@ -232,8 +268,7 @@ class Alerter:
             nonlocal conn
             if conn is None or conn.closed:
                 conn = connect(dsn)
-            with conn.transaction():
-                self.clear_ended(conn)
+            self.clear_ended(conn)
 
         try:
             while True:

@@ -78,21 +78,51 @@ class Hub:
 hub = Hub()
 
 
+# Put in a driver's send queue instead of a message: the socket is too slow and is closed.
+CLOSE_SLOW = object()
+
+
 class DriverConnection:
-    """The open /ws/driver socket of one driver: its event loop and its send queue."""
+    """The open /ws/driver socket of one driver: its event loop and its send queue.
+
+    At most `max_queued` messages wait for the socket. `offer` counts them in the calling
+    thread, so it knows at once whether a message was queued: when the socket is that far
+    behind, the message is refused (the caller keeps it as not delivered) and the socket
+    is closed, so the app reconnects.
+    """
 
     def __init__(self, loop: asyncio.AbstractEventLoop, max_queued: int) -> None:
         self.loop = loop
-        self.queue: asyncio.Queue = asyncio.Queue(max_queued)
+        self.queue: asyncio.Queue = asyncio.Queue()
+        self.max_queued = max_queued
+        self.closing = False
+        self._waiting = 0
+        self._lock = threading.Lock()
 
-    def put(self, message: dict) -> None:
-        """Runs in the connection's event loop. A full queue drops the new message: a
-        socket that is that far behind is closed by its own send task soon anyway."""
-        with contextlib.suppress(asyncio.QueueFull):
-            self.queue.put_nowait(message)
+    def offer(self, message: dict) -> bool:
+        """Queue a message from any thread; False if it was not queued."""
+        with self._lock:
+            if self.closing:
+                return False
+            if self._waiting >= self.max_queued:
+                self.closing = True
+                item = CLOSE_SLOW
+            else:
+                self._waiting += 1
+                item = message
+        try:
+            self.loop.call_soon_threadsafe(self.queue.put_nowait, item)
+        except RuntimeError:  # the loop of a socket that is just closing is already closed
+            return False
+        return item is message
 
-    async def get(self) -> dict:
-        return await self.queue.get()
+    async def get(self) -> dict | object:
+        """The next message, or CLOSE_SLOW."""
+        item = await self.queue.get()
+        if item is not CLOSE_SLOW:
+            with self._lock:
+                self._waiting -= 1
+        return item
 
 
 class DriverHub:
@@ -121,16 +151,12 @@ class DriverHub:
 
     def send(self, driver_id: str, message: dict) -> bool:
         """Queue a message for the driver's socket (from any thread); False when the driver
-        has no open socket."""
+        has no open socket or the socket is too far behind (it is then closed)."""
         with self._lock:
             connection = self._connections.get(driver_id)
         if connection is None:
             return False
-        try:
-            connection.loop.call_soon_threadsafe(connection.put, message)
-        except RuntimeError:  # the loop of a socket that is just closing is already closed
-            return False
-        return True
+        return connection.offer(message)
 
     def connected(self, driver_id: str) -> bool:
         with self._lock:

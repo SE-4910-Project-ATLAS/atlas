@@ -208,14 +208,25 @@ schema `contracts/schemas/i7-driver-messages.schema.json`).
    before it is sent.
 3. **Once per driver (FR-18).** `alert_deliveries` (migration 007) has one row per event
    and driver. A repeated event alerts drivers who have entered the zone since, but nobody
-   twice. A driver without an open socket is logged (without a position) and gets a row
-   with `delivered = false`; the FCM fallback is a later issue.
+   gets a delivered alert twice. A driver without an open socket (or whose socket is too
+   far behind; it is then closed with `1013`) is logged without a position and keeps
+   `delivered = false`; the next repeat of the event tries again, until the incident is
+   cleared. The FCM fallback is a later issue.
+   The rows are committed before the alerts are sent, so a failed commit never leaves an
+   alert without a row. `delivered` means "handed to the socket"; the ack is the proof
+   that the app got the alert. A crash between sending and recording can send one alert
+   twice, which the app ignores (same `event_id`).
 4. **Ack.** The app's I7 `ack` sets `acked_at` once; a repeated ack keeps the first time.
 5. **all_clear (FR-19).** There is no tracking of the vehicle yet, so an incident counts as
    over when no update came for `ALERT_IDLE_TIMEOUT_S` (default 60 s) and then
    `ALERT_CLEARANCE_S` (default 180 s) more have passed. An update starts both waits
    again. Then every alerted driver gets one I7 `all_clear`. A background task of the API
    checks this every `ALERT_CHECK_S` (default 1 s).
+
+**Known limit (NFR-24).** NFR-24 asks for no early all-clear (met: the waits are long on
+purpose) and for the all-clear at most 30 s after the vehicle has passed (not met yet).
+Without following the vehicle from camera to camera (HLF-9) the backend cannot see it pass,
+so with the defaults the all-clear can come about 4 min (60 s + 180 s) after the last update.
 
 Not alerted, only logged: late events (D1), types other than `emergency_vehicle`, unknown
 cameras and cameras off the road network. An error while alerting is logged and does not

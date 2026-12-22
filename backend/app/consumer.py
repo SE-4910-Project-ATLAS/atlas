@@ -30,6 +30,7 @@ import time
 from datetime import UTC, datetime
 
 import psycopg
+from psycopg.pq import TransactionStatus
 from redis import exceptions as redis_errors
 from redis.asyncio import Redis
 
@@ -168,12 +169,16 @@ class Consumer:
         try:
             if self.conn is None or self.conn.closed:
                 self.conn = connect(self.dsn)
-            with self.conn.transaction():
-                self.alerter.dispatch(self.conn, message)
+            self.alerter.dispatch(self.conn, message)  # commits before it sends (S4PT-75)
         except Exception:  # noqa: BLE001 - a failed alert must not stop the event stream
             log.exception("alerts for event %s failed", message.get("event_id"))
             if self.conn is not None and self.conn.closed:
                 self.conn = None
+            elif (
+                self.conn is not None
+                and self.conn.info.transaction_status != TransactionStatus.IDLE
+            ):
+                self.conn.rollback()  # do not leave a transaction open for the next store
 
     def _store(self, stream: str, message: dict, received_at: datetime) -> str:
         if self.conn is None or self.conn.closed:
