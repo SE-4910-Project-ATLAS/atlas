@@ -53,6 +53,9 @@ coordinates are shown.
 - If starting fails on the phone itself (for example the location service throws), the
   status shows "Başlatılamadı" and the start button comes back, instead of staying on
   "Bağlanıyor".
+- If the position stream fails during a drive (for example the location service is
+  switched off), Driving Mode ends: the app sends `driving_mode_off`, stops the GPS and
+  shows "Konum kapalı" with the start button (S4PT-78).
 - On Android a foreground service with the notification "ATLAS Sürüş Modu açık" keeps the
   positions coming while the screen is locked. iOS has the location texts and the
   `location` background mode in `Info.plist`, but it has not been built or tried yet (no
