@@ -31,7 +31,7 @@ def write(tmp_path: Path, entry: str) -> Path:
     return file
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_the_pilot_list_has_every_camera_of_the_corridors_once() -> None:
     cameras = read_cameras(PILOT_CAMERAS)
 
@@ -67,7 +67,7 @@ def test_the_pilot_list_holds_no_stream_address() -> None:
     assert "url" not in text
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_a_camera_without_viewing_direction_and_measurement_is_accepted(tmp_path: Path) -> None:
     [camera] = read_cameras(write(tmp_path, ""))
 
@@ -80,7 +80,7 @@ def test_delivers_frames_must_be_true_or_false(tmp_path: Path) -> None:
         read_cameras(write(tmp_path, 'delivers_frames = "yes"'))
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_the_pilot_cameras_are_stored_with_their_marks(db) -> None:
     store_cameras(db, read_cameras(PILOT_CAMERAS))
 
@@ -110,7 +110,7 @@ def test_storing_the_pilot_cameras_again_changes_nothing_else(db) -> None:
     assert row == (None,)
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_replace_removes_the_cameras_that_are_not_in_the_file(db) -> None:
     db.execute(
         "INSERT INTO cameras (id, name, geom, view_bearing) "

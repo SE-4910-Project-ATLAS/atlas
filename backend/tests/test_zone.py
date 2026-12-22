@@ -75,7 +75,7 @@ def test_only_drivers_ahead_in_the_same_direction_with_a_fresh_position_are_sele
     ]  # fmt: skip
 
 
-# Tests: FR-15 rev 1, FR-16 rev 1
+# Tests: FR-15 rev 2, FR-16 rev 1
 def test_zone_does_not_turn_back_over_a_divided_road(db) -> None:
     # Two one-way carriageways 22 m apart (eastbound north, westbound south), crossed by a
     # two-way street at lon 27.110. Without the turn rule the zone runs east, turns into the
@@ -97,7 +97,7 @@ def test_zone_does_not_turn_back_over_a_divided_road(db) -> None:
     assert select_drivers(db, zone, now=NOW) == ["ahead", "turned-left", "turned-right"]
 
 
-# Tests: FR-15 rev 1, FR-16 rev 1
+# Tests: FR-15 rev 2, FR-16 rev 1
 def test_zone_does_not_go_round_a_block_and_come_back_behind_the_vehicle(db) -> None:
     # Two parallel two-way streets 222 m apart, joined at lon 27.104 and 27.108. A vehicle
     # driving east at 27.105 could turn left at 27.108, left again on the north street and
@@ -137,7 +137,7 @@ def _side_street_drivers(db) -> None:
     driver(db, "one-way-out", 27.108, 38.4015, 0)
 
 
-# Tests: FR-15 rev 1, FR-16 rev 1
+# Tests: FR-15 rev 2, FR-16 rev 1
 def test_b_plus_warns_the_last_part_of_side_streets_leading_into_the_zone(db, roads) -> None:
     _side_street_drivers(db)
 
@@ -148,7 +148,7 @@ def test_b_plus_warns_the_last_part_of_side_streets_leading_into_the_zone(db, ro
     ]  # fmt: skip
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_an_empty_list_of_road_classes_is_the_zone_of_option_a(db, roads) -> None:
     _side_street_drivers(db)
 
@@ -157,7 +157,7 @@ def test_an_empty_list_of_road_classes_is_the_zone_of_option_a(db, roads) -> Non
     assert select_drivers(db, zone, now=NOW) == ["ahead", "cross-street-away", "one-way-out"]
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_b_plus_follows_the_road_the_vehicle_is_on_whatever_its_class(db, roads) -> None:
     driver(db, "same-street-past-the-main-road", 27.110, 38.398, 180)
     driver(db, "main-road-east", 27.112, 38.400, 90)
@@ -167,7 +167,7 @@ def test_b_plus_follows_the_road_the_vehicle_is_on_whatever_its_class(db, roads)
     assert select_drivers(db, zone, now=NOW) == ["main-road-east", "same-street-past-the-main-road"]
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_zone_length_is_configurable(db, roads) -> None:
     driver(db, "ahead-305m", 27.106, 38.400, 90)
 
@@ -175,7 +175,7 @@ def test_zone_length_is_configurable(db, roads) -> None:
     assert selected(db, roads, length_m=400) == ["ahead-305m"]
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_zone_follows_the_vehicle_heading(db, roads) -> None:
     driver(db, "west-ahead", 27.1005, 38.400, 270)
     driver(db, "east-ahead", 27.106, 38.400, 90)
@@ -185,7 +185,7 @@ def test_zone_follows_the_vehicle_heading(db, roads) -> None:
     assert select_drivers(db, zone, now=NOW) == ["west-ahead"]
 
 
-# Tests: FR-15 rev 1
+# Tests: FR-15 rev 2
 def test_no_zone_when_the_vehicle_is_not_on_a_road(db, roads) -> None:
     assert build_zone(db, roads, 27.105, 38.410, 90) == []
 

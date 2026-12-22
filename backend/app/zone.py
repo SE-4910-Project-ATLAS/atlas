@@ -123,7 +123,7 @@ class RoadGraph:
         )
         return cls([_Edge(*r[:6], (r[6], r[7]), (r[8], r[9]), r[10], r[11]) for r in rows])
 
-    # Implements: FR-15 rev 1, FR-16 rev 1
+    # Implements: FR-15 rev 2, FR-16 rev 1
     def walk(
         self,
         edge_id: int,
@@ -238,7 +238,7 @@ def locate(
     return (row[0], row[1]) if row else None
 
 
-# Implements: FR-15 rev 1
+# Implements: FR-15 rev 2
 def build_zone(
     conn: psycopg.Connection,
     graph: RoadGraph,
