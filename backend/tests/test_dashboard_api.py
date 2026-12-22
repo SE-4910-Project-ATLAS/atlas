@@ -57,7 +57,7 @@ def api_db():
     with connect() as conn:
         migrate(conn)
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("TRUNCATE operators, cameras, camera_status, incidents")
+        conn.execute("TRUNCATE operators, cameras, camera_status, alert_deliveries, incidents")
         operators.create(conn, "operator1", PASSWORD)
         conn.execute(
             """
@@ -67,7 +67,7 @@ def api_db():
             """
         )
         yield conn
-        conn.execute("TRUNCATE operators, cameras, camera_status, incidents")
+        conn.execute("TRUNCATE operators, cameras, camera_status, alert_deliveries, incidents")
 
 
 def set_status(conn: psycopg.Connection, camera_id: str, status: str, ts: datetime) -> None:

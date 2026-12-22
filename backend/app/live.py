@@ -6,6 +6,10 @@ each time it stores a newer camera status, an `alert_card` for each new incident
 `snapshot_ready` when the snapshot of an incident is stored later (app/consumer.py,
 S4PT-77).
 
+`drivers` (DriverHub, S4PT-75) does the same for the driver app: each open `/ws/driver`
+socket registers under its driver_id, and `drivers.send(driver_id, ...)` hands an I7
+message to that one socket.
+
 `publish` may be called from any thread: each subscription keeps the event loop of its
 connection and gets the message through `call_soon_threadsafe`. A connection that cannot
 keep up (more than MAX_QUEUED messages waiting) is closed, and the dashboard reconnects and
@@ -72,6 +76,68 @@ class Hub:
 
 
 hub = Hub()
+
+
+class DriverConnection:
+    """The open /ws/driver socket of one driver: its event loop and its send queue."""
+
+    def __init__(self, loop: asyncio.AbstractEventLoop, max_queued: int) -> None:
+        self.loop = loop
+        self.queue: asyncio.Queue = asyncio.Queue(max_queued)
+
+    def put(self, message: dict) -> None:
+        """Runs in the connection's event loop. A full queue drops the new message: a
+        socket that is that far behind is closed by its own send task soon anyway."""
+        with contextlib.suppress(asyncio.QueueFull):
+            self.queue.put_nowait(message)
+
+    async def get(self) -> dict:
+        return await self.queue.get()
+
+
+class DriverHub:
+    """The open /ws/driver sockets by driver_id, to send I7 messages to one driver (S4PT-75).
+
+    A driver has at most one entry: a new socket of the same driver (the app reconnected)
+    replaces the old one. `unregister` removes an entry only if it is still the caller's
+    own connection, so the closing old socket does not remove the new one.
+    """
+
+    def __init__(self) -> None:
+        self._connections: dict[str, DriverConnection] = {}
+        self._lock = threading.Lock()
+
+    def register(self, driver_id: str, max_queued: int = 100) -> DriverConnection:
+        """Register the calling socket; call it from the socket's event loop."""
+        connection = DriverConnection(asyncio.get_running_loop(), max_queued)
+        with self._lock:
+            self._connections[driver_id] = connection
+        return connection
+
+    def unregister(self, driver_id: str, connection: DriverConnection) -> None:
+        with self._lock:
+            if self._connections.get(driver_id) is connection:
+                del self._connections[driver_id]
+
+    def send(self, driver_id: str, message: dict) -> bool:
+        """Queue a message for the driver's socket (from any thread); False when the driver
+        has no open socket."""
+        with self._lock:
+            connection = self._connections.get(driver_id)
+        if connection is None:
+            return False
+        try:
+            connection.loop.call_soon_threadsafe(connection.put, message)
+        except RuntimeError:  # the loop of a socket that is just closing is already closed
+            return False
+        return True
+
+    def connected(self, driver_id: str) -> bool:
+        with self._lock:
+            return driver_id in self._connections
+
+
+drivers = DriverHub()
 
 
 def utc_iso(moment: datetime) -> str:

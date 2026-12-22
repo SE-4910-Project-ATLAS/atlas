@@ -6,8 +6,10 @@ read but not stored (the backend stopped, or the database failed) stays pending 
 and is read again when the consumer starts. Invalid entries are logged and acknowledged,
 because reading them again would not make them valid.
 
-The consumer runs inside the API process (app/main.py), because the next steps send the
-alerts over the WebSockets of the same process (D3).
+The consumer runs inside the API process (app/main.py), because it sends the driver alerts
+over the WebSockets of the same process (D3): after a new or repeated emergency-vehicle
+event is stored, app/alerts.py alerts the drivers in its warning zone (S4PT-75). An error
+there is logged and does not stop the consumer; the entry is acknowledged either way.
 
 Settings (environment):
     REDIS_URL         Redis address, e.g. redis://redis:6379/0
@@ -31,7 +33,7 @@ import psycopg
 from redis import exceptions as redis_errors
 from redis.asyncio import Redis
 
-from app import events, live
+from app import alerts, events, live
 from app.db import connect
 
 log = logging.getLogger("atlas.consumer")
@@ -39,6 +41,8 @@ log = logging.getLogger("atlas.consumer")
 GROUP = "backend"
 STREAMS = (events.EVENTS_STREAM, events.CAMERA_STATUS_STREAM)
 RETRY_PENDING_S = 5.0
+# A new or repeated event: alert the drivers in its zone (S4PT-75). Late ones are skipped there.
+ALERT_OUTCOMES = ("event stored", "event updated")
 
 
 class Consumer:
@@ -50,6 +54,7 @@ class Consumer:
         block_ms: int = 5000,
         count: int = 100,
         retry_pending_s: float = RETRY_PENDING_S,
+        alerter: alerts.Alerter | None = None,
     ) -> None:
         self.redis = redis
         self.dsn = dsn
@@ -57,6 +62,7 @@ class Consumer:
         self.block_ms = block_ms
         self.count = count
         self.retry_pending_s = retry_pending_s
+        self.alerter = alerter
         self.conn: psycopg.Connection | None = None
         self.outcomes: dict[str, int] = {}
         self.state = "starting"  # starting, running, redis_unreachable, stopped
@@ -133,6 +139,8 @@ class Consumer:
                     self._count("error")
                     return "error"
                 self._publish(outcome, message)
+                if self.alerter is not None and outcome.startswith(ALERT_OUTCOMES):
+                    await asyncio.to_thread(self._alert, message)
         await self.redis.xack(stream, GROUP, entry_id)
         self._count(outcome)
         log.info("%s %s: %s", stream, entry_id, outcome)
@@ -154,6 +162,18 @@ class Consumer:
             live.hub.publish(live.alert_card_message(message, late=outcome.endswith("(late)")))
         elif outcome == "snapshot linked":
             live.hub.publish(live.snapshot_ready_message(message))
+
+    def _alert(self, message: dict) -> None:
+        """Alert the drivers of a stored event (S4PT-75); never stops the consumer."""
+        try:
+            if self.conn is None or self.conn.closed:
+                self.conn = connect(self.dsn)
+            with self.conn.transaction():
+                self.alerter.dispatch(self.conn, message)
+        except Exception:  # noqa: BLE001 - a failed alert must not stop the event stream
+            log.exception("alerts for event %s failed", message.get("event_id"))
+            if self.conn is not None and self.conn.closed:
+                self.conn = None
 
     def _store(self, stream: str, message: dict, received_at: datetime) -> str:
         if self.conn is None or self.conn.closed:
@@ -240,7 +260,9 @@ async def run_from_environment() -> None:
         # The socket timeout must be longer than the blocking read (5 s), or every quiet read
         # would end in a timeout error (redis-py's default socket_timeout is 5 s).
         redis = Redis.from_url(os.environ["REDIS_URL"], decode_responses=True, socket_timeout=15)
-        _active = Consumer(redis, name=consumer_name, block_ms=5000)
+        _active = Consumer(
+            redis, name=consumer_name, block_ms=5000, alerter=alerts.Alerter.from_environment()
+        )
         log.info("event consumer started as %s/%s", GROUP, _active.name)
         await _active.run()
     except asyncio.CancelledError:

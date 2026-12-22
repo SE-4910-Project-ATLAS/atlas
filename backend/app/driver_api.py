@@ -2,7 +2,9 @@
 
     POST /drivers        registers an installation of the app -> driver_id and driver token
                          (Caddy serves it as /api/drivers)
-    WS   /ws/driver      I6 messages in Driving Mode; the first message must be `auth`
+    WS   /ws/driver      I6 messages in Driving Mode; the first message must be `auth`.
+                         The backend sends I7 `alert` and `all_clear` on the same socket and
+                         the app answers an alert with I7 `ack` (S4PT-75, D3).
     POST /location       one I6 `position` when the socket is down (Bearer driver token)
 
 There is no driver account: the app registers itself once and keeps the token on the
@@ -40,7 +42,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
-from app import auth, events, live, zone
+from app import alerts, auth, events, live, zone
 from app.db import connect
 
 log = logging.getLogger("atlas.driver")
@@ -56,6 +58,7 @@ MAX_MESSAGE_LENGTH = 8192  # an I6 message is a few hundred bytes
 MAX_POSITION_AGE = timedelta(seconds=60)
 
 I6_SCHEMA = "i6-driver-location"
+I7_SCHEMA = "i7-driver-messages"  # only `ack` is accepted from the app
 
 
 class RegistrationResponse(BaseModel):
@@ -88,8 +91,8 @@ def known_driver(token: str) -> tuple[str, datetime] | None:
 
 
 def parse(text: str | bytes | None) -> dict | None:
-    """A valid I6 message, else None. NaN and Infinity are refused (JSON has neither, and a
-    schema range check does not catch NaN)."""
+    """A valid I6 message or I7 `ack`, else None. NaN and Infinity are refused (JSON has
+    neither, and a schema range check does not catch NaN)."""
     if not text or len(text) > MAX_MESSAGE_LENGTH:
         return None
     try:
@@ -97,6 +100,8 @@ def parse(text: str | bytes | None) -> dict | None:
     except ValueError, RecursionError:  # also bad UTF-8; RecursionError: deep nesting
         return None
     if not events.validators()[I6_SCHEMA].is_valid(data):
+        if isinstance(data, dict) and data.get("msg") == "ack":
+            return data if events.validators()[I7_SCHEMA].is_valid(data) else None
         return None
     if "ts" in data:
         try:  # the schema pattern also lets through dates like 2026-02-30
@@ -138,6 +143,13 @@ def store_position(driver_id: str, message: dict) -> bool:
 def forget_position(driver_id: str) -> None:
     with connect() as conn:
         zone.delete_position(conn, driver_id)
+
+
+def store_ack(driver_id: str, event_id: str) -> None:
+    """Record the app's ack of an alert (D3); an ack for an unknown alert is ignored."""
+    with connect() as conn:
+        if not alerts.store_ack(conn, event_id, driver_id):
+            log.info("driver %s acked an alert it was not sent", driver_id)
 
 
 # REST
@@ -217,9 +229,20 @@ async def _authenticate(websocket: WebSocket) -> tuple[str, datetime] | None:
 
 
 async def _serve(websocket: WebSocket, driver_id: str, expires: datetime) -> None:
-    """Store positions until the driver leaves, ends Driving Mode or the token expires."""
+    """Store positions and send the driver's I7 messages until the driver leaves, ends
+    Driving Mode or the token expires. When one task ends, the others are cancelled."""
     remaining_s = max(0.0, (expires - datetime.now(UTC)).total_seconds())
+    connection = live.drivers.register(driver_id)
+    try:
+        await _run_tasks(websocket, driver_id, remaining_s, connection)
+    finally:
+        # Only this socket's own entry: a reconnect of the same driver may have replaced it.
+        live.drivers.unregister(driver_id, connection)
 
+
+async def _run_tasks(
+    websocket: WebSocket, driver_id: str, remaining_s: float, connection: live.DriverConnection
+) -> None:
     async with anyio.create_task_group() as group:
 
         async def receive() -> None:
@@ -245,15 +268,27 @@ async def _serve(websocket: WebSocket, driver_id: str, expires: datetime) -> Non
             await _close(websocket, UNAUTHORIZED, "Token expired")
             group.cancel_scope.cancel()
 
+        # Implements: FR-17 rev 1
+        async def send() -> None:
+            with contextlib.suppress(RuntimeError, WebSocketDisconnect):  # the client left
+                while True:
+                    message = await connection.get()
+                    await websocket.send_text(json.dumps(message, ensure_ascii=False))
+            group.cancel_scope.cancel()
+
         group.start_soon(receive)
         group.start_soon(expire)
+        group.start_soon(send)
 
 
 async def _handle(websocket: WebSocket, driver_id: str, message: dict) -> bool:
-    """Store or forget the position; False when the socket was closed."""
+    """Store or forget the position, or store an ack; False when the socket was closed."""
     try:
         if message["msg"] == "position":
             await anyio.to_thread.run_sync(store_position, driver_id, message)
+            return True
+        if message["msg"] == "ack":
+            await anyio.to_thread.run_sync(store_ack, driver_id, message["event_id"])
             return True
         await anyio.to_thread.run_sync(forget_position, driver_id)  # driving_mode_off
     except Exception as error:  # noqa: BLE001 - only the type is logged, never the message

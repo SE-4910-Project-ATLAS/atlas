@@ -17,7 +17,10 @@ def db():
         migrate(conn)
         conn.commit()
         conn.execute("SELECT 1")  # open a transaction, so the test's writes become savepoints
-        conn.execute("TRUNCATE road_edges, cameras, driver_positions, incidents, camera_status")
+        conn.execute(
+            "TRUNCATE road_edges, cameras, driver_positions, alert_deliveries, incidents, "
+            "camera_status"
+        )
         yield conn
         conn.rollback()
 
@@ -38,9 +41,9 @@ def committed_db():
     with connect() as conn:
         migrate(conn)
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("TRUNCATE incidents, camera_status")
+        conn.execute("TRUNCATE alert_deliveries, incidents, camera_status")
         yield conn
-        conn.execute("TRUNCATE incidents, camera_status")
+        conn.execute("TRUNCATE alert_deliveries, incidents, camera_status")
 
 
 @pytest.fixture

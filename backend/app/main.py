@@ -5,19 +5,24 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Response
 
-from app import auth, consumer, dashboard_api, driver_api
+from app import alerts, auth, consumer, dashboard_api, driver_api
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Run the event consumer (S4PT-62) in the background while the API runs."""
+    """Run the event consumer (S4PT-62) and the all-clear check (S4PT-75) in the background
+    while the API runs."""
     auth.secret()  # S4PT-66: stop at start if JWT_SECRET is too short; warn if it is empty
-    task = asyncio.create_task(consumer.run_from_environment()) if consumer.enabled() else None
+    tasks = []
+    if consumer.enabled():
+        tasks.append(asyncio.create_task(consumer.run_from_environment()))
+        tasks.append(asyncio.create_task(alerts.run_clearer_from_environment()))
     yield
-    if task is not None:
+    for task in tasks:
         task.cancel()
+    for task in tasks:
         with contextlib.suppress(asyncio.CancelledError):
             await task
 
