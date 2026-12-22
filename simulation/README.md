@@ -1,9 +1,11 @@
 # ATLAS simulation (SUMO)
 
 Measures how ATLAS changes an ambulance's travel time when 0 %, 10 %, 20 %, 30 % or
-50 % of the normal cars use the app (S4PT-71, NFR-23, O7). It builds on the Göztepe – Güzelyalı
+50 % of the normal cars use the app (S4PT-71, NFR-23, O7), with warning zone option A and
+option B+ of the Warning Zone Width decision, and how many warned drivers are on side
+streets with each (S4PT-88). It builds on the Göztepe – Güzelyalı
 scenario of S4PT-55 ([SUMO Setup and First Scenario](https://se-4910-project-n5lwhmz9.atlassian.net/wiki/spaces/SE/pages/32702467/SUMO+Setup+and+First+Scenario+S4PT-55)).
-The ATLAS alert is a simplified TraCI model, not the real backend.
+The ATLAS alert is a simplified TraCI model; only the warning zone is the backend's own code.
 
 ## How to run
 
@@ -15,9 +17,10 @@ root:
 python simulation/run_all.py
 ```
 
-This runs 5 settings × 10 seeds with headless `sumo` (about 2 minutes) and writes
-`results.csv` and `results.md`. Running it again gives the same files byte for byte.
-One run on its own: `python simulation/atlas_alert.py 0.2 7` (share, seed).
+This runs 2 zone options × 5 shares × 10 seeds with headless `sumo` (about 5 minutes) and
+writes `results.csv` and `results.md`. Running it again gives the same files byte for byte.
+One run on its own: `python simulation/atlas_alert.py 0.2 7` (share, seed; add `--b-plus`
+for zone option B+).
 
 To watch one run with the ATLAS alerts in `sumo-gui`:
 
@@ -36,10 +39,10 @@ then, close the window.
 | Path | Content |
 | --- | --- |
 | `goztepe/` | S4PT-55 scenario, unchanged: network (`goztepe.net.xml`), 300 random car trips (`goztepe.rou.xml`), boulevard flow and `ambulance_0` (`goztepe.emergency.rou.xml`), configuration, sumo-gui view, screenshot script |
-| `atlas_alert.py` | One run: ATLAS-user type distribution, virtual cameras, alert and driver reaction (TraCI) |
+| `atlas_alert.py` | One run: ATLAS-user type distribution, virtual cameras, warning zone, alert and driver reaction (TraCI) |
 | `run_all.py` | All settings and seeds; writes the results |
-| `results.csv` | One row per run: share, seed, ambulance `duration`, `timeLoss`, `waitingTime`, number of warned cars |
-| `results.md` | Mean, standard deviation, min and max per setting |
+| `results.csv` | One row per run: zone option, share, seed, ambulance `duration`, `timeLoss`, `waitingTime`, warned cars, warned cars on side streets, ATLAS users on the zone per alert |
+| `results.md` | Mean, standard deviation, min and max per setting, and the cost of false alarms |
 | `output/` | Generated per run (type files, routes, tripinfo); not in Git |
 
 The network is derived from OpenStreetMap data, © OpenStreetMap contributors, available
@@ -64,10 +67,21 @@ under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The original
 - **Delay:** the alert reaches the cars 2 s after the ambulance passes a camera (NFR-09:
   ≤ 2.0 s from the confirmed frame to the alert). Detection and the camera stream delay are
   not modelled; the camera always sees the ambulance.
-- **Warning zone:** ATLAS users on the ambulance's remaining route, between the ambulance
-  and 1 km past the camera, at the moment the alert arrives (FR-15). Being on the
-  ambulance's route means the same direction. Cars behind the ambulance, on other roads or
-  inside a junction at that moment are not warned (FR-16).
+- **Warning zone:** walked by `RoadGraph.walk` of `backend/app/zone.py` (FR-15) on the
+  car roads of the SUMO network, 1 km from the camera in the ambulance's direction, as the
+  backend would for an event of that camera. Option A follows every road; option B+ only
+  main roads (OSM primary, secondary, tertiary and higher) and the ambulance's road after
+  the first junction, plus the last 100 m of side roads leading into a junction of the zone.
+  When the alert arrives, every ATLAS user on the zone is warned; SUMO edges are directed,
+  so they drive in the zone's direction (FR-16). Cars inside a junction at that moment are
+  not warned. The walk needs no `psycopg`: the backend code is imported from `backend/`.
+- **Side streets:** roads that are not OSM primary, secondary, tertiary or higher. The
+  warned cars on them are counted (S4PT-88). A warned car off the ambulance's route keeps
+  the alert, and forms the rescue lane if it enters the route ahead of the ambulance.
+- **False alarms:** a false alarm opens the same zone, so the ATLAS users on the zone per
+  alert, times the false-alarm rate of S4PT-89 (0.10 per hour and camera on average over
+  30.4 h of clips, 95 % upper bound 0.26, and 0.45 on the worst camera), give the drivers
+  warned for nothing per hour.
 - **What "warned" means:** a warned car keeps driving normally until the ambulance is
   within 300 m behind it on its route (instead of SUMO's default 25 m). It then forms the
   rescue lane as SUMO's bluelight device makes cars do: on the leftmost lane it moves to

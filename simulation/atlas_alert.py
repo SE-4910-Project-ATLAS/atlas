@@ -1,17 +1,21 @@
 """ATLAS alert in SUMO (S4PT-71): one run of the Göztepe scenario with a share of ATLAS users.
 
-A simplified model of the ATLAS chain, not the real backend: when the ambulance passes a
-virtual camera, the alert reaches ATLAS users after the NFR-09 latency; users inside the
-warning zone (about 1 km ahead on the ambulance's route, same direction, as in FR-15 and
-FR-16) are warned. A warned car forms the rescue lane like SUMO's bluelight device does,
-but from 300 m instead of 25 m. All other cars keep the default SUMO behaviour. The
-assumptions are listed in README.md.
+A simplified model of the ATLAS chain: when the ambulance passes a virtual camera, the alert
+reaches ATLAS users after the NFR-09 latency; users inside the warning zone are warned. The
+zone is walked with the backend's own code (`backend/app/zone.py`, FR-15) on the SUMO road
+network, from the camera ahead of the ambulance, with zone option A or B+ (S4PT-88). A
+warned car forms the rescue lane like SUMO's bluelight device does, but from 300 m instead
+of 25 m. All other cars keep the default SUMO behaviour. The assumptions are listed in
+README.md.
 
-Usage: python simulation/atlas_alert.py <share 0..1> <seed> [--gui]   (run_all.py runs all)
+Usage: python simulation/atlas_alert.py <share 0..1> <seed> [--b-plus] [--gui]
+(run_all.py runs all)
 With --gui the run is shown in sumo-gui: normal cars yellow, ATLAS users blue, warned
 ATLAS cars orange, warned cars forming the rescue lane red.
 """
 
+import functools
+import math
 import sys
 from pathlib import Path
 from xml.etree import ElementTree
@@ -23,11 +27,15 @@ HERE = Path(__file__).resolve().parent
 SCENARIO = HERE / "goztepe"
 OUTPUT = HERE / "output"
 
+sys.path.insert(0, str(HERE.parent / "backend"))
+from app.zone import DEFAULT_LENGTH_M, MAIN_ROADS_B_PLUS, RoadGraph, _Edge  # noqa: E402
+
+ZONES = {"A": (), "B+": MAIN_ROADS_B_PLUS}  # road classes followed after the first junction
+
 AMBULANCE = "ambulance_0"
 ATLAS_TYPE = "atlas_user"
 CAMERAS = 4  # evenly spaced stand-ins for İZUM cameras K19-K22 (positions unknown)
 ALERT_DELAY = 2.0  # s, NFR-09: confirmed frame -> alert
-ZONE_LENGTH = 1000.0  # m ahead of the camera, FR-15
 REACTION_DIST = 300.0  # m, warned drivers; SUMO's default for everyone else is 25 m
 # Strategic (follow the route) and sublane changes only, so a warned car does not move into
 # the rescue lane but can still reach its next edge.
@@ -83,15 +91,85 @@ def route_pos(veh: str, offsets: dict[str, float]) -> float | None:
     return offsets[edge] + traci.vehicle.getLanePosition(veh)
 
 
-def warn(warned: dict, offsets: dict[str, float], amb_pos: float, camera: float) -> None:
-    """Deliver one alert: ATLAS users between the ambulance and 1 km past the camera."""
-    for veh in traci.vehicle.getIDList():
-        if veh in warned or traci.vehicle.getTypeID(veh) != ATLAS_TYPE:
+def _lonlat(p: tuple[float, float]) -> tuple[float, float]:
+    """SUMO x, y (m) as (lon, lat) near the equator, where both are metres / 111.32 km.
+
+    The zone walk only compares positions in front of and behind the vehicle, so this keeps
+    its geometry without pyproj for the network's real coordinates.
+    """
+    return p[0] / 111_320, p[1] / 111_320
+
+
+def _bearing(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Direction from a to b in degrees clockwise from north (SUMO's y points north)."""
+    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360
+
+
+@functools.cache
+def network() -> tuple[sumolib.net.Net, RoadGraph]:
+    """The SUMO network, and its car roads as the backend's road graph."""
+    net = sumolib.net.readNet(str(SCENARIO / "goztepe.net.xml"))
+    edges = []
+    for e in net.getEdges(withInternal=False):
+        if not e.allows("passenger"):
             continue
-        pos = route_pos(veh, offsets)
-        if pos is not None and amb_pos < pos <= camera + ZONE_LENGTH:
+        shape = e.getShape()
+        edges.append(
+            _Edge(
+                e.getID(),
+                e.getFromNode().getID(),
+                e.getToNode().getID(),
+                e.getLength(),
+                _bearing(shape[0], shape[1]),
+                _bearing(shape[-2], shape[-1]),
+                _lonlat(shape[0]),
+                _lonlat(shape[-1]),
+                e.getID().lstrip("-").split("#")[0],  # OSM way id: netconvert's "-123#4"
+                e.getType().removeprefix("highway."),
+            )
+        )
+    return net, RoadGraph(edges)
+
+
+def camera_zone(
+    offsets: dict[str, float], camera: float, main_roads: tuple[str, ...]
+) -> dict[str, tuple[float, float]]:
+    """The backend's zone for an ambulance seen at the camera: edge -> (from, to) fraction."""
+    net, graph = network()
+    edge = max((e for e in offsets if offsets[e] <= camera), key=offsets.__getitem__)
+    f = min(1.0, (camera - offsets[edge]) / graph.edges[edge].length_m)
+    shape = net.getEdge(edge).getShape()
+    at = f * sumolib.geomhelper.polyLength(shape)
+    before = sumolib.geomhelper.positionAtShapeOffset(shape, max(0.0, at - 1))
+    after = sumolib.geomhelper.positionAtShapeOffset(shape, at + 1)
+    origin = _lonlat(sumolib.geomhelper.positionAtShapeOffset(shape, at))
+    parts = graph.walk(
+        edge, f, DEFAULT_LENGTH_M, origin, _bearing(before, after), main_roads=main_roads
+    )
+    return {p.edge_id: (p.start, p.end) for p in parts}
+
+
+def warn(warned: dict, zone: dict[str, tuple[float, float]]) -> tuple[int, int]:
+    """Deliver one alert to the ATLAS users on the zone.
+
+    Returns (newly warned cars on side streets, ATLAS users on the zone including those
+    warned before). SUMO edges are directed, so a car on a zone edge drives in its
+    direction (FR-16).
+    """
+    side = in_zone = 0
+    for veh in traci.vehicle.getIDList():
+        road = traci.vehicle.getRoadID(veh)
+        if road not in zone or traci.vehicle.getTypeID(veh) != ATLAS_TYPE:
+            continue
+        f = traci.vehicle.getLanePosition(veh) / traci.lane.getLength(traci.vehicle.getLaneID(veh))
+        if not zone[road][0] <= f <= zone[road][1]:
+            continue
+        in_zone += 1
+        if veh not in warned:
             warned[veh] = None
             traci.vehicle.setColor(veh, WARNED_COLOR)
+            side += network()[1].edges[road].highway not in MAIN_ROADS_B_PLUS
+    return side, in_zone
 
 
 def react(warned: dict, offsets: dict[str, float], amb_pos: float) -> None:
@@ -118,8 +196,8 @@ def react(warned: dict, offsets: dict[str, float], amb_pos: float) -> None:
                 traci.vehicle.setLateralAlignment(veh, "left" if leftmost else "right")
                 traci.vehicle.setLaneChangeMode(veh, RESCUE_LANE_CHANGE_MODE)
                 traci.vehicle.setColor(veh, RESCUE_COLOR)
-            elif gap is None or gap <= 0:  # left the route or already passed: alert ends
-                del warned[veh]
+            elif gap is not None and gap <= 0:  # already passed: the alert ends
+                del warned[veh]  # (a car off the route keeps it: it may still enter the route)
         elif (gap is None or gap <= 0) and not traci.vehicle.getParameter(veh, "rescueLane"):
             # Restore only after the device released the car, so it does not restore ours.
             traci.vehicle.setLateralAlignment(veh, saved[0])
@@ -128,18 +206,22 @@ def react(warned: dict, offsets: dict[str, float], amb_pos: float) -> None:
             del warned[veh]
 
 
-def alert_loop(gui: bool = False) -> int:
-    """Step the simulation until the ambulance arrives; return the number of warned cars."""
+def alert_loop(main_roads: tuple[str, ...], gui: bool = False) -> tuple[int, int, int]:
+    """Step the simulation until the ambulance arrives.
+
+    Returns the warned cars, those of them on side streets, and the ATLAS users on the zone
+    summed over the alerts.
+    """
     offsets: dict[str, float] = {}
     cameras: list[float] = []
     alerts: list[tuple[float, float]] = []  # (delivery time, camera position)
     warned: dict[str, tuple[str, int] | None] = {}  # dict, not set: fixed command order
     amb_pos = 0.0
-    total = 0
+    total = side = in_zone = 0
     while traci.simulation.getMinExpectedNumber() > 0:
         traci.simulationStep()
         if AMBULANCE in traci.simulation.getArrivedIDList():
-            return total
+            return total, side, in_zone
         if not offsets:
             if AMBULANCE not in traci.simulation.getDepartedIDList():
                 continue
@@ -154,16 +236,17 @@ def alert_loop(gui: bool = False) -> int:
             alerts.append((now + ALERT_DELAY, cameras.pop(0)))
         while alerts and now >= alerts[0][0]:
             before = len(warned)
-            warn(warned, offsets, amb_pos, alerts.pop(0)[1])
+            new_side, users = warn(warned, camera_zone(offsets, alerts.pop(0)[1], main_roads))
+            side, in_zone = side + new_side, in_zone + users
             total += len(warned) - before
         react(warned, offsets, amb_pos)
     raise RuntimeError(f"{AMBULANCE} did not arrive")
 
 
-def run(share: float, seed: int, gui: bool = False) -> dict:
+def run(share: float, seed: int, zone: str = "A", gui: bool = False) -> dict:
     """One sumo run (headless unless gui); returns the ambulance's tripinfo values."""
     types, routes = write_inputs(share)
-    tripinfo = OUTPUT / f"tripinfo_{share * 100:.0f}_{seed}.xml"
+    tripinfo = OUTPUT / f"tripinfo_{zone}_{share * 100:.0f}_{seed}.xml"
     # 100 ms per step, so the ~400 s until the ambulance arrives take about 40 s to watch.
     view = ["--start", "--delay", "100"] if gui else []
     traci.start(
@@ -187,19 +270,23 @@ def run(share: float, seed: int, gui: bool = False) -> dict:
         ]
     )
     try:
-        warned = alert_loop(gui)
+        warned, side, in_zone = alert_loop(ZONES[zone], gui)
     finally:
         traci.close()
     trip = ElementTree.parse(tripinfo).find(f"tripinfo[@id='{AMBULANCE}']")
     return {
+        "zone": zone,
         "atlas_share": round(share * 100),
         "seed": seed,
         "duration": float(trip.get("duration")),
         "timeLoss": float(trip.get("timeLoss")),
         "waitingTime": float(trip.get("waitingTime")),
         "warned": warned,
+        "warned_side": side,
+        "zone_users_per_alert": in_zone / CAMERAS,
     }
 
 
 if __name__ == "__main__":
-    print(run(float(sys.argv[1]), int(sys.argv[2]), "--gui" in sys.argv))
+    zone = "B+" if "--b-plus" in sys.argv else "A"
+    print(run(float(sys.argv[1]), int(sys.argv[2]), zone, "--gui" in sys.argv))
