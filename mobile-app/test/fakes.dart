@@ -27,6 +27,9 @@ class FakeLocationSource implements LocationSource {
   Stream<Fix> fixes() => _fixes.stream;
 
   void emit(Fix fix) => _fixes.add(fix);
+
+  /// The position stream fails, as when the location service is switched off.
+  void emitError(Object error) => _fixes.addError(error);
 }
 
 class FakeConnection implements DriverConnection {
