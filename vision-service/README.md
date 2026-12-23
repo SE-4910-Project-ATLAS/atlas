@@ -223,19 +223,29 @@ From the tracked vehicles the service reports, for each camera and minute, an I3
   is counted once, when the bottom centre of its box crosses the line between two
   processed frames. Without a line every track seen in 3 processed frames is counted,
   which counts parked vehicles, side roads and a vehicle whose track is lost and found
-  again under a new id too: on a blurred İBB clip (ibb-003, 30.11.2026, 12:23–12:24 UTC)
-  that gave 111 vehicles where about 42 passed on the road by eye. A camera used for the
-  density therefore needs a line.
+  again under a new id too, so a camera used for the density needs a line.
 - `relative_speed`: how fast the tracked vehicles (with a line: the counted ones) move in
   the image, in box heights per second (the movement of the box centre between a track's
-  first and last frame of the minute, divided by its box height). A far vehicle moves fewer pixels but has a smaller
-  box, so the value depends little on the distance; it can be compared between minutes of
-  one camera, not between cameras. A vehicle that stands still gives about 0.
+  first and last frame of the minute, divided by its box height). A far vehicle moves
+  fewer pixels but has a smaller box, so the value depends little on the distance; it can
+  be compared between minutes of one camera, not between cameras. A vehicle that stands still gives about 0.
 - `avg_speed_kmh` and `congestion` (FR-10) are `null`: km/h needs a calibration of each
   camera (image distances to metres), and the level needs km/h and the free-flow speed.
 - `observed_s`: the seconds of the minute with processed frames (pauses of more than 2 s
   are not counted), so a minute in which the stream dropped can be recognised. A minute
   without any frame gives no message; the open minute is sent when the camera stops.
+
+**Manual check (S4PT-81).** One minute of a blurred İBB clip (ibb-003, 30.11.2026,
+12:24–12:25 UTC, `python -m app.pipeline.recorded`): about 42 vehicles passed on the main
+road by eye (cars, buses and trucks; not exact, see below). Without a line the service
+counted 114, with the line `0.02,0.70,0.47,0.70` across the main road 25. With the line
+the count is about 40 % too low, so NFR-06 (±10 %) is not met yet. The reason is the
+recording, not only the counter: the recording tool processed only about 2.6 frames per
+second while it blurred them, so the clip jumps every few seconds; the tracker then loses
+every vehicle and gives it a new id, and a vehicle that crosses the line during a jump is
+never seen crossing it. The same jumps made the count by eye uncertain. Lines at other
+heights (0.40 to 0.80 of the image) gave 22 to 27. The full NFR-06 check (10 random
+5-minute segments) needs footage without these jumps, for example a live stream.
 
 The message of a minute is sent with the first frame of the next minute (NFR-07: at least
 every 60 s). The minutes are aligned to the clock, so all cameras report the same minutes.

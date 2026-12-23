@@ -122,7 +122,7 @@ def run_sized(counter: DensityCounter, frames: dict[float, list[TrackedVehicle]]
     return messages + counter.flush()
 
 
-# Tests: FR-09 rev 1, NFR-06 rev 1
+# Tests: FR-09 rev 1
 def test_with_a_counting_line_only_vehicles_crossing_it_are_counted() -> None:
     frames = {}
     for t in every(0.2, 0, 10):
