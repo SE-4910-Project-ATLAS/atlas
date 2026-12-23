@@ -244,8 +244,14 @@ recording, not only the counter: the recording tool processed only about 2.6 fra
 second while it blurred them, so the clip jumps every few seconds; the tracker then loses
 every vehicle and gives it a new id, and a vehicle that crosses the line during a jump is
 never seen crossing it. The same jumps made the count by eye uncertain. Lines at other
-heights (0.40 to 0.80 of the image) gave 22 to 27. The full NFR-06 check (10 random
-5-minute segments) needs footage without these jumps, for example a live stream.
+heights (0.40 to 0.80 of the image) gave 22 to 27.
+
+To check the counter without these jumps, one minute of a free stock video was counted as
+well (Pexels 854671: fixed camera, daylight, 25 fps, one direction, two lanes; line
+`0.28,0.65,0.95,0.65`): 31 vehicles by eye, 30 by the service (-3 %). This is one minute of
+an easier scene and not one of our cameras, so it checks the counting method only. The full
+NFR-06 check (10 random 5-minute segments) is still open and needs footage of our cameras
+without these jumps, for example a live stream.
 
 The message of a minute is sent with the first frame of the next minute (NFR-07: at least
 every 60 s). The minutes are aligned to the clock, so all cameras report the same minutes.
