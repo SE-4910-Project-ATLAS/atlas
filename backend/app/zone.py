@@ -3,7 +3,7 @@
 The zone is the stretch of road network the vehicle can reach within `length_m` metres
 (about 1 km, FR-15), walked forward from its position along directed edges: every branch
 at a junction is followed, a U-turn is not (also not across a divided road). A driver is selected
-when their latest position (not older than 30 s, D2) lies on the zone and their heading
+when their latest position (not older than 15 s, D2 with K3) lies on the zone and their heading
 matches the direction of the edge they are on, so drivers behind the vehicle or in the
 opposite lane are not selected (FR-16).
 
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     import psycopg
 
 DEFAULT_LENGTH_M = 1000.0  # FR-15: about 1 km by default
-MAX_AGE_S = 30.0  # D2: positions older than this are not selected
+MAX_AGE_S = 15.0  # D2, K3 (S4PT-75): positions older than this are not selected
 MATCH_DISTANCE_M = 25.0  # how far from the road centre line a position may be (GPS error)
 MAX_HEADING_DIFF = 60.0  # degrees between a heading and the road direction
 MAX_TURN_DEG = 135.0  # a sharper turn at a junction is a U-turn and is not part of the zone

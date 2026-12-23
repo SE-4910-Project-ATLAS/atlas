@@ -73,8 +73,8 @@ each driver in `driver_positions`; a new position overwrites the old one.
 network forward from the emergency vehicle for 1 km by default (configurable), following
 every branch it can take but never a U-turn. `app.zone.select_drivers` returns the drivers
 on that zone whose heading matches the direction of the road they are on and whose
-position is at most 30 s old (D2). Drivers behind the vehicle, in the opposite lane or with
-an older position are not selected.
+position is at most 15 s old (D2; K3, S4PT-75). Drivers behind the vehicle, in the
+opposite lane or with an older position are not selected.
 
 Zone option B+ (Warning Zone Width decision, S4PT-87) is the `main_roads` setting: after the
 first junction the zone only follows these OpenStreetMap road classes and the road the
@@ -174,7 +174,7 @@ the WebSocket `/ws/driver` (I6 on the System Architecture page, schema
 | Request | What it does |
 | --- | --- |
 | `POST /drivers` (no body) | Registers an installation of the app: `201 {"driver_id", "token", "expires_at"}`. There is no account and no name, phone number or e-mail (NFR-21). |
-| WebSocket `/ws/driver` | The first message must be the I6 `auth` with the driver token within 5 s, otherwise the socket is closed with `4001`. Then the app sends a `position` every 5 s in Driving Mode; `driving_mode_off` deletes the stored position and the socket is closed with `1000`. After 20 invalid messages the socket is closed with `1008`; when the token expires, with `4001`; when a position cannot be stored (database down), with `1011`. The backend sends nothing on this socket yet (I7 alerts come later). |
+| WebSocket `/ws/driver` | The first message must be the I6 `auth` with the driver token within 5 s, otherwise the socket is closed with `4001`. Then the app sends a `position` every 5 s in Driving Mode; `driving_mode_off` deletes the stored position and the socket is closed with `1000`. After 20 invalid messages the socket is closed with `1008`; when the token expires, with `4001`; when a position cannot be stored (database down), with `1011`. The backend sends the I7 `alert` and `all_clear` on this socket and the app answers an alert with the I7 `ack` (see below). |
 | `POST /location` with `Authorization: Bearer <driver token>` | One I6 `position` while the socket is down: `204`; `401` without a valid driver token; `422 {"detail": "invalid position"}` for an invalid body. |
 
 - **Only the latest position (FR-14).** Each position overwrites the previous one in
@@ -192,6 +192,49 @@ the WebSocket `/ws/driver` (I6 on the System Architecture page, schema
   the driver endpoints and driver tokens on the dashboard endpoints. Deleting a row of the
   `drivers` table (migration 004) makes the token of that installation invalid.
 
+## Driver alerts: alert, ack and all_clear (S4PT-75)
+
+After the consumer stores a new or repeated emergency-vehicle event, `app/alerts.py` alerts
+the drivers ahead of the vehicle (FR-17, D3 on the System Architecture page; messages I7,
+schema `contracts/schemas/i7-driver-messages.schema.json`).
+
+1. **Zone.** An I2 event has no coordinates, so the zone starts at the camera of the event
+   and follows the event `direction` (the camera's `view_bearing` when it is missing). The
+   drivers are selected as in S4PT-63, with positions at most 15 s old (K3).
+2. **Alert.** Each selected driver with an open `/ws/driver` socket gets one I7 `alert`:
+   `params` `{"position": "behind", "lanes": []}` and the Turkish text of FR-46, "Arkanızdan
+   ambulans yaklaşıyor, güvenli şekilde yol verin." (polis aracı, itfaiye aracı; "acil durum
+   aracı" for an unknown vehicle type). Every message is checked against the I7 schema
+   before it is sent.
+3. **Once per driver (FR-18).** `alert_deliveries` (migration 007) has one row per event
+   and driver. A repeated event alerts drivers who have entered the zone since, but nobody
+   gets a delivered alert twice. A driver without an open socket (or whose socket is too
+   far behind; it is then closed with `1013`) is logged without a position and keeps
+   `delivered = false`; the next repeat of the event tries again, until the incident is
+   cleared. The FCM fallback is a later issue.
+   The rows are committed before the alerts are sent, so a failed commit never leaves an
+   alert without a row. `delivered` means "handed to the socket"; the ack is the proof
+   that the app got the alert. A crash between sending and recording can send one alert
+   twice, which the app ignores (same `event_id`).
+4. **Ack.** The app's I7 `ack` sets `acked_at` once; a repeated ack keeps the first time.
+5. **all_clear (FR-19).** There is no tracking of the vehicle yet, so an incident counts as
+   over when no update came for `ALERT_IDLE_TIMEOUT_S` (default 60 s) and then
+   `ALERT_CLEARANCE_S` (default 180 s) more have passed. An update starts both waits
+   again. Then every alerted driver gets one I7 `all_clear`. A background task of the API
+   checks this every `ALERT_CHECK_S` (default 1 s).
+
+**Known limit (NFR-24).** NFR-24 asks for no early all-clear (met: the waits are long on
+purpose) and for the all-clear at most 30 s after the vehicle has passed (not met yet).
+Without following the vehicle from camera to camera (HLF-9) the backend cannot see it pass,
+so with the defaults the all-clear can come about 4 min (60 s + 180 s) after the last update.
+
+Not alerted, only logged: late events (D1), types other than `emergency_vehicle`, unknown
+cameras and cameras off the road network. An error while alerting is logged and does not
+stop the consumer; the entry is acknowledged anyway, because the event is stored.
+
+The sockets of the API process are kept in `live.drivers`. When the app reconnects, the new
+socket replaces the old one, and the old socket's clean-up does not remove the new one.
+
 ## Tests
 
 ```bash
@@ -204,5 +247,6 @@ tests also need Redis through `REDIS_URL` (for Docker Compose: `redis://localhos
 they are skipped without them, and CI starts both services. Most tests roll their changes
 back; the consumer tests empty `incidents`, `camera_status` and the two streams of the test
 Redis before and after each test, the dashboard API tests empty `operators`, `cameras`
-and `camera_status`, and the driver API tests empty `drivers` and `driver_positions`, so do
-not point them at data you want to keep.
+and `camera_status`, the driver API tests empty `drivers` and `driver_positions`, and the
+alert socket tests also empty `alert_deliveries`, `incidents`, `road_edges` and `cameras`,
+so do not point them at data you want to keep.

@@ -4,8 +4,8 @@
 
 Places `--drivers` simulated drivers on the roads around an example emergency-vehicle
 event: about half drive with the road and half against it, and 10 % have a position
-older than 30 s. Then it builds the warning zone, selects the drivers and reports the
-selection time (budget 0.2 s, NFR-09). Simulated drivers have ids starting with `sim-`
+older than 15 s (MAX_AGE_S). Then it builds the warning zone, selects the drivers and
+reports the selection time (budget 0.2 s, NFR-09). Simulated drivers have ids starting with `sim-`
 and are replaced on every run; `--clear` only removes them.
 """
 
@@ -127,9 +127,11 @@ def main() -> None:
             )  # fmt: skip
             selected = select_drivers(conn, parts)
             times.append((time.perf_counter() - started) * 1000)
+        too_old = len(select_drivers(conn, parts, max_age_s=10 * MAX_AGE_S)) - len(selected)
     if not parts:
         raise SystemExit("The event position is not on a road in its heading; no zone built")
     print(f"Zone: {len(parts)} edge parts, {len(selected)} of {args.drivers} drivers selected")
+    print(f"Left out: {too_old} drivers in the zone with a position older than {MAX_AGE_S:g} s")
     print(
         f"Zone + selection time over {args.runs} runs: median {statistics.median(times):.1f} ms, "
         f"max {max(times):.1f} ms (budget 200 ms, NFR-09)"
