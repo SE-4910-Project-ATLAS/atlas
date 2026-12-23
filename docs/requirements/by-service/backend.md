@@ -26,14 +26,22 @@ one; no location history is kept.
 **Verification:** Send positions from simulated users; check that the database holds one
 current row per user and no history.
 
-### FR-15 · rev 1
+### FR-15 · rev 2
 - Services: backend
 - NFR: NFR-10
 
 The system shall build a warning zone on the road network ahead of an emergency vehicle,
-in its direction of travel (about 1 km by default, configurable).
+in its direction of travel (about 1 km by default, configurable). After the first junction,
+the zone shall follow only the main roads (by default OpenStreetMap motorway, trunk,
+primary, secondary and tertiary, with their link roads) and the road the vehicle is on,
+plus the last part (about 100 m by default) of each side road that leads into a junction of
+the zone. The road classes and the side-road length are settings; with an empty list of
+road classes, the zone follows every road.
 
-**Verification:** Check the generated zone against the road network for test positions.
+**Verification:** Check the generated zone against the road network for test positions,
+with and without the main-road setting. With the setting, side streets are in the zone
+only for their last part before a junction of the zone. The NFR-10 measurement uses the
+same zone definition as the code.
 
 ### FR-16 · rev 1
 - Services: backend
