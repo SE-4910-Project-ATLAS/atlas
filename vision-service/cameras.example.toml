@@ -11,6 +11,10 @@ url = "http://example.invalid/stream.mjpg"
 id = "ibb-example"
 type = "hls"
 url = "https://example.invalid/stream/playlist.m3u8"
+# Optional counting line of the traffic density (S4PT-81): two points [x, y] as fractions
+# of the image width and height, across the lanes of the road. Vehicles crossing it are
+# counted; without it every vehicle in view is counted, parked ones too.
+count_line = [[0.05, 0.75], [0.55, 0.75]]
 
 [[camera]]
 id = "recorded-example"

@@ -12,6 +12,7 @@ from app.pipeline.settings import PipelineSettings
 from app.pipeline.sink import MemorySink
 from tests.pipeline_helpers import (
     I2_VALIDATOR,
+    I3B_VALIDATOR,
     ScriptedClassifier,
     ScriptedTracker,
     frame_at,
@@ -46,6 +47,45 @@ def make_runner(cameras, frames, score=lambda box: 0.9, sink=None, script=lambda
         return FakeReader(config, on_status, frames[config.camera_id])
 
     return PipelineRunner(cameras, make_pipeline, sink, make_reader=make_reader), sink
+
+
+# Tests: FR-09 rev 1, NFR-07 rev 1
+def test_density_of_each_camera_reaches_the_density_sink():
+    """S4PT-81: one I3b message per camera and minute, the last one when the file ends."""
+    ids = ["izum-001", "ibb-002"]
+    frames = {c: [frame_at(i / 10, c) for i in range(900)] for c in ids}  # 90 s each
+    density = MemorySink()
+
+    def make_pipeline(camera_id):
+        return CameraPipeline(
+            camera_id,
+            ScriptedTracker(lambda n: [vehicle(1)]),
+            ScriptedClassifier(lambda box: 0.1),
+            run_id=RUN,
+        )
+
+    def make_reader(config, on_status=None):
+        return FakeReader(config, on_status, frames[config.camera_id])
+
+    runner = PipelineRunner(
+        [camera(c) for c in ids],
+        make_pipeline,
+        MemorySink(),
+        make_reader=make_reader,
+        density_sink=density,
+    )
+    runner.start()
+    assert runner.wait(10)
+    for camera_id in ids:
+        messages = [m for m in density.events if m["camera_id"] == camera_id]
+        assert [m["ts"] for m in messages] == [
+            "2026-12-05T10:01:00.000Z",
+            "2026-12-05T10:02:00.000Z",  # the open minute, sent when the file ended
+        ]
+        assert [m["vehicle_count"] for m in messages] == [1, 0]
+        for message in messages:
+            I3B_VALIDATOR.validate(message)
+    assert all(s.density == 2 for s in runner.stats)
 
 
 def camera(camera_id):

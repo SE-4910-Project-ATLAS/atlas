@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SE-4910-Project-ATLAS/atlas/contracts/schemas/i3b-density.schema.json",
+  "title": "I3b Traffic density",
+  "description": "Vehicle count and speed of one camera over one interval, sent by the vision service at the end of each interval (FR-09, NFR-07; HLF-3, S4PT-81). Written to the Redis stream atlas:density (System Architecture, I3b). For now per camera: per road segment and the congestion level (FR-10) come with the lane polygons and the camera calibration.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version", "const": 1 },
+    "camera_id": { "$ref": "common.schema.json#/$defs/camera_id" },
+    "ts": {
+      "$ref": "common.schema.json#/$defs/utc_timestamp",
+      "description": "UTC time at which the interval ended (camera frame time, as in I2)."
+    },
+    "interval_s": {
+      "description": "Length of the interval in seconds (60 by default; NFR-07 asks for at least one value every 60 s).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "observed_s": {
+      "description": "Seconds of the interval in which frames were processed. Less than interval_s when the stream started, stopped or dropped during the interval; a consumer can skip intervals that were barely observed.",
+      "type": "number",
+      "minimum": 0
+    },
+    "vehicle_count": {
+      "description": "Vehicles counted in the interval: every tracked vehicle is counted once, in the interval in which it has been seen in enough processed frames (FR-09).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "relative_speed": {
+      "description": "Mean speed of the tracked vehicles in the image, in box heights per second: the movement of the box centre between processed frames divided by the box height, which makes the value roughly independent of the distance to the camera. Comparable between intervals of the same camera, not between cameras. null when no vehicle was seen in two processed frames of the interval.",
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "avg_speed_kmh": {
+      "description": "Average speed in km/h (FR-10). null until the camera is calibrated (image distances to metres).",
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "congestion": {
+      "description": "Congestion level of FR-10 (low, medium, high). null until avg_speed_kmh and the free-flow speed are known.",
+      "enum": ["low", "medium", "high", null]
+    }
+  },
+  "required": [
+    "schema_version",
+    "camera_id",
+    "ts",
+    "interval_s",
+    "observed_s",
+    "vehicle_count",
+    "relative_speed",
+    "avg_speed_kmh",
+    "congestion"
+  ],
+  "additionalProperties": false
+}

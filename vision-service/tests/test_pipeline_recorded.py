@@ -1,5 +1,6 @@
 """Recorded clips through the camera pipeline in recording time (S4PT-89)."""
 
+import argparse
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -10,12 +11,19 @@ from app.pipeline.camera import CameraPipeline
 from app.pipeline.recorded import (
     RememberingTracker,
     collect,
+    count_line_arg,
     livery_gate,
     run_camera,
     run_record,
 )
 from app.pipeline.settings import PipelineSettings
-from tests.pipeline_helpers import ScriptedBeacon, ScriptedClassifier, ScriptedTracker, vehicle
+from tests.pipeline_helpers import (
+    I3B_VALIDATOR,
+    ScriptedBeacon,
+    ScriptedClassifier,
+    ScriptedTracker,
+    vehicle,
+)
 
 cv2 = pytest.importorskip("cv2")
 
@@ -125,6 +133,31 @@ def test_a_clip_without_sidecar_starts_where_the_previous_one_ended(tmp_path):
     run = CameraPipeline("cam-1", tracker, ScriptedClassifier(lambda b: 0.9), run_id="recorded")
     result = run_camera(collect([a, b])["cam-1"], run, tracker, None, [0])
     assert result.seconds == pytest.approx(3.8, abs=0.01)
+
+
+# Tests: FR-09 rev 1
+def test_the_density_minutes_are_minutes_of_recording_time(tmp_path):
+    clip = write_clip(tmp_path, "ibb-s1_a", 70, start=START)
+    # A new vehicle every 10 processed frames (about 2 s), each seen long enough to count.
+    tracker = RememberingTracker(ScriptedTracker(lambda n: [vehicle(n // 10 + 1)]))
+    run = pipeline(tracker, ScriptedClassifier(lambda b: 0.1))
+    result = run_camera(collect([clip])["ibb-s1"], run, tracker, None, [0])
+    for message in result.density:
+        I3B_VALIDATOR.validate(message)
+    # The clip starts at 10:00:00 and lasts 70 s: one full minute, then the open one.
+    assert [m["ts"] for m in result.density] == [
+        "2026-12-05T10:01:00.000Z",
+        "2026-12-05T10:02:00.000Z",
+    ]
+    assert 29 <= result.density[0]["vehicle_count"] <= 31
+    assert result.summary()["density_messages"] == 2
+
+
+def test_the_count_line_option_takes_two_points_between_0_and_1():
+    assert count_line_arg("0,0.7,0.5,0.75") == ((0.0, 0.7), (0.5, 0.75))
+    for wrong in ["0,0.7,0.5", "0,0.7,1.5,0.7", "a,b,c,d"]:
+        with pytest.raises(argparse.ArgumentTypeError):
+            count_line_arg(wrong)
 
 
 def test_the_livery_gate_option_takes_a_share_or_off():

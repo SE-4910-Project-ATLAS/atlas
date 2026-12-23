@@ -141,8 +141,9 @@ plus position in the clip), so the place memory and the beacon vote carry over b
 clips as in the service. `--out` (outside Git) gets `alarms.jsonl` (one line per confirmed
 track: clip, second, mean p, beacon confidence, `event` if it is sent or `no_beacon` if
 FR-08 holds it back), `alarms/<n>.jpg` (the frame with the box, for the eye check) and
-`summary.json` (`run`: the weights with the first 12 digits of their SHA-256 and every
-pipeline setting; `cameras`: hours, frames and alarms per camera). `--livery-gate off` (or
+`density.jsonl` (the traffic density of each minute, I3b, S4PT-81) and `summary.json`
+(`run`: the weights with the first 12 digits of their SHA-256 and every pipeline setting;
+`cameras`: hours, frames, alarms and density messages per camera). `--livery-gate off` (or
 another share) runs the same clips without the gate, to report its effect. On an RTX 4070
 Laptop GPU about 3 times faster than real time on the 10 fps İBB clips and 5 times on 30
 fps clips.
@@ -211,6 +212,61 @@ stream back with:
 docker compose exec redis redis-cli XRANGE atlas:camera-status - +
 ```
 
+### Traffic density (S4PT-81, HLF-3)
+
+From the tracked vehicles the service reports, for each camera and minute, an I3b message
+(`contracts/schemas/i3b-density.schema.json`) on the Redis stream `atlas:density`:
+
+- `vehicle_count` (FR-09): the vehicles that crossed the camera's counting line in the
+  minute. The line is `count_line` of the camera entry (`cameras.example.toml`): two
+  points as fractions of the image, drawn across the lanes of the road segment. Each track
+  is counted once, when the bottom centre of its box crosses the line between two
+  processed frames. Without a line every track seen in 3 processed frames is counted,
+  which counts parked vehicles, side roads and a vehicle whose track is lost and found
+  again under a new id too, so a camera used for the density needs a line.
+- `relative_speed`: how fast the tracked vehicles (with a line: the counted ones) move in
+  the image, in box heights per second (the movement of the box centre between a track's
+  first and last frame of the minute, divided by its box height). A far vehicle moves
+  fewer pixels but has a smaller box, so the value depends little on the distance; it can
+  be compared between minutes of one camera, not between cameras. A vehicle that stands still gives about 0.
+- `avg_speed_kmh` and `congestion` (FR-10) are `null`: km/h needs a calibration of each
+  camera (image distances to metres), and the level needs km/h and the free-flow speed.
+- `observed_s`: the seconds of the minute with processed frames (pauses of more than 2 s
+  are not counted), so a minute in which the stream dropped can be recognised. A minute
+  without any frame gives no message; the open minute is sent when the camera stops.
+
+**Manual check (S4PT-81).** One minute of a blurred İBB clip (ibb-003, 30.11.2026,
+12:24–12:25 UTC, `python -m app.pipeline.recorded`): about 42 vehicles passed on the main
+road by eye (cars, buses and trucks; not exact, see below). Without a line the service
+counted 114, with the line `0.02,0.70,0.47,0.70` across the main road 25. With the line
+the count is about 40 % too low, so NFR-06 (±10 %) is not met yet. The reason is the
+recording, not only the counter: the recording tool processed only about 2.6 frames per
+second while it blurred them, so the clip jumps every few seconds; the tracker then loses
+every vehicle and gives it a new id, and a vehicle that crosses the line during a jump is
+never seen crossing it. The same jumps made the count by eye uncertain. Lines at other
+heights (0.40 to 0.80 of the image) gave 22 to 27.
+
+To check the counter without these jumps, one minute of a free stock video was counted as
+well (Pexels 854671: fixed camera, daylight, 25 fps, one direction, two lanes; line
+`0.28,0.65,0.95,0.65`): 31 vehicles by eye, 30 by the service (-3 %). This is one minute of
+an easier scene and not one of our cameras, so it checks the counting method only. The full
+NFR-06 check (10 random 5-minute segments) is still open and needs footage of our cameras
+without these jumps, for example a live stream.
+
+The message of a minute is sent with the first frame of the next minute (NFR-07: at least
+every 60 s). The minutes are aligned to the clock, so all cameras report the same minutes.
+To compare the counts with a count by eye on a recorded clip (NFR-06: ±10 %), use
+`python -m app.pipeline.recorded` (above): it writes `density.jsonl` to `--out`, with the
+minutes in recording time, so a minute of the file is a minute of the clip (second in the
+clip = `ts` minus the clip start minus 60 s); `--count-line x1,y1,x2,y2` sets the
+counting line. `python -m app.pipeline` with a `file` camera
+uses the time of the run instead: on a computer slower than real time a minute of the run
+covers less than a minute of the clip. There `--density-file density.jsonl` writes the
+messages to a file.
+
+The backend does not read `atlas:density` yet; storing it and the heat map (FR-40) come
+later.
+
 ### Load test (NFR-02, SR-02)
 
 `app.pipeline.loadtest` runs many streams at once and reports the processed frames per
@@ -233,8 +289,9 @@ the Standards & Special Requirements page. CPU and RAM are those of the service 
 ### Tests
 
 The tests of the pipeline use stand-ins for the models, so they run without PyTorch or
-weights. They check every published event against `contracts/schemas/i2-event.schema.json`
-and every camera status against `i3-camera-status.schema.json` (this is why `contracts/**`
+weights. They check every published event against `contracts/schemas/i2-event.schema.json`,
+every camera status against `i3-camera-status.schema.json` and every density message
+against `i3b-density.schema.json` (this is why `contracts/**`
 is in the path filter of the vision job in CI). A test with a
 real Redis runs if a `redis-server` program is installed and is skipped otherwise.
 
