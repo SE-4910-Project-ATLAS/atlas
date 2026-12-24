@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:atlas_mobile/alerts/alert_speaker.dart';
 import 'package:atlas_mobile/driver/registration.dart';
 import 'package:atlas_mobile/location/location_source.dart';
 import 'package:atlas_mobile/net/driver_socket.dart';
@@ -37,8 +38,21 @@ class FakeConnection implements DriverConnection {
   final _done = Completer<int?>();
   bool closedByApp = false;
 
+  final _messages = StreamController<Map<String, Object?>>();
+
   @override
   void send(Map<String, Object?> message) => sent.add(message);
+
+  @override
+  Stream<Map<String, Object?>> get messages => _messages.stream;
+
+  /// The backend sends an I7 message.
+  void receive(Map<String, Object?> message) => _messages.add(message);
+
+  List<Object?> get acks => [
+    for (final m in sent)
+      if (m['msg'] == 'ack') m['event_id'],
+  ];
 
   @override
   Future<int?> get done => _done.future;
@@ -121,3 +135,42 @@ Fix fix(double lat, double lon, {DateTime? ts}) => Fix(
   accuracyM: 5,
   ts: ts ?? DateTime.utc(2026, 12, 6, 10),
 );
+
+class FakeSpeaker implements AlertSpeaker {
+  final spoken = <String>[];
+  int stops = 0;
+
+  @override
+  Future<void> speak(String text) async => spoken.add(text);
+
+  @override
+  Future<void> stop() async => stops++;
+}
+
+const eventA = '3f2b8c1e-6a4d-4f0e-9b7a-1c2d3e4f5a6b';
+const eventB = '7a1c2d3e-6a4d-4f0e-9b7a-3f2b8c1e5a6b';
+const ambulanceText =
+    'Arkanızdan ambulans yaklaşıyor, güvenli şekilde yol verin.';
+
+/// An I7 `alert` (contracts/examples/i7-driver-messages.alert.json).
+Map<String, Object?> alertMessage({
+  String eventId = eventA,
+  String type = 'emergency_vehicle',
+  String text = ambulanceText,
+  String position = 'behind',
+}) => {
+  'schema_version': 1,
+  'msg': 'alert',
+  'event_id': eventId,
+  'type': type,
+  'text': text,
+  'params': {'position': position, 'lanes': <int>[]},
+  'ts': '2026-12-24T10:15:30.120Z',
+};
+
+Map<String, Object?> allClearMessage([String eventId = eventA]) => {
+  'schema_version': 1,
+  'msg': 'all_clear',
+  'event_id': eventId,
+  'ts': '2026-12-24T10:16:12.000Z',
+};

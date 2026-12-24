@@ -14,6 +14,7 @@ void main() {
       connector: FakeConnector(),
       poster: FakePoster(),
       registration: Registration(MemoryTokenStore(), FakeRegistrar()),
+      speaker: FakeSpeaker(),
     );
     addTearDown(controller.dispose);
 

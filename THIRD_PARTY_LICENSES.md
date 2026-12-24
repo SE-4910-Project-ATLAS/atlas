@@ -70,6 +70,7 @@ only weights trained on openly licensed data.
 | geolocator | mobile app (Driving Mode positions, S4PT-65) | MIT |
 | Google Play services location (`com.google.android.gms:play-services-location` 21.2.0, pulled in by `geolocator_android` 5.2.1) | mobile app on Android (Driving Mode positions, S4PT-65) | Android Software Development Kit License (Google's own terms, not open source). Downloaded from Google's Maven repository when the APK is built and bundled into the APK; not committed. |
 | http, web_socket_channel, flutter_secure_storage | mobile app (I6 socket, POST /location, driver token, S4PT-65) | BSD-3-Clause |
+| flutter_tts | mobile app (spoken alerts, S4PT-76) | MIT |
 | clock | mobile app (time source of the Driving Mode controller, S4PT-65) | Apache-2.0 |
 | fake_async | mobile app tests only (S4PT-65) | Apache-2.0 |
 | Eclipse SUMO 1.28 (`sumo`, `sumo-gui`) with its Python packages `traci` and `sumolib` | `simulation/` (S4PT-71) | EPL-2.0 OR GPL-2.0-or-later. Installed separately on the developer's machine (S4PT-55 note), not committed or redistributed. |
