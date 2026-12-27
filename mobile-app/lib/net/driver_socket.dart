@@ -12,9 +12,23 @@ class SocketUnavailable implements Exception {
   String toString() => 'SocketUnavailable: $reason';
 }
 
-/// An open I6 socket.
+/// A text frame as a JSON object; null for anything else.
+Map<String, Object?>? decodeMessage(Object? frame) {
+  if (frame is! String) return null;
+  try {
+    final data = jsonDecode(frame);
+    return data is Map<String, Object?> ? data : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+/// An open I6/I7 socket.
 abstract class DriverConnection {
   void send(Map<String, Object?> message);
+
+  /// The I7 messages of the backend (`alert`, `all_clear`); listen to it once.
+  Stream<Map<String, Object?>> get messages;
 
   /// Completes with the close code (4001: token refused; null: the network dropped).
   Future<int?> get done;
@@ -53,10 +67,12 @@ class WebSocketDriverConnector implements DriverConnector {
 
 class _WebSocketConnection implements DriverConnection {
   _WebSocketConnection(this._channel) {
-    // The backend sends nothing on /ws/driver yet (I7 alerts come later); listening is
-    // what notices the close.
+    // Listening is also what notices the close.
     _channel.stream.listen(
-      (_) {},
+      (frame) {
+        final message = decodeMessage(frame);
+        if (message != null) _messages.add(message);
+      },
       onDone: () => _complete(_channel.closeCode),
       onError: (_) => _complete(null),
       cancelOnError: true,
@@ -65,10 +81,15 @@ class _WebSocketConnection implements DriverConnection {
 
   final WebSocketChannel _channel;
   final _done = Completer<int?>();
+  final _messages = StreamController<Map<String, Object?>>();
 
   void _complete(int? code) {
     if (!_done.isCompleted) _done.complete(code);
+    unawaited(_messages.close());
   }
+
+  @override
+  Stream<Map<String, Object?>> get messages => _messages.stream;
 
   @override
   void send(Map<String, Object?> message) =>

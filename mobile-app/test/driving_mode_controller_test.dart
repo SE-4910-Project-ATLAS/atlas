@@ -14,11 +14,13 @@ class Harness {
   final poster = FakePoster();
   final store = MemoryTokenStore();
   final registrar = FakeRegistrar();
+  final speaker = FakeSpeaker();
   late final controller = DrivingModeController(
     location: location,
     connector: connector,
     poster: poster,
     registration: Registration(store, registrar),
+    speaker: speaker,
     interval: const Duration(seconds: 5),
   );
 
@@ -211,45 +213,42 @@ void main() {
     },
   );
 
-  test(
-    'a position stream error while driving: Konum kapalı, ticker and socket stop, '
-    'start again',
-    () {
-      fakeAsync((time) {
-        final h = Harness();
-        h.controller.start();
-        time.flushMicrotasks();
-        h.driving(time);
-        time.elapse(const Duration(seconds: 12));
-        final before = h.positions.length;
-        final connection = h.connector.last;
-        expect(before, greaterThan(0));
+  test('a position stream error while driving: Konum kapalı, ticker and socket stop, '
+      'start again', () {
+    fakeAsync((time) {
+      final h = Harness();
+      h.controller.start();
+      time.flushMicrotasks();
+      h.driving(time);
+      time.elapse(const Duration(seconds: 12));
+      final before = h.positions.length;
+      final connection = h.connector.last;
+      expect(before, greaterThan(0));
 
-        h.location.emitError(StateError('location service off'));
-        time.flushMicrotasks();
+      h.location.emitError(StateError('location service off'));
+      time.flushMicrotasks();
 
-        expect(h.controller.state, DrivingState.locationLost);
-        expect(h.controller.isOn, isFalse);
-        expect(connection.closedByApp, isTrue);
-        expect(connection.sent.last['msg'], 'driving_mode_off');
-        expect(h.location.listening, isFalse);
+      expect(h.controller.state, DrivingState.locationLost);
+      expect(h.controller.isOn, isFalse);
+      expect(connection.closedByApp, isTrue);
+      expect(connection.sent.last['msg'], 'driving_mode_off');
+      expect(h.location.listening, isFalse);
 
-        // Nothing more is sent, over the socket or by POST, and nothing reconnects.
-        time.elapse(const Duration(seconds: 60));
-        expect(h.positions.length, before);
-        expect(h.poster.posts, isEmpty);
-        expect(h.connector.attempts, 1);
+      // Nothing more is sent, over the socket or by POST, and nothing reconnects.
+      time.elapse(const Duration(seconds: 60));
+      expect(h.positions.length, before);
+      expect(h.poster.posts, isEmpty);
+      expect(h.connector.attempts, 1);
 
-        // The driver starts again.
-        h.controller.start();
-        time.flushMicrotasks();
-        expect(h.controller.state, DrivingState.connected);
-        expect(h.connector.attempts, 2);
-        h.controller.stop();
-        time.flushMicrotasks();
-      });
-    },
-  );
+      // The driver starts again.
+      h.controller.start();
+      time.flushMicrotasks();
+      expect(h.controller.state, DrivingState.connected);
+      expect(h.connector.attempts, 2);
+      h.controller.stop();
+      time.flushMicrotasks();
+    });
+  });
 
   test('a position stream error while reconnecting also ends Driving Mode', () {
     fakeAsync((time) {

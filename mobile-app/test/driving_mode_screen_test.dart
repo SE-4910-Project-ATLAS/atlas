@@ -22,6 +22,7 @@ void main() {
       connector: connector,
       poster: FakePoster(),
       registration: Registration(MemoryTokenStore(), FakeRegistrar()),
+      speaker: FakeSpeaker(),
       now: () => now,
     );
   });
@@ -118,18 +119,21 @@ void main() {
     expect(find.text('Sürüş Modunu Başlat'), findsOneWidget);
   });
 
-  testWidgets('when the location stream fails while driving: Konum kapalı and the '
-      'start button', (tester) async {
-    await show(tester);
+  testWidgets(
+    'when the location stream fails while driving: Konum kapalı and the '
+    'start button',
+    (tester) async {
+      await show(tester);
 
-    await tester.tap(find.text('Sürüş Modunu Başlat'));
-    await tester.pump();
-    expect(find.text('Sürüş Modunu Bitir'), findsOneWidget);
+      await tester.tap(find.text('Sürüş Modunu Başlat'));
+      await tester.pump();
+      expect(find.text('Sürüş Modunu Bitir'), findsOneWidget);
 
-    location.emitError(StateError('location service off'));
-    await tester.pump();
+      location.emitError(StateError('location service off'));
+      await tester.pump();
 
-    expect(find.text('Konum kapalı'), findsOneWidget);
-    expect(find.text('Sürüş Modunu Başlat'), findsOneWidget);
-  });
+      expect(find.text('Konum kapalı'), findsOneWidget);
+      expect(find.text('Sürüş Modunu Başlat'), findsOneWidget);
+    },
+  );
 }

@@ -60,7 +60,13 @@ coordinates are shown.
   positions coming while the screen is locked. iOS has the location texts and the
   `location` background mode in `Info.plist`, but it has not been built or tried yet (no
   Mac in the team, SR-11).
-- The code: `lib/driving/` (controller and screen), `lib/location/`, `lib/net/` (socket and
+- **Alerts (S4PT-76).** An I7 `alert` on the same socket is acknowledged at once (`ack`),
+  shown on the full screen and read aloud in Turkish with the text-to-speech engine of the
+  phone (`flutter_tts`, Android and iOS); no tap is needed. An event is played once; a
+  repeat is only acknowledged. `all_clear` closes the alert and is read aloud. If the
+  `all_clear` is sent while the phone has no connection, it is lost and the alert stays
+  until Driving Mode is ended. Alerts through FCM (I8) are not built yet.
+- The code: `lib/alerts/`, `lib/driving/` (controller and screen), `lib/location/`, `lib/net/` (socket and
   `POST /location`), `lib/driver/` (registration), `lib/config.dart`.
 
 The backend addresses are set at build time. The defaults reach `docker compose up` on the

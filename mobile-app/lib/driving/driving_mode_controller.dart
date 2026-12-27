@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
+import '../alerts/alert_speaker.dart';
+import '../alerts/driver_alert.dart';
 import '../driver/registration.dart';
 import '../location/location_source.dart';
 import '../net/driver_socket.dart';
@@ -38,6 +40,7 @@ class DrivingModeController extends ChangeNotifier {
     required this._connector,
     required this._poster,
     required this._registration,
+    required this._speaker,
     this.interval = const Duration(seconds: 5),
     DateTime Function()? now,
   }) : _now = now ?? clock.now;
@@ -50,6 +53,7 @@ class DrivingModeController extends ChangeNotifier {
   final DriverConnector _connector;
   final LocationPoster _poster;
   final Registration _registration;
+  final AlertSpeaker _speaker;
   final Duration interval;
   final DateTime Function() _now;
 
@@ -66,6 +70,12 @@ class DrivingModeController extends ChangeNotifier {
       _state != DrivingState.noPermission &&
       _state != DrivingState.failed &&
       _state != DrivingState.locationLost;
+
+  final _alerts = <DriverAlert>[]; // open alerts, the newest last
+  final _seen = <String>{}; // event_ids already played (D3)
+
+  /// The alert to show, or null. It closes with the `all_clear` of its event.
+  DriverAlert? get alert => _alerts.lastOrNull;
 
   StreamSubscription<Fix>? _fixes;
   Fix? _latest;
@@ -134,7 +144,9 @@ class DrivingModeController extends ChangeNotifier {
     _latestAt = null;
     final connection = _connection;
     _connection = null;
+    _alerts.clear();
     _setState(finalState);
+    unawaited(_speaker.stop());
     unawaited(fixes?.cancel()); // stops the GPS
     if (connection != null) {
       connection.send({
@@ -156,6 +168,9 @@ class DrivingModeController extends ChangeNotifier {
       }
       connection.send({'schema_version': 1, 'msg': 'auth', 'token': token});
       _connection = connection;
+      connection.messages.listen((message) {
+        if (run == _run) _onMessage(connection, message);
+      });
       _stable?.cancel();
       _stable = Timer(interval, () => _retryWait = firstRetry);
       _setState(DrivingState.connected);
@@ -164,6 +179,31 @@ class DrivingModeController extends ChangeNotifier {
       );
     } catch (_) {
       if (run == _run) _scheduleRetry(run);
+    }
+  }
+
+  /// An I7 message (S4PT-76). Every alert is acknowledged at once, before it is shown, so
+  /// that the backend does not send it again through FCM (D3); it is played once per event.
+  // Implements: FR-30 rev 1, FR-31 rev 1, FR-47 rev 1
+  void _onMessage(DriverConnection connection, Map<String, Object?> message) {
+    final alert = DriverAlert.fromMessage(message);
+    if (alert != null) {
+      connection.send({
+        'schema_version': 1,
+        'msg': 'ack',
+        'event_id': alert.eventId,
+      });
+      if (!_seen.add(alert.eventId)) return;
+      _alerts.add(alert);
+      notifyListeners();
+      unawaited(_speaker.speak(alert.text));
+    } else if (message['msg'] == 'all_clear') {
+      final before = _alerts.length;
+      _alerts.removeWhere((a) => a.eventId == message['event_id']);
+      if (_alerts.length == before) return;
+      notifyListeners();
+      // Another alert is still open: "the alert has ended" would be misleading.
+      if (_alerts.isEmpty) unawaited(_speaker.speak(allClearText));
     }
   }
 
@@ -241,6 +281,7 @@ class DrivingModeController extends ChangeNotifier {
     _stable?.cancel();
     _fixes?.cancel();
     _connection?.close();
+    unawaited(_speaker.stop());
     super.dispose();
   }
 }

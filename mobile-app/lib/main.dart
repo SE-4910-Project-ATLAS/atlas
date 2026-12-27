@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'alerts/alert_speaker.dart';
 import 'config.dart';
 import 'driver/registration.dart';
 import 'driving/driving_mode_controller.dart';
@@ -14,6 +15,7 @@ void main() {
     connector: WebSocketDriverConnector(Uri.parse(driverSocketUrl)),
     poster: HttpLocationPoster(backendUrl),
     registration: Registration(SecureTokenStore(), HttpRegistrar(backendUrl)),
+    speaker: TtsAlertSpeaker(),
     interval: positionInterval,
   );
   runApp(AtlasApp(controller: controller));
@@ -28,7 +30,14 @@ class AtlasApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ATLAS',
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
+      debugShowCheckedModeBanner: false,
+      // Dark: less glare in the car at night, and the red alert stands out.
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.dark,
+        ),
+      ),
       // Onboarding and route selection come with their own stories (HLF-7).
       home: DrivingModeScreen(controller: controller),
     );
