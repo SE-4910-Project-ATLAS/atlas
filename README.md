@@ -151,7 +151,10 @@ model weights) are shared privately in the team.
 
 2. **Settings** in `.env`: `ATLAS_CAMERAS_FILE=/config/cameras.local.toml` and
    `VISION_INSTALL_MODELS=true`.
-3. **Start** the system: `docker compose --profile replay up --build -d`.
+3. **Start** the system: `docker compose --profile replay up --build -d`. The first build is
+   slow: with `VISION_INSTALL_MODELS=true` it downloads PyTorch with the CUDA packages, several
+   GB, even on a computer without a GPU. Do it on a fast connection and before the day of the
+   test; later builds use the Docker cache.
 4. **Data, only once per database.** Without the roads there is no warning zone and no driver
    is alerted. The last command asks for a password of at least 10 characters.
 
@@ -176,9 +179,11 @@ model weights) are shared privately in the team.
 8. **Start the clip again** in a second terminal: `docker compose restart camera-replay
    vision-service`. When the ambulance is confirmed, the card appears on the dashboard and the
    alert on the phone. On a CPU the clip is processed slower than real time, so this can take
-   some minutes.
-9. **End:** `docker compose stop vision-service`. The clip repeats, and every repeat can raise a
-   new alert; about 4 minutes after the last one the alert on the phone closes by itself.
+   some minutes: about 2.2 fps was measured on the CPU of one computer (S4PT-94, target 5).
+   `http://localhost:8001/pipeline` shows the value of your computer.
+9. **End:** `docker compose stop vision-service`. The clip repeats until you do this, and every
+   repeat can raise a new alert, so the alert on the phone stays open. Keep the backend and
+   Driving Mode running: about 4 minutes after the last alert it closes by itself.
 
 ## Continuous integration
 
