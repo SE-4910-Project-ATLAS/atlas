@@ -132,9 +132,15 @@ These steps run the whole chain on one computer: a recorded clip → vision serv
 alert card on the dashboard and alert on a phone. The files that are not in Git (blurred clip,
 model weights) are shared privately in the team.
 
-1. **Files.** Put the clip with the ambulance in `replay-clips/izum-k54.mp4` and the weights
-   (`yolo11s.pt`, `ambulance-classifier.pt`, `-2.pt`, `-3.pt`, `beacon-classifier.pt`) in
-   `models/`. Create `vision-config/cameras.local.toml`:
+1. **Files.** Put the clip with the ambulance in `replay-clips/izum-k54.mp4` and the weights in
+   `models/`:
+
+   - Required: `yolo11s.pt` and `ambulance-classifier.pt`.
+   - Optional: `ambulance-classifier-2.pt` and `-3.pt` (without them one model scores the
+     vehicles instead of the mean of three) and `beacon-classifier.pt` (without it the beacons
+     are not checked, so FR-08 is not applied). The run of 27.12.2026 used all five files.
+
+   Create `vision-config/cameras.local.toml`:
 
    ```toml
    [[camera]]
