@@ -76,4 +76,22 @@ this. For the demo behind Caddy:
 ```bash
 flutter run --dart-define=BACKEND_URL=https://<domain>/api --dart-define=DRIVER_SOCKET_URL=wss://<domain>/ws/driver
 ```
+
+**On a phone** in the same Wi-Fi as the computer that runs Docker Compose, build with the
+address of that computer (Windows: `ipconfig`), here `192.168.1.5`, and install the APK:
+
+```bash
+flutter build apk --debug --dart-define=BACKEND_URL=http://192.168.1.5:8000 --dart-define=DRIVER_SOCKET_URL=ws://192.168.1.5:8000/ws/driver
+```
+
+The same `--dart-define` options can be added to the build in Docker above. The address is
+fixed in the APK, so build again when it changes. First open `http://192.168.1.5:8000/health` in
+the browser of the phone. If it keeps loading, the firewall of the computer blocks it: on
+Windows, set your own home Wi-Fi to "Private network" (Windows blocks Docker on public
+networks). Do not do this in a public or school network; use the hotspot of a phone there.
+
+The alerts are read aloud with the text-to-speech engine of the phone, which needs a Turkish
+voice (Android: install "Speech Recognition & Synthesis" of Google, choose it as the preferred
+engine and download Turkish).
+
 `pubspec.lock` is the lock file; always commit it together with `pubspec.yaml`.

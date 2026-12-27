@@ -126,6 +126,54 @@ emulator. See `mobile-app/README.md`.
 
 Each sub-system's own `README.md` explains how to run it outside Docker for development.
 
+## Integration check: from a clip to the phone (S4PT-94)
+
+These steps run the whole chain on one computer: a recorded clip → vision service → backend →
+alert card on the dashboard and alert on a phone. The files that are not in Git (blurred clip,
+model weights) are shared privately in the team.
+
+1. **Files.** Put the clip with the ambulance in `replay-clips/izum-k54.mp4` and the weights
+   (`yolo11s.pt`, `ambulance-classifier.pt`, `-2.pt`, `-3.pt`, `beacon-classifier.pt`) in
+   `models/`. Create `vision-config/cameras.local.toml`:
+
+   ```toml
+   [[camera]]
+   id = "izum-k54"
+   type = "mjpeg"
+   url = "http://camera-replay:8002/cameras/izum-k54.mjpg"
+   ```
+
+2. **Settings** in `.env`: `ATLAS_CAMERAS_FILE=/config/cameras.local.toml` and
+   `VISION_INSTALL_MODELS=true`.
+3. **Start** the system: `docker compose --profile replay up --build -d`.
+4. **Data, only once per database.** Without the roads there is no warning zone and no driver
+   is alerted. The last command asks for a password of at least 10 characters.
+
+   ```bash
+   docker compose exec backend python -m app.cameras
+   docker compose exec backend python -m app.roads
+   docker compose restart backend
+   docker compose exec backend python -m app.operators add operator1
+   ```
+
+5. **Dashboard:** sign in at https://localhost (not on port 8080, which has no API).
+6. **Phone:** build the app with the address of this computer and install it
+   (`mobile-app/README.md`, "On a phone"). Start Driving Mode; it must show "Bağlı".
+7. **Position:** the driver has to be ahead of the camera, so put the phone on a test point.
+   Keep this running; it prints `1 phone(s) in the zone` and later the times of the alert:
+
+   ```bash
+   docker compose exec -T backend python - < scripts/integration_driver.py
+   ```
+
+   In PowerShell: `cmd /c "docker compose exec -T backend python - < scripts\integration_driver.py"`.
+8. **Start the clip again** in a second terminal: `docker compose restart camera-replay
+   vision-service`. When the ambulance is confirmed, the card appears on the dashboard and the
+   alert on the phone. On a CPU the clip is processed slower than real time, so this can take
+   some minutes.
+9. **End:** `docker compose stop vision-service`. The clip repeats, and every repeat can raise a
+   new alert; about 4 minutes after the last one the alert on the phone closes by itself.
+
 ## Continuous integration
 
 GitHub Actions (`.github/workflows/ci.yml`) checks every Pull Request to `main` and every
